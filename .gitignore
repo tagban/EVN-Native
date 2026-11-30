@@ -1,0 +1,15 @@
+# Game files and anything derived from them never go in git.
+/inputs/
+/generated/
+/build/
+*.exe
+*.dll
+*.qts
+*.qtx
+*.rez
+*.mov
+*.mp3
+.DS_Store
+/target/
+__pycache__/
+*$py.class
