@@ -252,6 +252,15 @@ for (const i of added.items) {
 const ar = L('p3', 'archive', { refresh: true });
 const ids = (ar.items || []).map(i => i.id);
 check('index.json\'s items, then the added ones in the order published', ids.join(',') === ['1177', '1221', ...added.items.map(i => i.id)].join(','), { ids, notes: ar.notes });
+check('each item names the edition it goes into: the current one, for EV Nova plug-ins', ar.current === 'EV Nova' && ar.items.length && ar.items.every(i => i.edition === 'EV Nova'), { current: ar.current, editions: ar.items.map(i => i.edition) });
+{
+  // a player on EV Override sees them as EV Nova's (they go into EV Nova's plug-ins, not Override's)
+  const cfg = join(S, 'run/p4/data/config.json');
+  writeFileSync(cfg, JSON.stringify({ game_dir: GAME, edition: 'EV Override' }));
+  const o = L('p4', 'archive', {});
+  check('on another edition, they\'re still EV Nova\'s', o.current === 'EV Override' && o.items.length && o.items.every(i => i.edition === 'EV Nova'), { current: o.current, editions: o.items?.map(i => i.edition) });
+  writeFileSync(cfg, JSON.stringify({ game_dir: GAME, edition: 'EV Nova' }));
+}
 check('added items are marked, with who sent them', ar.items.find(i => i.id === 'fast-start')?.added === true && ar.items.find(i => i.id === 'fast-start').submitted.nickname === 'Ann');
 r = L('p3', 'archive_install', { id: '1221' });
 check('an .evn of ours installs as it is, chosen', r.file === 'Fast Start.evn' && r.converted === false && L('p3', 'plugins').plugins.some(p => p.name === 'Fast Start.evn' && p.on), r);

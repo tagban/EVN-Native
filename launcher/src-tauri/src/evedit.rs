@@ -707,7 +707,7 @@ pub fn dispatch(app: &dyn Env, cmd: &str, args: &Value, current: &str, game_dir:
             forget_pending(app, &id, current).map(|_| json!({ "forgotten": id }))
         }
         "vote" => vote(app, &s("id")?, b("up"), args["note"].as_str().unwrap_or("")),
-        "archive" => crate::archive::list(app, b("refresh")),
+        "archive" => crate::archive::list(app, b("refresh"), current),
         "archive_install" => crate::archive::install(app, &s("id")?, current),
         "archive_remove" => crate::archive::remove(app, &s("id")?),
         _ => Err(format!("No such request: {cmd}")),

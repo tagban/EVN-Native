@@ -59,6 +59,7 @@
           <label class="review-opt"><input type="checkbox" id="review-on"> Review plug-ins not yet published</label>
           <div id="plugins" class="list scroll"></div>
           <div class="buttons left">
+            <button class="pill small" id="find-plugins">Find plug-ins</button>
             <button class="pill small grey" id="open-plugins">Plug-ins folder</button>
             <button class="pill small grey" id="open-pilots">Pilots folder</button>
           </div>
@@ -103,12 +104,14 @@
 
     <section id="archive" class="screen side" hidden>
       <div class="side-head">
-        <button class="link back">‹ Back</button><h1>Archive</h1>
+        <button class="link back">‹ Back</button><h1>Find plug-ins</h1>
         <input type="search" id="ar-search" placeholder="Search">
         <select id="ar-category"><option value="">Every category</option></select>
         <button class="pill small grey" id="ar-refresh">Fetch the list again</button>
       </div>
+      <p class="hint-line" id="ar-about">From evedit.net's archive. Installing one puts it in your plug-ins, chosen.</p>
       <p class="note" id="ar-notes" hidden></p>
+      <p class="ok" id="ar-done" hidden></p>
       <div class="list scroll" id="ar-list"></div>
     </section>
 
@@ -140,7 +143,6 @@
     <span class="path" id="game-dir">none yet</span>
     <button class="link" id="change">Change…</button>
     <span class="spacer"></span>
-    <button class="link" id="open-archive" hidden>Archive</button>
     <button class="link" id="open-owner" hidden>Owner's tools</button>
     <button class="link" id="open-key" hidden>Key</button>
     <button class="link" id="open-log">Log</button>

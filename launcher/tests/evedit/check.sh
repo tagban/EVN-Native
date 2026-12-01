@@ -11,7 +11,11 @@
 # Set EVEDIT_SITE_API for another site/api, and see paths.mjs for the rest. Both are stopped at
 # the end; with EVEDIT_TEST_KEEP=1 they're left running, and `node launcher/tests/evedit/bridge.mjs`
 # then shows the window in a browser on the same service, as any of its keys (?as=p3, ?as=owner).
+# `sh …/check.sh ui` runs ui-setup.mjs instead (three waiting plug-ins, some thumbs, a note, a key
+# request) and leaves both running, for looking at the window that way.
 set -e
+SCRIPT=run.mjs
+if [ "$1" = ui ]; then SCRIPT=ui-setup.mjs; EVEDIT_TEST_KEEP=1; fi
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=$(node -e "import('$HERE/paths.mjs').then(m => console.log(m.paths().S))")
 REPO=$(cd "$HERE/../../.." && pwd)
@@ -33,7 +37,7 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
   sleep 0.3
 done
 status=0
-node "$HERE/run.mjs" || status=$?
+node "$HERE/$SCRIPT" || status=$?
 if [ -z "$EVEDIT_TEST_KEEP" ]; then
   { kill "$(cat "$WORK/8797.pid")" "$(cat "$WORK/8798.pid")"; wait; } 2>/dev/null || true
   rm -f "$WORK/8797.pid" "$WORK/8798.pid"

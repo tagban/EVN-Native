@@ -138,7 +138,9 @@ fn installed(app: &dyn Env) -> Map<String, Value> {
 
 /// The archive's items the launcher can install (those with a file of ours, or a file as sent),
 /// with what's installed here.
-pub fn list(app: &dyn Env, refresh: bool) -> Result<Value, String> {
+/// The archive's installable items, each with the edition it goes into (its game's, which is the
+/// current edition's for a plug-in made for it).
+pub fn list(app: &dyn Env, refresh: bool, current: &str) -> Result<Value, String> {
     let mut notes = Vec::new();
     let idx = index(app, refresh, &mut notes)?;
     let add = added(app, &mut notes)?;
@@ -157,10 +159,11 @@ pub fn list(app: &dyn Env, refresh: bool) -> Result<Value, String> {
                 "file": it["file"], "size": it["size"], "added": it["added"].as_bool().unwrap_or(false),
                 "submitted": it["submitted"], "resources": it["resources"], "changes": it["changes"],
                 "installed": here.map(|h| json!({ "edition": h["edition"], "file": h["file"], "current": h["sha256"] == it["sha256"] })),
+                "edition": evedit::edition_for(it["game"].as_str().unwrap_or(""), current),
             })
         })
         .collect();
-    Ok(json!({ "items": out, "notes": notes, "index_at": read_json(&dir(app)?.join("state.json")).map(|s| s["index_at"].clone()) }))
+    Ok(json!({ "items": out, "notes": notes, "current": current, "index_at": read_json(&dir(app)?.join("state.json")).map(|s| s["index_at"].clone()) }))
 }
 
 fn safe_name(name: &str) -> String {

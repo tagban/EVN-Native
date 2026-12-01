@@ -21,7 +21,7 @@ show = function (id) {
 const baseRenderPlay = renderPlay;
 renderPlay = function () {
   baseRenderPlay();
-  for (const b of ["open-archive", "open-key"]) $(b).hidden = false;
+  $("open-key").hidden = false;
   drawWaiting();
 };
 
@@ -155,7 +155,9 @@ async function drawWaiting(force) {
     if (tried[name] && !row.querySelector(".tag")) add(row, h("span", { class: "tag", text: "waiting" }));
   }
   pl.querySelector(".empty")?.remove();
-  add(pl, h("div", { class: "waiting-head waiting-part", text: "Waiting for votes" }));
+  add(pl, h("div", { class: "waiting-head waiting-part" },
+    h("span", { text: "Waiting for votes" }),
+    me && me.owner ? h("button", { class: "link", text: "Owner's queue ›", onclick: () => openOwner("queue") }) : null));
   if (w.error) add(pl, h("div", { class: "empty waiting-part error", text: w.error }));
   else if (!w.items.length) add(pl, h("div", { class: "empty waiting-part", text: "Nothing is waiting for votes." }));
   for (const it of w.items || []) {
@@ -167,7 +169,8 @@ async function drawWaiting(force) {
       h("span", { class: "thumbs", text: thumbs(it.votes) }),
       it.yours ? h("span", { class: "tag yours", text: "yours" }) : null,
       it.mine ? h("span", { class: "tag mine", text: it.mine.up ? "you: 👍" : "you: 👎" }) : null,
-      it.local && it.local.tried ? h("span", { class: "tag", text: "trying" }) : null
+      it.local && it.local.tried ? h("span", { class: "tag", text: "trying" }) : null,
+      h("span", { class: "go", text: it.yours ? "Look ›" : it.mine ? "Change vote ›" : "Review ›" })
     );
     row.onclick = () => openReview(it.id);
     row.onkeydown = (e) => {
@@ -334,6 +337,24 @@ async function openReview(id) {
     );
   }
 
+  // the owner publishes or rejects it here too, seeing every vote and note
+  let ownerBox = null;
+  if (me && me.owner) {
+    ownerBox = h("section", { class: "box" }, h("h2", { text: "Owner" }));
+    try {
+      const q = await ownerCall("GET", "/v1/owner/queue");
+      const qit = q.items.find((x) => x.id === id);
+      add(ownerBox, qit
+        ? queueCard(qit, async () => {
+            waitingAt = 0;
+            back();
+          }, false)
+        : h("p", { class: "meta", text: "It isn't in the owner's queue any more." }));
+    } catch (err) {
+      add(ownerBox, h("p", { class: "error", text: String(err) }));
+    }
+  }
+
   add(body, 
     h("div", { class: "rv-top" },
       h("span", { class: "tag" + (it.status === "held" ? " held" : ""), text: it.status === "held" ? "held for the owner" : "waiting for votes" }),
@@ -347,7 +368,8 @@ async function openReview(id) {
     checks ? h("p", { class: "meta", text: `Checked by evedit.net: ${checks}. No programs.` }) : null,
     it.notes && it.notes.length ? h("div", {}, h("h2", { text: "Thumbs-down notes" }), h("ul", { class: "plain" }, it.notes.map((n) => h("li", { text: n })))) : null,
     tryBox,
-    voteBox
+    voteBox,
+    ownerBox
   );
   add(tryBox, say);
 }
@@ -356,16 +378,23 @@ async function openReview(id) {
 
 let archive = null;
 
-async function openArchive(refresh) {
+function arDone(text) {
+  $("ar-done").textContent = text || "";
+  $("ar-done").hidden = !text;
+}
+
+async function openArchive(again) {
   open("archive");
+  arDone("");
   const list = $("ar-list");
-  if (!archive || refresh) {
+  // each item says which edition it goes into, so the list is asked again after a change of edition
+  if (!archive || again || (state && archive.current !== state.edition)) {
     list.textContent = "";
     add(list, h("div", { class: "empty", text: "Fetching the archive's list…" }));
     try {
-      archive = await ev("archive", { refresh: !!refresh });
+      archive = await ev("archive", { refresh: !!again });
     } catch (err) {
-      archive = { items: [], notes: [String(err)] };
+      archive = { items: [], notes: [String(err)], current: state && state.edition };
     }
     const cats = [...new Set(archive.items.map((i) => i.category).filter(Boolean))].sort();
     const sel = $("ar-category");
@@ -374,6 +403,11 @@ async function openArchive(refresh) {
     add(sel, h("option", { value: "", text: "Every category" }), cats.map((c) => h("option", { value: c, text: c })));
     sel.value = cats.includes(was) ? was : "";
   }
+  const theirs = [...new Set(archive.items.map((i) => i.edition))];
+  $("ar-about").textContent =
+    archive.items.length && !theirs.includes(archive.current)
+      ? `From evedit.net's archive. These are ${theirs.join(" and ")} plug-ins, and you're playing ${archive.current}: installing one puts it in ${theirs.length > 1 ? "its edition's" : theirs[0] + "'s"} plug-ins.`
+      : "From evedit.net's archive. Installing one puts it in your plug-ins, chosen.";
   $("ar-notes").hidden = !archive.notes.length;
   $("ar-notes").textContent = archive.notes.join(" ");
   drawArchive();
@@ -384,24 +418,32 @@ function drawArchive() {
   list.textContent = "";
   const q = $("ar-search").value.trim().toLowerCase();
   const cat = $("ar-category").value;
+  const here = (i) => (i.edition === archive.current ? 0 : 1);
   const items = archive.items.filter(
     (i) => (!cat || i.category === cat) && (!q || `${i.name} ${i.author || ""} ${i.description || ""} ${(i.submitted && i.submitted.nickname) || ""}`.toLowerCase().includes(q))
   );
+  items.sort((a, b) => here(a) - here(b));
   if (!items.length) add(list, h("div", { class: "empty", text: archive.items.length ? "Nothing matches." : "The archive's list isn't here yet." }));
   const say = sayLine();
   add(list, say);
   for (const it of items.slice(0, 400)) {
     const inst = it.installed;
+    const elsewhere = it.edition !== archive.current;
+    // the Play screen's plug-ins list is drawn again behind this one, so it's there on going back
+    const after = async (text) => {
+      archive = await ev("archive", {});
+      drawArchive();
+      arDone(text);
+      refresh().catch(() => {});
+    };
     const btn = inst && inst.current
       ? act("Remove", async () => {
           await ev("archive_remove", { id: it.id });
-          archive = await ev("archive", {});
-          drawArchive();
+          await after(`"${it.name}" is out of ${inst.edition}'s plug-ins.`);
         }, { grey: true, say })
-      : act(inst ? "Update" : "Install", async () => {
-          await ev("archive_install", { id: it.id });
-          archive = await ev("archive", {});
-          drawArchive();
+      : act(inst ? "Update" : elsewhere ? `Install for ${it.edition}` : "Install", async () => {
+          const r = await ev("archive_install", { id: it.id });
+          await after(`"${it.name}" is in ${r.edition}'s plug-ins as "${r.file}", chosen.` + (r.converted ? " It was made into an .evn first." : ""));
         }, { busy: "Installing…", say });
     add(list, 
       h("div", { class: "ar-item", title: it.description || "" },
@@ -411,7 +453,7 @@ function drawArchive() {
             it.version ? h("span", { class: "dim", text: ` ${it.version}` }) : null,
             it.added ? h("span", { class: "tag new", text: "New" }) : null,
             inst ? h("span", { class: "tag", text: inst.current ? "installed" : "update" }) : null),
-          h("div", { class: "dim small", text: [it.category, it.game !== "EV Nova" && it.game, it.author && `by ${it.author}`, it.added && it.submitted && `sent in by ${it.submitted.nickname}`, KB(it.size || 0)].filter(Boolean).join(" · ") })),
+          h("div", { class: "dim small", text: [it.category, elsewhere && `for ${it.edition}`, it.author && `by ${it.author}`, it.added && it.submitted && `sent in by ${it.submitted.nickname}`, KB(it.size || 0)].filter(Boolean).join(" · ") })),
         btn)
     );
   }
@@ -421,7 +463,7 @@ function drawArchive() {
 $("ar-search").oninput = () => archive && drawArchive();
 $("ar-category").onchange = () => archive && drawArchive();
 $("ar-refresh").onclick = () => openArchive(true);
-$("open-archive").onclick = () => openArchive(false);
+$("find-plugins").onclick = () => openArchive(false);
 
 // --- the key ----------------------------------------------------------------------------------------
 
@@ -533,73 +575,77 @@ $("open-owner").onclick = () => openOwner();
 const field = (label, input) => h("label", { class: "field" }, h("span", { text: label }), input);
 const input = (props) => h("input", { type: "text", ...props });
 
+// One waiting or held plug-in as the owner sees it: every vote and note, publish (with what to
+// change) or reject with a note. `after` runs once it's done.
+function queueCard(it, after, look = true) {
+  const say = sayLine();
+  const local = h("div", {});
+  const pub = h("div", { class: "form", hidden: true });
+  const rej = h("div", { class: "form", hidden: true });
+  const f = {
+    name: input({ value: it.name }),
+    version: input({ value: it.version || "" }),
+    category: h("select", {}, ["Plugins", "Cheats", "Guides", "Misc"].map((c) => h("option", { value: c, text: c, selected: c === it.category }))),
+    id: input({ value: it.updates || "", placeholder: "an archive id, or empty for a new item" }),
+    status: h("select", {}, h("option", { value: "converted", text: "converted (published by the owner)" }), h("option", { value: "tested", text: "tested (players played it)" })),
+    note: h("textarea", { rows: "2", placeholder: "A note for the author (optional)" }),
+  };
+  add(pub, 
+    field("Name", f.name), field("Version", f.version), field("Category", f.category), field("As a new version of", f.id), field("Status", f.status), field("Note", f.note),
+    h("div", { class: "buttons left" }, act("Publish it", async () => {
+      const item = {};
+      if (f.name.value !== it.name) item.name = f.name.value;
+      if (f.version.value !== (it.version || "")) item.version = f.version.value;
+      if (f.category.value !== it.category) item.category = f.category.value;
+      if (f.id.value.trim()) item.id = f.id.value.trim();
+      const r = await ownerCall("POST", `/v1/owner/submissions/${it.id}/publish`, { item, status: f.status.value, note: f.note.value });
+      await tell(`Published as ${r.item.id}.`);
+      await after();
+    }, { say }))
+  );
+  const why = h("textarea", { rows: "2", placeholder: "Why, for the author (needed)" });
+  add(rej, field("Note", why), h("div", { class: "buttons left" }, act("Reject it", async () => {
+    if (!why.value.trim()) throw new Error("Say why, for the author.");
+    await ownerCall("POST", `/v1/owner/submissions/${it.id}/reject`, { note: why.value });
+    await after();
+  }, { say, grey: true })));
+  return h("div", { class: "card" },
+      h("div", { class: "rv-top" }, h("b", { text: it.name }), it.version ? h("span", { class: "dim", text: it.version }) : null,
+        h("span", { class: "tag" + (it.status === "held" ? " held" : ""), text: it.status }), h("span", { class: "big-thumbs", text: thumbs(it.votes) })),
+      h("p", { class: "meta", text: [it.game, it.category, it.by && `by ${it.by}`, `sent in by ${it.nickname}`, `${it.file.name}, ${KB(it.file.size)}`, it.updates && `says it updates ${it.updates}`].filter(Boolean).join(" · ") }),
+      it.description ? h("p", { class: "desc", text: it.description }) : null,
+      it.credits && it.credits.length ? h("p", { class: "meta", text: "Credits: " + it.credits.map((c) => [c.what, c.from && `from ${c.from}`, c.by && `by ${c.by}`].filter(Boolean).join(" ")).join("; ") }) : null,
+      it.checks ? h("p", { class: "meta", text: `Checked by evedit.net: ${checksText(it.checks)}. No programs.` }) : null,
+      h("p", { class: "meta mono", text: `SHA-256 ${it.sha256}` }),
+      it.all_votes.length
+        ? h("table", { class: "votes" }, it.all_votes.map((v) => h("tr", {}, h("td", { class: "mono", text: v.key }), h("td", { text: v.up ? "👍" : "👎" }), h("td", { text: v.note || "" }), h("td", { class: "dim", text: when(v.at) }))))
+        : h("p", { class: "meta", text: "No votes yet." }),
+      say,
+      h("div", { class: "buttons left" },
+        look
+          ? act("Download and look", async () => {
+              const r = await ev("pending_fetch", { submission: it });
+              local.textContent = "";
+              add(local, reportPart(r));
+            }, { grey: true, busy: "Downloading…", say })
+          : null,
+        act("Publish…", async () => {
+          pub.hidden = !pub.hidden;
+          rej.hidden = true;
+        }),
+        act("Reject…", async () => {
+          rej.hidden = !rej.hidden;
+          pub.hidden = true;
+        }, { grey: true })),
+      local, pub, rej);
+}
+
 const OWNER = {
   async queue() {
     const q = await ownerCall("GET", "/v1/owner/queue");
     const out = h("div", { class: "cards" });
     if (!q.items.length) add(out, h("div", { class: "empty", text: "Nothing is waiting or held." }));
-    for (const it of q.items) {
-      const say = sayLine();
-      const local = h("div", {});
-      const pub = h("div", { class: "form", hidden: true });
-      const rej = h("div", { class: "form", hidden: true });
-      const f = {
-        name: input({ value: it.name }),
-        version: input({ value: it.version || "" }),
-        category: h("select", {}, ["Plugins", "Cheats", "Guides", "Misc"].map((c) => h("option", { value: c, text: c, selected: c === it.category }))),
-        id: input({ value: it.updates || "", placeholder: "an archive id, or empty for a new item" }),
-        status: h("select", {}, h("option", { value: "converted", text: "converted (published by the owner)" }), h("option", { value: "tested", text: "tested (players played it)" })),
-        note: h("textarea", { rows: "2", placeholder: "A note for the author (optional)" }),
-      };
-      add(pub, 
-        field("Name", f.name), field("Version", f.version), field("Category", f.category), field("As a new version of", f.id), field("Status", f.status), field("Note", f.note),
-        h("div", { class: "buttons left" }, act("Publish it", async () => {
-          const item = {};
-          if (f.name.value !== it.name) item.name = f.name.value;
-          if (f.version.value !== (it.version || "")) item.version = f.version.value;
-          if (f.category.value !== it.category) item.category = f.category.value;
-          if (f.id.value.trim()) item.id = f.id.value.trim();
-          const r = await ownerCall("POST", `/v1/owner/submissions/${it.id}/publish`, { item, status: f.status.value, note: f.note.value });
-          await tell(`Published as ${r.item.id}.`);
-          await openOwner("queue");
-        }, { say }))
-      );
-      const why = h("textarea", { rows: "2", placeholder: "Why, for the author (needed)" });
-      add(rej, field("Note", why), h("div", { class: "buttons left" }, act("Reject it", async () => {
-        if (!why.value.trim()) throw new Error("Say why, for the author.");
-        await ownerCall("POST", `/v1/owner/submissions/${it.id}/reject`, { note: why.value });
-        await openOwner("queue");
-      }, { say, grey: true })));
-      add(out, 
-        h("div", { class: "card" },
-          h("div", { class: "rv-top" }, h("b", { text: it.name }), it.version ? h("span", { class: "dim", text: it.version }) : null,
-            h("span", { class: "tag" + (it.status === "held" ? " held" : ""), text: it.status }), h("span", { class: "big-thumbs", text: thumbs(it.votes) })),
-          h("p", { class: "meta", text: [it.game, it.category, it.by && `by ${it.by}`, `sent in by ${it.nickname}`, `${it.file.name}, ${KB(it.file.size)}`, it.updates && `says it updates ${it.updates}`].filter(Boolean).join(" · ") }),
-          it.description ? h("p", { class: "desc", text: it.description }) : null,
-          it.credits && it.credits.length ? h("p", { class: "meta", text: "Credits: " + it.credits.map((c) => [c.what, c.from && `from ${c.from}`, c.by && `by ${c.by}`].filter(Boolean).join(" ")).join("; ") }) : null,
-          it.checks ? h("p", { class: "meta", text: `Checked by evedit.net: ${checksText(it.checks)}. No programs.` }) : null,
-          h("p", { class: "meta mono", text: `SHA-256 ${it.sha256}` }),
-          it.all_votes.length
-            ? h("table", { class: "votes" }, it.all_votes.map((v) => h("tr", {}, h("td", { class: "mono", text: v.key }), h("td", { text: v.up ? "👍" : "👎" }), h("td", { text: v.note || "" }), h("td", { class: "dim", text: when(v.at) }))))
-            : h("p", { class: "meta", text: "No votes yet." }),
-          say,
-          h("div", { class: "buttons left" },
-            act("Download and look", async () => {
-              const r = await ev("pending_fetch", { submission: it });
-              local.textContent = "";
-              add(local, reportPart(r));
-            }, { grey: true, busy: "Downloading…", say }),
-            act("Publish…", async () => {
-              pub.hidden = !pub.hidden;
-              rej.hidden = true;
-            }),
-            act("Reject…", async () => {
-              rej.hidden = !rej.hidden;
-              pub.hidden = true;
-            }, { grey: true })),
-          local, pub, rej)
-      );
-    }
+    for (const it of q.items) add(out, queueCard(it, () => openOwner("queue")));
     return out;
   },
 
