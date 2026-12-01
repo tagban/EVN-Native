@@ -465,6 +465,48 @@ converter's porting rules all come from it, so they can't drift apart.
 simple archive formats and our own files. The batch converter, the launcher, the conflict view and
 EV Edit all use it. It's tested on the whole Ambrosia archive: every plug-in is read and written
 back, and every resource must come back the same.
+- **First version: done (2026-11-30).** `crates/evfiles` and the batch converter `evn-convert`
+  (`crates/evn-convert`), for EV Nova plug-ins. It reads CE's 21 `.rez` files (8,362 resources) and
+  writes them back byte for byte, also by way of a Mac resource fork.
+- **The EV Nova archive, with `unar` 1.10.7:** 1,204 downloads, 1,196 items: four plug-ins Ambrosia
+  had in parts (Ashen Galaxy 1475-1478, Colosseum 1.1 1534-1535, Colosseum 1.2 1536-1537, Unity
+  2131-2132) are one item each, and the two unnumbered Colosseum 1.2 folders, unzipped copies of
+  its parts, are left out. 968 items became `.evn` files (834 MB: 1,603 `.rez` files, 174,652
+  resources, each read back and checked, and checked again by a separate reader); 594 of them came
+  out of StuffIt and other archives `unar` opened. Utilities and guides aren't converted as such:
+  the 95 utilities are kept as they were downloaded (status `asis`, never a file of ours, even the
+  10 with plug-in files in them), and the 59 guides are read as pages (`page`), the 6 holding Nova's
+  game data with an `.evn` of it too; one of each is missing. 48 archives didn't open (21 of them
+  utilities): 20 disk images (`unar` doesn't read them), 15 StuffIt X archives it can't read, 4
+  damaged StuffIt archives, 2 with a password, and 7 parts of split or broken zips. 24 are missing
+  (13 empty downloads, 9 whose plug-ins lost their forks, 1 broken upload, 1 saved page that only
+  links elsewhere), and 29 more hold nothing for the game (programs, pictures, pilots). `index.json`
+  gives each file its address on `files.evedit.net` (*Where the files live* in site/design/spec.md):
+  966 of ours and 1,177 originals. EV Classic for Nova and EV Override for Nova offer only their
+  originals, since EVN-Native plays those two as games of their own from their newer 1.1.6 builds
+  (they stay marked as TCs); and an original isn't
+  offered when it holds nothing (13 empty files, 5 zips of empty files, ARPIA2's
+  redirect page). A plug-in in parts offers one zip of its parts' downloads as its original, and
+  the Colosseum TC Teaser folder a zip of its files; the converter makes both. The 8 items with no
+  Ambrosia number (7 in `Misc/`, the Teaser) have ids made from their names. 422 items get a picture for
+  the library, made from graphics they bring themselves: one of their own ships at random (the ones
+  Nova doesn't have first, fixed by the download's SHA-256), its shipyard picture or else its
+  sprite, and failing a ship a planet, an outfit's or a target picture. 165 are shipyard pictures,
+  41 ship sprites, 8 planets and 208 outfit pictures. They're PNGs of at most 128 px a side, 6.1 MB
+  in all (14 KB each on average), at their own addresses like the files. Each is checked against a
+  render by the site's extract_art.py, which matched 406 of them; the rest are pictures it doesn't
+  read. Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with AppleDouble
+  forks, 69 another Mac archive (mostly MacBinary, which the converter opens), 7 lost forks, 9
+  something else. The survey above counted by name; these come from the files' bytes.
+- **Run it:** `evn-convert /Volumes/Nope/EVN_Files generated/plugins --index "/Volumes/Nope/EVN
+  Addons.html" --nova-files "<EV Nova>/Nova Files"`. StuffIt, Compact Pro, RAR and 7-Zip archives
+  need The Unarchiver's `unar` on the PATH (`brew install unar`); without it they're listed as
+  `needs-unar`. `--explain <file> --work generated/explain` shows what one download unpacks to.
+  What it found about the archive's files is in [plugin-format.md](plugin-format.md), sections 4
+  to 6.
+- **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
+  archives; EV and EV Override (`.ev`, `.evo`) after SpacePort's rules; the boot check on each
+  converted file.
 
 **EV Edit** ([evedit.net](https://evedit.net), after M5). A plug-in editor for Windows, macOS and
 Linux:
