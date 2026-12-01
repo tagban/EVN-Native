@@ -16,7 +16,10 @@ stands and what's next.
 | M2 First frame in a window, with mouse and keyboard | next |
 | M3 Playable: flying, landing, missions, sound, music, movies, pilots, TCs | |
 | M4 `EV Nova.app`: the launcher that downloads CE and builds the game on the player's Mac; signed and notarized | |
-| M5 Mac plug-ins converted natively | |
+| M5 Plug-ins: the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files and posted; the launcher browses and downloads it | |
+
+Later: a documented plug-in format, and **EV Edit** ([evedit.net](https://evedit.net)), a plug-in editor for
+Windows, macOS and Linux. See *Plug-in files, documented, and EV Edit* in the plan.
 
 What runs today, on macOS:
 - The whole of `EV Nova.exe` (CE r4), translated to C. None of its x86 code is run.

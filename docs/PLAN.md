@@ -66,8 +66,8 @@ name while it runs:
 | M1 Boot | the whole program translated, running with no window, reaches the title screen and writes it to a PNG |
 | M2 First frame | DirectDraw and GDI draw the title screen in a window, with the fonts right |
 | M3 Playable | new pilot, fly, fight, land, trade, outfit, missions, hyperspace, save and load; sound, music, intro movies; an existing Windows or Mac pilot opens; a TC runs through `.nplay` |
-| M4 The app | `EV Nova.app` is the launcher (see *The launcher*): first run gets the game and builds it, later runs play it and update it. Universal (Apple silicon and Intel); Retina, full screen, Cmd-Q; Developer ID signed and notarized |
-| M5 Plug-ins | Mac plug-ins (resource forks) converted natively when installed, replacing `Convert Plug-ins.exe`; drag a plug-in or TC onto the app to install it |
+| M4 The app | `EV Nova.app` is the launcher (see *The launcher*): first run gets the game and builds it, later runs play it and update it; pick your EV and its plug-ins, read from zips in place. Universal (Apple silicon and Intel); Retina, full screen, Cmd-Q; Developer ID signed and notarized |
+| M5 Plug-ins | the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files (Mac Nova plug-ins and original EV and EV Override plug-ins included) and posted with an index, replacing `Convert Plug-ins.exe`; the launcher browses and downloads it, and converts the simple formats players bring; drag a plug-in or TC onto the app to install it |
 
 ### 2. Smoothness (every platform, measured on the Mac first)
 
@@ -159,56 +159,197 @@ so getting a fresh copy and rebuilding it costs little.
 **Offline:** after the first run, playing needs no connection. Update checks are a setting and
 can be turned off. Mobile builds have no launcher (see *5. iOS/iPadOS and Android*).
 
-## Plug-ins and TCs: the player's folders and the plug-in manager
+## Plug-ins and TCs: pick your EV, one Plugins folder
 
 Plug-ins and total conversions are a large part of why people still play Nova. They have to keep
 working, and the launcher should make them easier to use than on Windows.
 
-**How the game finds them today** (CE's read-me and the Nova Bible):
+**How the game finds them today** (CE's read-me, CE's `paths.c`, and strings in the exe):
 - The game loads `Nova Files`, `Nova Plug-ins` and `Pilots` from one data folder. That's normally
   the `EV Nova` folder, but CE also takes a folder path as its first argument, or from a `.nplay`
   file the player double-clicks. That's how TCs are played.
   - With no `Nova Files` in that folder, it uses the main game's.
   - With no `Nova Plug-ins`, it tries `Plug-ins` (the Mac name).
-- `Nova Files` loads first, then the plug-ins. A plug-in's resource replaces the same-numbered one
-  loaded before it, so load order decides conflicts.
-- Plug-ins can carry more than resources: shipyard movies (`.mov`) and, here, fonts.
+- It loads every `.rez` file in `Nova Files`, then every `.rez` in `Nova Plug-ins`. A plug-in's
+  resource replaces the same-numbered one loaded before it, so load order decides conflicts.
+- Shipyard and description movies (`.mov`) and music (`.mp3`) are looked up beside them, by name.
 
-**The player's folders.** CE's download is the launcher's own copy: replaced on updates, never
-edited. Everything the player owns lives in folders of their own, by default `EV Nova` in
-Documents, where they're easy to find and back up:
-- `Plug-ins/` holds the plug-ins.
-- `TCs/` holds one folder per TC (its own `Nova Files`, `Nova Plug-ins`, `Pilots`).
-- `Pilots/` holds the main game's pilots.
+**Pick your EV.** The Play screen starts with the game, then its plug-ins:
+- **The game:** EV Nova, EV Override, Escape Velocity, or any other TC. EV and EV Override run on
+  the Nova engine as TCs: *EV Override for Nova* and *EV Classic for Nova* (1.1.6, October 2024,
+  each with a `.nplay` launcher), from andrews05's site. The launcher downloads one only when the
+  player asks for it.
+- **Its plug-ins:** only those made for that game, each with a checkbox. The choices are kept per
+  game, and each game has its own pilots, since a pilot made with plug-ins can break without them.
+
+**The player's folders.** `EV Nova` in the player's home folder: `~/EV Nova` on macOS and Linux,
+`C:\Users\<name>\EV Nova` on Windows.
+- `TCs/`: one entry per game other than EV Nova, as a folder or a zip, left as downloaded.
+- `Plugins/`: every plug-in, for every game.
+- `Pilots/`: one folder per game.
 - Settings sit next to these.
 
-The launcher can point at another location (a synced folder, an old `EV Nova` folder).
+The home folder rather than Documents: on macOS, an app has to ask before it reads Documents,
+Desktop or Downloads, but not the home folder. On Windows, OneDrive's folder backup can move
+Documents into OneDrive, where files may be online-only until opened. CE's own download stays in
+the launcher's data folder: the launcher's copy, replaced on updates, never edited. The launcher
+can point at another location (a synced folder, an old `EV Nova` folder).
 
-**The logical pointer: mounts.** The game always sees one Windows layout, `C:\EV Nova\` with
-`Nova Files`, `Nova Plug-ins` and `Pilots`, and the runtime's file layer (`vfs`) maps each part to
-a real folder when the game starts:
-- `C:\EV Nova` is CE's copy.
-- `C:\EV Nova\Nova Plug-ins` is a folder made of the enabled plug-ins only, each mounted from
-  wherever it sits.
-- `C:\EV Nova\Pilots` and the settings are the player's folders, so the game's writes land there.
-- A TC is mounted as its own folder and passed as the first argument, the way `.nplay` does it.
-  The game's own fallbacks do the rest.
+**One extension per game.** A file in `Plugins/` says by its extension which game it's for:
+
+| Extension | Game |
+| --- | --- |
+| `.evn` | EV Nova |
+| `.evo` | EV Override (*EV Override for Nova*) |
+| `.ev` | Escape Velocity (*EV Classic for Nova*) |
+| its own | any other TC |
+
+- **What's inside:** each is a zip under another name, holding all of the plug-in's files:
+  - one or more `.rez` files, in Nova's Windows format. Some plug-ins are one file; others keep
+    their graphics and sounds in files of their own.
+  - its movies, music and fonts
+  - a small `plugin.json`:
+    - its name and version
+    - the game it needs, by exact name, and the lowest version of that game it works with
+    - what it was converted from (the format and the original's SHA-256) and by which converter
+- **Why a zip:** many plug-ins are more than one file, and the launcher reads a zip in place, with
+  no unpacking.
+- **Nothing is locked in:** renamed to `.zip` and unpacked, the `.rez` inside works in CE on
+  Windows, alongside the matching TC for `.ev` and `.evo`.
+- **Future TCs:** a TC names its extension in a `tc.json` in its own folder or zip. The launcher
+  keeps a table for the well-known ones. The extension sorts files for people; the game named in
+  `plugin.json` is what the launcher goes by, so two TCs that chose the same extension still don't
+  mix.
+- **Opening one:** the launcher registers the extensions, so double-clicking a `.evo` opens it on
+  EV Override with that plug-in selected. `.evo` is also the HD DVD video extension, so on some
+  machines a media player may already claim it for double-clicks. The launcher reads the file
+  either way.
+
+**The converter and the converted archive** (M5). We convert the whole Ambrosia add-on archive
+ahead of time and post the results, so players download plug-ins already in the form the game
+expects. The source is Ambrosia's add-on site, saved before it closed. Cythera Guides keeps a copy
+too: [EV](https://www.cytheraguides.com/archives/ambrosia_addons/ev/),
+[EV Override](https://www.cytheraguides.com/archives/ambrosia_addons/evo/),
+[EV Nova](https://www.cytheraguides.com/archives/ambrosia_addons/evn/).
+
+- **The batch tool** (ours, run on a desktop): takes a folder of downloads and writes one `.evn`,
+  `.evo` or `.ev` per plug-in, plus the archive's index. It's run again whenever it gets better, and
+  every file records the converter version that made it. It needs neither the window nor the
+  launcher, so it can be built alongside M2 to M4.
+- **What it does with each kind:**
+  - **A Windows Nova `.rez`**, alone or in a zip: packed as `.evn`.
+  - **A Mac Nova plug-in** (a resource fork, in a `.sit`, `.hqx`, `.bin` or `.dmg`, or a Mac zip
+    with `._` files): each file's resource fork is converted to a `.rez`, and all of them are packed
+    together as one `.evn`. This replaces
+    `Convert Plug-ins.exe`. andrews05's *Plug-in Converter* (`plugconvert.c`) and `rleduce` already
+    do this conversion, with their source published.
+  - **An original EV or EV Override plug-in** (Mac only): ported to the Nova engine, then packed as
+    `.ev` or `.evo`. **SpacePort** 1.3.2 does this port. It's by Michael Hewitt, Brian Norwood and
+    andrews05, its source is published, and it was updated in April 2025. The community ported the
+    EV Override plug-in library with it (about 300 files, on archive.org) and EV Classic's too.
+    - Build ours on SpacePort's rules, with its authors' OK, rather than from scratch: a port has
+      to match how *EV Override for Nova* and *EV Classic for Nova* numbered everything.
+    - Porting isn't fully automatic. SpacePort comes with a porting guide. It writes music as AIFF,
+      which Nova can't play, so the batch tool converts it to MP3. And the EVO library warns its
+      plug-ins aren't fully debugged.
+  - **A Nova-format `.rez` made for a TC**, like those in the EVO library: the file looks like any
+    Nova plug-in, so its game can't be read from it. The batch tool goes by the folder it came from,
+    or we say which game by hand, once.
+- **The posted archive** (hosted by the project's author): one file per plug-in, plus `index.json`.
+  For each plug-in, the index gives:
+  - its Ambrosia add-on number, name, author, description and version
+  - the game it needs
+  - its size and SHA-256, and the original file's name and SHA-256
+  - the converter version, and a status:
+    - *converted*: only the format changed (a `.rez` repacked, or a Mac resource fork turned into
+      a `.rez`)
+    - *ported*: EV or EVO data moved onto the Nova engine; nobody has played it yet
+    - *tested*: it loads, and someone has played it
+    - *missing*: the original is broken, so there's nothing to convert
+- **An automatic check before posting:** the headless boot from M1 loads `Nova Files` and every
+  plug-in at startup. Booting once with each converted plug-in, and checking it reaches the main
+  menu with no error, catches files the game can't open. It can't catch bugs that only show up in
+  play.
+- **Credits and rights:** the plug-ins belong to their authors. Ambrosia hosted them, and its
+  closing didn't change who owns them. Community archives (Cythera Guides, the EVO library) already
+  repost them; ours also converts them, so:
+  - Each file keeps its author's readme, and `plugin.json` names the author and the original file.
+  - The archive's page says the files are converted, by what, and where the originals are.
+  - Any plug-in is taken down when its author asks, and the page says how to ask.
+- **Not in git:** neither the source archive nor the converted files go into EVN-Native, like the
+  game itself.
+- **Plug-ins players bring themselves** go through the launcher's own, smaller converter: `.rez`,
+  zip, BinHex, MacBinary and `._` files. If its SHA-256 is in the archive's index, the launcher
+  offers the converted copy instead. A StuffIt file that isn't in the archive has to be unpacked
+  first; the launcher says so.
+- **The original** of anything a player converts is kept in `Plugins/Originals/`, so nothing is
+  lost, and conversion can be done again with a better converter.
+
+**What's in those archives** (a local copy, surveyed 2026-11-30 from names, sizes and file
+headers, nothing unpacked):
+
+| `Plugins/` | EV | EV Override | EV Nova |
+| --- | --- | --- | --- |
+| Files | 397 (308 MB) | 60 (75 MB) | 890 (959 MB) |
+| BinHex (`.hqx`) | 252 | 30 | 256 |
+| StuffIt (`.sit`, `.sea`) | 71 | 17 | 174, plus 29 StuffIt X (`.sitx`) |
+| MacBinary (`.bin`) | 64 | 10 | 97 |
+| Zip | 4 | 0 | 286 |
+| Empty (failed downloads) | 3 | 1 | 10 |
+
+- **EV and EV Override plug-ins are all Mac archives:** mostly StuffIt inside BinHex or MacBinary,
+  with some self-extracting (`.sea`) and a few Compact Pro (`.cpt`). The converter has to unpack
+  StuffIt before SpacePort's part can start.
+- **EV Nova's zips:**
+  - 167 already hold Windows `.rez` files, so they only need packing as `.evn`.
+  - 38 hold Mac files with their resource forks kept as `._` files (AppleDouble).
+  - 61 hold another Mac archive.
+- **Some can't be converted:** 7 EV Nova zips hold Mac plug-ins whose resource fork was lost when
+  they were zipped (the files are 0 bytes), and 14 downloads are empty. The index lists them as
+  missing, so intact copies can be looked for.
+- **Each file name starts with its Ambrosia add-on number** (`1558_Desc_Fixer.zip`). Saved index
+  pages (about 1,200 EV Nova entries with descriptions, and pages for EV and EV Override) map the
+  numbers to names and descriptions. They seed the list of known plug-ins (hashes, names and
+  descriptions only).
+- `Cheats/` holds plug-ins too, and goes through the same converter.
+
+**Unpacking.** Zip, BinHex, MacBinary and AppleDouble are simple formats, written into both the
+batch tool and the launcher. StuffIt (classic, 5, self-extracting and StuffIt X) and Compact Pro
+need real decompressors. The batch tool runs The Unarchiver's command-line `unar` (LGPL, from
+Homebrew) as a separate program on our machine. The archive is converted ahead of time, so the
+launcher never needs `unar`, our code stays MIT, and phones get the same files as desktops.
+
+**The logical pointer: mounts.** The game always sees one Windows layout, a folder with
+`Nova Files`, `Nova Plug-ins` and `Pilots`. The runtime's file layer (`vfs`) maps each part to the
+real files when the game starts:
+- `C:\EV Nova` is CE's copy. A TC is mounted as its own folder (from a folder or a zip) and passed
+  as the first argument, the way `.nplay` does it. The game's own fallbacks do the rest.
+- `Nova Plug-ins` holds only the plug-ins chosen for this game: each plug-in's `.rez` files under
+  their own names, with its movies and music beside them, where the game looks for them. The game
+  never sees `.evn`, `.evo` or `.ev`.
+  - Two plug-ins can both have a file with the same name (`Graphics.rez`). If the game reads
+    folders inside `Nova Plug-ins` (an M3 check), each plug-in gets its own folder. If not, the
+    names are prefixed with the plug-in's.
+- `Pilots` is `Pilots/<game>` in the player's folder, so the game's writes land there.
+- **Read from zips in place:** the runtime's file calls all go through one layer (`plat_file_*`).
+  A zip entry becomes a read-only file served from memory, inflated once (with miniz, MIT, or
+  similar). `CreateFileMapping` already copies a file into guest memory, so it works unchanged.
+  `fonts.c` lists plug-in fonts through the same layer.
 
 Everything that reads plug-ins sees the same set: the game, `fonts.c`, and later sounds and movies.
-Nothing needs copying or moving to switch plug-ins on or off.
+Choosing plug-ins never copies, moves or renames a file.
 
-**The plug-in manager** (a launcher screen):
-- **List:** each plug-in with its name, size, date and kind (Windows `.rez`, Mac plug-in to
-  convert, TC, fonts or movies), and an on/off switch. Off only hides it from the mounted set; the
-  file stays where it is.
-- **Install:** drag in a file, folder or `.zip`, or choose one. A folder with its own `Nova Files`
-  goes to TCs. Mac plug-ins are converted on the way in (M5, replacing `Convert Plug-ins.exe`).
-  Archives are kept, unpacked.
+**The Plugins screen:**
+- **List:** the plug-ins for each game, with name, size, date, where it came from (native, converted
+  from Mac, ported from EV or EVO), and its checkbox.
+- **Browse:** the posted archive, by game, with each plug-in's description, author, status and
+  size. A click downloads it into `Plugins/`, ready to use.
+- **Install:** drag in a file, folder or archive, or choose one. It's converted and sorted as above.
+  A folder or zip with its own `Nova Files` goes to `TCs/`.
+- **Missing game:** a plug-in for a game that isn't installed shows greyed, with what it needs
+  ("needs EV Override for Nova") and a button to get it.
 - **Order and conflicts:** show the load order and which plug-ins replace the same resources, by
   reading each `.rez` resource map. Later, allow changing the order.
-- **Setups** (later): a named set, the main game or a TC plus the plug-ins switched on, each with
-  its own pilots. A pilot made with plug-ins can break without them.
-- **TCs:** listed on their own, each with Play, and `.nplay` files open in the launcher.
 
 **The other menus:** Play; Pilots (open the folder, back up); Settings: window or full screen,
 scaling, CE's Mac fonts (`EVN_MAC_FONTS`), sound, where the player's folders are, update checks;
@@ -219,13 +360,58 @@ Updates.
   NTFS returns names sorted. Unless the game sorts plug-ins itself, sort listings as NTFS does, so
   conflicts resolve as they do on Windows.
 - Folders inside `Nova Plug-ins`: the exe builds `Nova Plug-ins:%s%s` paths, which suggests it
-  descends into them. Confirm it.
+  descends into them. Confirm it. It decides whether each plug-in can keep its own folder.
 - What the game writes and where: preferences, pilots, `EVNova.ini`, the registry (CE registers
   `.nplay` under `Software\Classes`).
 
-**Mobile:** the same menus, inside the app. Plug-ins come in through the Files app or the share
-sheet. Tauri 2 also builds for iOS and Android, so one launcher UI could serve every platform. On
-phones it would skip the build step and run the prebuilt game.
+**Mobile:** the same folders, inside the app's own Documents folder, which the Files app shows.
+Plug-ins come in through the Files app or the share sheet, and the same converter runs in the app.
+Tauri 2 also builds for iOS and Android, so one launcher UI could serve every platform. On phones
+it would skip the build step and run the prebuilt game.
+
+## Plug-in files, documented, and EV Edit
+
+**How plug-in files are built: `docs/plugin-format.md`.** One document, written in our own words
+from open sources. It can be written now; nothing in it waits on the engine.
+- **Resources:** a plug-in is a set of resources. Each has a type (`shïp`, `wëap`, `oütf`,
+  `mïsn`...), an ID number and a name. A resource with the same type and ID as one loaded before it
+  replaces that one; a new ID adds something.
+- **The Mac resource fork,** the original form, and how it travels: BinHex, MacBinary, AppleDouble,
+  StuffIt.
+- **Nova's Windows `.rez`:** the same resources in an ordinary file.
+- **Our `.evn`, `.evo` and `.ev` files,** with `plugin.json` and `tc.json`.
+- **Every resource type, field by field,** for each game. EV, EV Override and Nova lay out the same
+  types differently, and the document shows how SpacePort maps EV's and EVO's onto Nova's.
+- **Graphics, sounds and text:** sprites (`rlëD`, `rlë8`), pictures (`PICT`), icons, sounds
+  (`snd `), string lists; music and movies as separate files. A plug-in can be one file, or keep
+  its graphics and sounds in files of their own.
+- **Sources:** Inside Macintosh (the Resource Manager), the Nova Bible, ResForge's Nova templates,
+  EVNEW, `rleduce`, `plugconvert.c` and SpacePort. Their wording and templates aren't copied without
+  their authors' OK.
+
+**The type table, as data.** Each resource type's fields, for each game, live in one
+machine-readable table in the repository. The document's field lists, EV Edit's forms and the
+converter's porting rules all come from it, so they can't drift apart.
+
+**One library for plug-in files.** A Rust crate reads and writes `.rez` files, resource forks, the
+simple archive formats and our own files. The batch converter, the launcher, the conflict view and
+EV Edit all use it. It's tested on the whole Ambrosia archive: every plug-in is read and written
+back, and every resource must come back the same.
+
+**EV Edit** ([evedit.net](https://evedit.net), after M5). A plug-in editor for Windows, macOS and
+Linux:
+- **Files:** open a `.rez`, a Mac plug-in, or an `.evn`, `.evo` or `.ev` file; save it in the same
+  form or another.
+- **Resources:** listed by type. Each opens in a form showing its fields by name, with editors for
+  sprites, pictures, sounds and text.
+- **References:** a mission's ships or a ship's weapons open with a click. IDs are checked against
+  the game's own data and other plug-ins, so clashes show before playing.
+- **Play-test:** start the game with the plug-in being edited, through the launcher's mounts, with
+  nothing copied.
+- **Why a new one:** EVNEW and Duessa (Windows) and MissionComputer and ResForge (Mac) each run on
+  one system. None runs on all three desktops.
+- **Built like the launcher:** a Tauri app over the shared library. The library is Rust, so it can
+  also compile to WebAssembly, and a version could run in the browser at evedit.net.
 
 ## Rights and distribution (decide before the first release)
 
@@ -360,11 +546,22 @@ To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too
 ## Decisions for you
 
 - Decided: the project is EVN-Native, public on GitHub (`tagban/EVN-Native`), MIT-licensed.
-- Where the player's folders live by default: `Documents/EV Nova` (recommended) or the app's own
-  data folder.
-- Turning plug-ins off: hide them from the mounted set (recommended; files never move), or move
-  them to a `Disabled` folder (visible in Finder, but switching setups means moving files).
+- Decided (2026-11-30), see *Plug-ins and TCs*:
+  - The player's folders are `EV Nova` in the home folder, on macOS, Windows and Linux.
+  - The Play screen picks the game first: EV Nova, EV Override, Escape Velocity, or any TC.
+  - One `Plugins/` folder holds every plug-in, kept zipped, with one extension per game: `.evn`,
+    `.evo`, `.ev`, and a TC's own.
+  - We convert the whole Ambrosia add-on archive ahead of time and post it as `.evn`, `.evo` and
+    `.ev` files with an index. The project's author hosts it. The batch tool runs `unar` on our
+    machine, so the launcher never ships it.
+- The converter: build it on SpacePort and andrews05's converters, with their authors' OK
+  (recommended), or write our own from the formats.
+- Where the archive is hosted, and the address authors write to for a takedown.
+- `.evo` is also the HD DVD video extension. Keep it (recommended; the clash only affects
+  double-clicking), or pick another.
 - One launcher UI for desktop and mobile (Tauri 2), or a separate mobile shell.
 - Mobile releases (b): wait until permission is in writing. Desktop is decided: the launcher builds
   the game on the player's machine (a).
-- Contacting andrews05 and FunkyFr3sh about building on CE.
+- Who to contact:
+  - andrews05 and FunkyFr3sh, about building on CE
+  - andrews05, Michael Hewitt and Brian Norwood, about SpacePort and the plug-in converters
