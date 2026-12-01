@@ -1,0 +1,153 @@
+# M3 check: boarding. The test plug-in puts one Leviathan in an empty Kania, under a government
+# whose ships start disabled (derelicts), and stops it moving. A new pilot (the Shuttle) targets it
+# (`) and closes in by rounds: face it (A) and thrust (Up), then Down (turns the ship to face
+# backwards) and the same thrust again to stop, then B. Early B presses get the game's own "You're
+# not close enough to board this ship." / "You're moving too fast to board this ship."; once
+# stopped beside it, the board screen opens ("Select what to plunder from this ship:", Energy,
+# Capture Odds 0%, as Nova gives a new pilot) and stays up through the rest of the rounds. Then Energy: "You couldn't store any of
+# the energy you transferred from this ship." (the Shuttle's fuel is full), and now and then the game
+# rolls "Oops! You tripped this ship's security self-destruct mechanism." and the Leviathan blows
+# up; else Abort closes the screen. At a 1024 x 768 screen, from generated/run:
+#
+#   python3 tools/traffic_plugin.py --count 1 --derelict --still --empty --home generated/home-board
+#   cd generated/run && EVN_TRACE_TEXT=all EVN_SEED=1 EVN_HOME=../home-board EVN_SCREEN=1024x768 \
+#     EVN_WINDOWED=1 EVN_NOAUDIO=1 EVN_INPUT=../../tests/m3-board.txt ../../build/boot "EV Nova"
+#
+# The board screen opened between 46 and 76 s in four runs (the start varies). About two minutes.
+
+1000 click 512 384
+12000 click 392 438           # New Pilot
++2500 type Board Test
++400 key Tab
++300 type Tester
++400 click 622 469            # OK
++3000 click 622 429           # the ship's name: OK
++3000 click 622 438           # Enter Ship
++3000 click 512 384
++3000 click 512 384
++3000 click 512 384
++5000 wshot bd1-space.png
++200 key `                    # target the Leviathan
++300 key a 1600               # a round: face it and thrust, turn back and thrust to stop, board
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++150 wshot bd2-r02.png
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++150 wshot bd2-r05.png
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++150 wshot bd2-r08.png
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++150 wshot bd2-r11.png
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++150 wshot bd2-r14.png
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++150 wshot bd2-r17.png
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++150 wshot bd2-r20.png
++300 key a 1600
++1200 key Up 400
++500 key Down 1400
++1000 key Up 400
++600 key b 100
++3000 wshot bd3-screen.png
++300 click 418 407            # Energy
++2500 wshot bd4-energy.png
++300 click 511 463            # Abort (if the screen is still up)
++2500 wshot bd5-after.png
++500 quit

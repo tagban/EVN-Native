@@ -1,0 +1,202 @@
+# M3 check: a mission from offer to completion, with the trip between. Nova's first mission, "Head
+# to Sol": on a new pilot's first landing an old captain, Barry, asks to be taken to Earth. The test
+# plug-in starts the pilot by Port Kane in Kania, with no traffic there. Barry's offer (Yes), his
+# briefing (Okay), Leave; on the map, Tichel (the map won't plot a route through systems not yet
+# visited, so each jump is picked on its own); out, J; in Tichel, Sol on the map, J while still
+# thrusting; in Sol, L picks Earth. A timed script can't watch its distance, so it closes in by
+# rounds: face Earth (A) and thrust, then Down (turns the ship to face backwards) and a little thrust
+# to brake, then L, until it lands. At a 1024 x 768 screen, from generated/run:
+#
+#   python3 tools/traffic_plugin.py --count 0 --home generated/home-misn
+#   cd generated/run && EVN_TRACE_TEXT=all EVN_SEED=1 EVN_HOME=../home-misn EVN_SCREEN=1024x768 \
+#     EVN_WINDOWED=1 EVN_NOAUDIO=1 EVN_INPUT=../../tests/m3-mission.txt ../../build/boot "EV Nova"
+#
+# With EVN_TRACE_TEXT=all the log has the game's texts: "Entering the Sol system...", then on
+# landing "As soon as you land, Barry gives you a hand to shut down your ship...", the mission's
+# completion. The shots land in generated/run. About three minutes.
+
+1000 click 512 384            # past the splash
+12000 click 392 438           # New Pilot
++2500 type Mission Test
++400 key Tab
++300 type Tester
++400 click 622 469            # OK
++3000 click 622 429           # the ship's name: OK
++3000 click 622 438           # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++5000 key l                   # clearance: Port Kane, close by
++1700 key a 6000
++6200 key l                   # land
++9000 shot ms1-offer.png      # the first landing: Barry's offer
++200 click 584 453            # Yes
++2500 shot ms2-briefing.png
++200 click 516 466            # Okay
++2000 click 746 592           # Leave
++3000 key m                   # the map
++2500 click 360 451            # Tichel
++1000 shot ms3-route.png
++200 click 743 621            # Done
++1500 key Up 7000             # out past the safe distance
++7200 key j 500               # jump
++14000 key m                  # in Tichel: the map
++2500 click 255 273           # Sol (its red arrow is the mission's)
++1000 click 743 621           # Done
++1500 key Up 7000
++5000 key j 500               # jump while still moving out
++16200 key l                  # in Sol: clearance for Earth
++300 key a 900                # face Earth
++300 key Up 500                # toward it
++700 key Down 900              # turn to face backwards
++900 key Up 250                # brake
++500 key l                     # land, once close and slow enough
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++300 key a 900
++300 key Up 500
++700 key Down 900
++900 key Up 250
++500 key l
++3000 shot ms4-done.png       # Barry's thanks: the mission is done
++200 click 512 393            # Okay
++1500 shot ms5-port.png
++200 quit

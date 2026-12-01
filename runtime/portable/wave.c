@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "evn.h"
+#include "k32.h"
 #include "music.h"
 #include "gthread.h"
 #include "kobj.h"
@@ -252,6 +253,23 @@ static void sh_waveOutWrite(Guest* g)
     wr32(h + 16, (f | WHDR_INQUEUE) & ~WHDR_DONE);
     if (w->stream && n)
         SDL_PutAudioStreamData(w->stream, GUEST_PTR(rd32(h)), (int)n);
+    /* EVN_WAVE_DUMP=<file> (checking the game's mixer): everything written, as raw PCM in the
+     * format logged at open, to measure sounds' lengths and pitch */
+    static FILE* dump;
+    static int dump_init;
+    if (!dump_init)
+    {
+        dump_init = 1;
+        const char* p = getenv("EVN_WAVE_DUMP");
+        dump = p && *p ? fopen(p, "wb") : NULL;
+    }
+    if (dump && n)
+    {
+        /* each write's game time and what SDL still holds, to line sound up with the frames */
+        rt_log("[wave] write %llu ms: %u bytes at %llu, %d queued\n", (unsigned long long)(k32_game_ns() / 1000000u), n,
+            (unsigned long long)ftell(dump), w->stream ? SDL_GetAudioStreamQueued(w->stream) : -1);
+        fwrite(GUEST_PTR(rd32(h)), 1, n, dump), fflush(dump);
+    }
     if (!w->q_n)
         w->last_ns = SDL_GetTicksNS();
     w->put += n;

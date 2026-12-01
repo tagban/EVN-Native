@@ -297,8 +297,9 @@ too: [EV](https://www.cytheraguides.com/archives/ambrosia_addons/ev/),
     A plug-in with nothing to convert (status *missing*) still offers its original when there's
     anything in it, so it can be looked at; an empty download isn't offered.
   - Both live on R2 (files.evedit.net), each at an address that includes the start of its SHA-256,
-    as the game's mirror does. The originals are about 1.3 GB for the three games' plug-ins (see
-    below); with ours and the other categories it stays within R2's free 10 GB.
+    as the game's mirror does. The originals measure 1.71 GB in 2,020 files (Plugins 1.40 GB,
+    Utilities 213 MB, Cheats 45 MB, Guides 43 MB, Misc 2 MB); with ours, made from 1.45 GB of them,
+    the bucket should come to about 3-4 GB, within R2's free 10 GB.
 
   For each plug-in, the index gives:
   - its Ambrosia add-on number, name, author, description and version
@@ -976,6 +977,10 @@ Windows.
 
 ## Where M3 stands (2026-12-01)
 
+Nova plays as normal: the owner, who knows the game, finds it so after these runs. Against the M3
+row above, what's left is the intro movies (video), opening a Mac pilot, and sound and music heard
+with audio on; music on Windows and Linux waits on an MP3 decoder. See *Next steps (M3)*.
+
 **Works, checked with scripted runs:**
 - **Land:** L for clearance, A (approach target) to fly there, L again. Port Kane, Snowmelt
   and Ryll in Nova; Levo in EV Classic; Earth in EV Override.
@@ -986,13 +991,45 @@ Windows.
 - **Hyperspace:** the map, a system picked on it, J. Fomalhaut to Tichel and Kania onward in Nova,
   Levo to Vulcan in EV Classic, Sol to Centauri in EV Override (picked with `\`). The fuel goes
   down.
-- **Combat:** a test plug-in (`tools/traffic_plugin.py`, made from the game's own files) starts a
-  new pilot in Kania with only Leviathans about, so there's always a ship to fight. The Shuttle
-  targets one (`` ` ``), turns to it (A), flies at it (Up) and fires (Space): the target's shield
-  falls as the shots land (100% to 84%, and to 78% in a second run). The plug-in takes any ship, system, AI type and
-  government (`--ship`, `--system`, `--ai`, `--govt`).
+- **Combat:** a test plug-in (`tools/traffic_plugin.py`, made from the game's own files) sets up the
+  fight: a new pilot starts in Kania with only one kind of ship about. ` targets a ship; A ("Approach
+  target") only turns to it, and Up flies there.
+  - **Hits:** the Shuttle fires at a Leviathan and its shield falls (100% to 84%, and to 78% in a
+    second run). [tests/m3-combat.txt](../tests/m3-combat.txt).
+  - **To the end:** a Fed Patrol Boat against a Leviathan that can't move, in Kania emptied of its
+    planets and stations. Its shield goes, then its armor; at a third of its armor it's "Disabled";
+    then it explodes and the display says "No Target". [tests/m3-fight.txt](../tests/m3-fight.txt);
+    with `EVN_TRACE_TEXT=all` the log has the target display's text, so a run can be checked
+    without looking.
+  - **Under fire** (a trial run with Port Kane still there): other ships joined in, most likely the
+    station's defence, and shot the Patrol Boat's shield and armor down to "Ship disabled."; a
+    passing ship then boarded it and took 3,150 credits.
+  - **Boarding:** a Leviathan that starts disabled (`--derelict`: a government whose ships start
+    as derelicts) and can't move. The Shuttle closes in by rounds (face it and thrust; Down turns
+    the ship to face backwards and the same thrust stops it; B), past the game's own "You're not
+    close enough to board this ship." and "You're moving too fast to board this ship.", to the board
+    screen ("Select what to plunder from this ship:", Energy, Capture Odds, Abort). Energy: "You
+    couldn't store any of the energy you transferred from this ship." (the fuel was full), and in
+    one run "Oops! You tripped this ship's security self-destruct mechanism." and the Leviathan blew
+    up. [tests/m3-board.txt](../tests/m3-board.txt). Capture Odds read 0%, even from a Fed Patrol
+    Boat (crew 10) against a crew of 1 (`--crew 1`), so Capture Ship stays greyed. That's normal
+    for a new pilot, as the owner confirms from playing Nova.
+  - The plug-in's options: `--ship`, `--system`, `--count`, `--ai`, `--govt`, `--start-ship`,
+    `--start-speed`, `--inertialess` (stops when the thrust stops), `--still` (the ship can't
+    move), `--crew`, `--derelict` (it starts disabled), `--empty` (no planets or stations).
+- **Missions:** Nova's first mission, Barry's "Head to Sol", from offer to completion. A new pilot
+  lands at Port Kane; Barry asks to be taken to Earth (Yes), his briefing (Okay), Leave; the map,
+  Tichel, J; in Tichel, Sol on the map, J; in Sol, L picks Earth and the ship closes in and lands;
+  the completion text ("As soon as you land, Barry gives you a hand...") shows, and after Okay he's
+  gone from the mission list. The map won't plot a route through systems not yet visited, so each
+  jump is picked on its own. A script brakes with Down (turns the ship to face backwards) and a
+  little Up. [tests/m3-mission.txt](../tests/m3-mission.txt), about three minutes.
 - **Saving and opening a pilot:** a landing saves the pilot into the edition's `Pilots`. EV
   Classic's own pilot (Rick Hardslab, a Windows pilot from the TC) opens through `Last Pilot`.
+  A Mac pilot won't open as it is: its data is in the resource fork (type `NpïL`: 128 "Pilot Data",
+  59,826 bytes, and 129 named after the ship, 26,366 bytes, both encrypted), where a Windows `.plt`
+  is one flat file of about 86,120 bytes laid out differently. Opening one needs a pilot converter
+  (the archive's Utilities has Mac-to-Windows ones to learn the mapping from).
 - **A TC through `.nplay`:** EV Classic for Nova runs as an edition: its menu, colors, font
   (Sillycon, from the TC's top folder), status bar and data. See *A TC* below.
 - **Music:** the game's `.mp3` music plays (`music.c`: QuickTime's Movie Toolbox calls for a
@@ -1032,25 +1069,31 @@ threads' timing. `EVN_HZ=<n>` sets the display's rate.
 [tests/m3-ev-classic.txt](../tests/m3-ev-classic.txt) runs the whole EV Classic path,
 [tests/m3-ev-override.txt](../tests/m3-ev-override.txt) the same in EV Override (a new pilot, Earth,
 the jump to Centauri), [tests/m3-nova.txt](../tests/m3-nova.txt) the Nova landing, and
-[tests/m3-combat.txt](../tests/m3-combat.txt) the fight (with `python3 tools/traffic_plugin.py`).
+[tests/m3-combat.txt](../tests/m3-combat.txt) and [tests/m3-fight.txt](../tests/m3-fight.txt) the
+fights, [tests/m3-board.txt](../tests/m3-board.txt) boarding, and
+[tests/m3-mission.txt](../tests/m3-mission.txt) a mission from offer to completion (with
+`python3 tools/traffic_plugin.py`; each script's header gives its options).
 
 ## Next steps (M3)
 
-1. **Combat, the rest:** hits on a target's shield are checked (see *Combat* above). Still to
-   see: armor going down, a ship disabled and boarded, a kill, and the player being shot at (a
-   warship that fights back: `traffic_plugin.py --ship "Fed Patrol Boat" --ai 3`).
-2. **Movies:** the intro and the shipyard's movies (`.mov`, `.mp4`) don't open yet; only sound
+1. **Combat, the rest:** a ship that fights back on purpose, rather than a station's defence
+   (`traffic_plugin.py --ship "Fed Patrol Boat" --ai 3` with a hostile government).
+2. **Mac pilots:** a converter from the Mac pilot (resource fork, `NpïL` 128 and 129) to the
+   Windows `.plt`, so the shell can open a Mac player's pilot; or the shell converts it on opening.
+   The encryption and the field layout are to learn from the archive's converters and the pilot
+   code in the recompiled game.
+3. **Movies:** the intro and the shipyard's movies (`.mov`, `.mp4`) don't open yet; only sound
    plays. Video needs a decoder (AVFoundation on the Mac) drawing into the game's GWorld.
-3. **Music on Windows and Linux:** `music.c` decodes with AudioToolbox, so it's Mac-only. The
+4. **Music on Windows and Linux:** `music.c` decodes with AudioToolbox, so it's Mac-only. The
    others need an MP3 decoder (dr_mp3 or minimp3, both public domain): to be downloaded and vendored.
-4. **A fixed-step clock for test runs,** so the game's random numbers repeat and a whole spaceport
+5. **A fixed-step clock for test runs,** so the game's random numbers repeat and a whole spaceport
    visit can be scripted.
-5. **Sound effects with audio on,** listened to (checked only through SDL's dummy driver so far).
+6. **Sound effects with audio on,** listened to (checked only through SDL's dummy driver so far).
    `DirectSoundCreate` isn't provided, so CE falls back to waveOut, which works.
-6. The opcodes still missing in the recompiler (`fxtract`, `fbstp`, `jcxz`), if the number
+7. The opcodes still missing in the recompiler (`fxtract`, `fbstp`, `jcxz`), if the number
    formatting near `0x527500` is reached.
-7. `TerminateThread` isn't supported (at exit only, so far).
-8. Movies are rare in play: the only one Nova's data names is `Race 1.mov`, in one description.
+8. `TerminateThread` isn't supported (at exit only, so far).
+9. Movies are rare in play: the only one Nova's data names is `Race 1.mov`, in one description.
 
 ## Decisions for you
 

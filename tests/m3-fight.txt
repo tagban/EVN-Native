@@ -1,0 +1,79 @@
+# M3 check: a fight to the end. The test plug-in gives a new pilot a Fed Patrol Boat (five Medium
+# Blasters) that stops when it stops thrusting, in Kania emptied of its planets and stations (so no
+# defence fleet joins in), with Leviathans that can't move. The Patrol Boat targets one and closes on
+# it in short bursts of thrust, firing all the while: its shield goes, then its armor; it's disabled
+# (at a third of its armor), then destroyed. At a 1024 x 768 screen, from generated/run:
+#
+#   python3 tools/traffic_plugin.py --start-ship "Fed Patrol Boat" --start-speed 150 \
+#     --inertialess --still --empty --home generated/home-fight
+#   cd generated/run && EVN_TRACE_TEXT=all EVN_SEED=1 EVN_HOME=../home-fight EVN_SCREEN=1024x768 \
+#     EVN_WINDOWED=1 EVN_NOAUDIO=1 EVN_INPUT=../../tests/m3-fight.txt ../../build/boot "EV Nova"
+#
+# With EVN_TRACE_TEXT=all the log has the target display's text: "Shield:", "Armor:", their
+# percentages, then "Disabled", then "No Target" once it's gone. The shots land in generated/run.
+
+1000 click 512 384            # past the splash
+12000 click 392 438           # New Pilot
++2500 type Fight Test
++400 key Tab
++300 type Tester
++400 click 622 469            # OK
++3000 click 622 429           # the ship's name: OK
++3000 click 622 438           # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++5000 shot f1-space.png       # Kania, empty but for the Leviathans
++200 key `                    # target one
++600 key a 70000              # face it throughout
++300 key Space 60000          # and fire
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++0 shot f2-fight.png
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++0 shot f3-fight.png
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++0 shot f4-fight.png
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++0 shot f5-fight.png
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++0 shot f6-fight.png
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++0 shot f7-fight.png
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++0 shot f8-fight.png
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++1500 key Up 500
++0 shot f9-fight.png
++2000 shot f10-end.png
++200 quit

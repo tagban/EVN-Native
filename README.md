@@ -186,8 +186,11 @@ lists in the order NTFS gives, which is the order Nova loads plug-ins in, on eve
 [tests/shell-1080.txt](tests/shell-1080.txt) check them; [tests/m3-ev-classic.txt](tests/m3-ev-classic.txt)
 plays EV Classic for Nova, [tests/m3-ev-override.txt](tests/m3-ev-override.txt) EV Override for Nova,
 [tests/m3-nova.txt](tests/m3-nova.txt) lands in Nova, and [tests/m3-combat.txt](tests/m3-combat.txt)
-fights: `python3 tools/traffic_plugin.py` makes it a test plug-in that starts a new pilot in a system
-with only one kind of ship about.
+and [tests/m3-fight.txt](tests/m3-fight.txt) fight, [tests/m3-board.txt](tests/m3-board.txt) boards a
+disabled ship, and [tests/m3-mission.txt](tests/m3-mission.txt)
+plays Nova's first mission from offer to completion: `python3 tools/traffic_plugin.py` makes them a
+test plug-in that starts a new pilot in a system with only one kind of ship about (each script's
+header gives the options).
 
 The game is told a screen width that's a multiple of 4 (it draws its picture sheared otherwise, at 1366 for
 one); the columns left over go to the side panel, or the margins.

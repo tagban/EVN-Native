@@ -21,6 +21,7 @@
 #include "gthread.h"
 #include "plat.h"
 #include "gwin.h"
+#include "k32.h"
 #include "thunk.h"
 #include "shell.h"
 #include "user32.h"
@@ -347,6 +348,18 @@ static void present(void)
             buf[i] = ((uint32_t)(ramp[(v >> 16) & 0xFF] >> 8) << 16) | ((uint32_t)(ramp[256 + ((v >> 8) & 0xFF)] >> 8) << 8) |
                 (uint32_t)(ramp[512 + (v & 0xFF)] >> 8);
         }
+    /* EVN_TRACE_FRAMES=1 (checking the game's pace): each frame shown, with its time and a hash of
+     * every 61st pixel, so a run's animation can be timed from the log */
+    static int trace = -1;
+    if (trace < 0)
+        trace = getenv("EVN_TRACE_FRAMES") && *getenv("EVN_TRACE_FRAMES") == '1';
+    if (trace)
+    {
+        uint32_t hsh = 2166136261u;
+        for (size_t i = 0; i < (size_t)w * (size_t)h; i += 61)
+            hsh = (hsh ^ buf[i]) * 16777619u;
+        rt_log("[frame] %llu ms %08x\n", (unsigned long long)(k32_game_ns() / 1000000u), hsh);
+    }
     present_frame(buf, w, h);
 }
 
