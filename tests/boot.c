@@ -1,0 +1,154 @@
+/* Boot test: the translated EV Nova.exe (Community Edition) on the portable runtime, no x86 anywhere.
+ *
+ * Maps EV Nova.exe into the 4 GB guest window with our loader (every import a thunk to a shim),
+ * mounts the game folder at a Windows path, runs the image's TLS callbacks, then its entry point
+ * (CE's start-up, which calls the original CRT start-up). Every Windows call the game makes goes
+ * through the thunks; the first one with no shim stops the run and names itself, which is the
+ * to-do list for the stand-ins.
+ *
+ * usage: boot <EV Nova folder>
+ *   The folder is used as it is, and the game writes to it (prefs, pilots): run it on a copy.
+ *
+ * EVN_TRACE=1      every Windows call, as it is made (thunk.c)
+ * EVN_FILELOG=1    every file the game opens (k32_io.c)
+ * EVN_NOAUDIO=1    sound effects in silence (wave.c)
+ * EVN_SHOT=<dir>   frames as PNG files, every EVN_SHOT_EVERY-th (present.c)
+ */
+#include <execinfo.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "gthread.h"
+#include "gwin.h"
+#include "k32.h"
+#include "pe.h"
+#include "plat.h"
+#include "thunk.h"
+#include "user32.h"
+#include "vfs.h"
+#include "evn.h"
+#include "gdi.h"
+
+#define GAME_DIR "C:\\EV Nova"
+#define EXE_NAME "EV Nova.exe"
+
+static pthread_t g_main_thread;
+
+/* SIGUSR2: this thread's native stack (translated functions are f_<guest address>) */
+static void on_stack_request(int sig)
+{
+    (void)sig;
+    static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
+    pthread_mutex_lock(&m);
+    void* frames[64];
+    int k = backtrace(frames, 64);
+    char head[64];
+    int n = snprintf(head, sizeof head, "[boot] stack of thread %u:\n", plat_thread_id());
+    write(2, head, (size_t)n);
+    backtrace_symbols_fd(frames, k, 2);
+    pthread_mutex_unlock(&m);
+}
+
+/* A host crash (SIGBUS/SIGSEGV/SIGILL/SIGTRAP): where, the guest registers as last stored, and
+ * the native stack, before dying. */
+static void on_crash(int sig, siginfo_t* si, void* ctx)
+{
+    (void)ctx;
+    char line[200];
+    int n = snprintf(line, sizeof line, "\n[boot] signal %d at address %p (guest %08lx)\n", sig, si->si_addr,
+        (unsigned long)((unsigned char*)si->si_addr - rt_guest_base));
+    write(2, line, (size_t)n);
+    GThread* t = gt_holds() ? gt_self() : NULL;
+    if (t)
+    {
+        const Guest* g = &t->g;
+        n = snprintf(line, sizeof line, "  last stored: eax=%08x ecx=%08x edx=%08x ebx=%08x esp=%08x ebp=%08x esi=%08x edi=%08x\n",
+            g->eax, g->ecx, g->edx, g->ebx, g->esp, g->ebp, g->esi, g->edi);
+        write(2, line, (size_t)n);
+    }
+    void* frames[40];
+    int k = backtrace(frames, 40);
+    backtrace_symbols_fd(frames, k, 2);
+    _exit(128 + sig);
+}
+
+int main(int argc, char** argv)
+{
+    /* its own stack, so a native stack overflow (runaway recursion in the game) still reports */
+    stack_t alt = { .ss_sp = malloc(1 << 16), .ss_size = 1 << 16, .ss_flags = 0 };
+    sigaltstack(&alt, NULL);
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sa_sigaction = on_crash;
+    sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
+    sigaction(SIGBUS, &sa, NULL);
+    sigaction(SIGSEGV, &sa, NULL);
+    sigaction(SIGILL, &sa, NULL);
+    sigaction(SIGTRAP, &sa, NULL);
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    g_main_thread = pthread_self();
+    signal(SIGUSR2, on_stack_request);
+    if (argc < 2)
+    {
+        printf("usage: boot <EV Nova folder>\n");
+        return 2;
+    }
+    char exe[1024];
+    snprintf(exe, sizeof exe, "%s%c" EXE_NAME, argv[1], plat_path_sep);
+
+    if (!gwin_init())
+    {
+        printf("cannot reserve the guest window\n");
+        return 1;
+    }
+    printf("guest window at %p\n", (void*)rt_guest_base);
+    gt_init();
+    vfs_mount(GAME_DIR, argv[1]);
+    /* EVN_USER: the host folder behind the guest's C: drive (default ./evn-user), laid out as Wine
+     * does: drive_c\Windows (the game's prefs file lives there), drive_c\users\Player. The game
+     * folder is mounted over C:\EV Nova. */
+    const char* user = getenv("EVN_USER") ? getenv("EVN_USER") : "evn-user";
+    char d[1024];
+    static const char* const subs[] = { "", "/drive_c", "/drive_c/Windows", "/drive_c/Windows/System32", "/drive_c/users",
+                                        "/drive_c/users/Player", "/drive_c/users/Player/Documents",
+                                        "/drive_c/users/Player/AppData", "/drive_c/users/Player/AppData/Roaming",
+                                        "/drive_c/users/Player/AppData/Local", "/drive_c/users/Player/AppData/Local/Temp",
+                                        "/drive_c/users/Player/Desktop" };
+    for (unsigned i = 0; i < sizeof subs / sizeof subs[0]; ++i)
+    {
+        snprintf(d, sizeof d, "%s%s", user, subs[i]);
+        mkdir(d, 0755);
+    }
+    snprintf(d, sizeof d, "%s/drive_c/", user); /* the trailing slash: "C:\\" maps onto it as a folder */
+    vfs_mount("C:\\", d);
+    k32_init(GAME_DIR, GAME_DIR "\\" EXE_NAME);
+    k32_io_init();
+    k32_misc_init();
+    user32_init();
+    msvcrt_init();
+    evn_misc_init();
+    quicktime_init();
+    gdi_init(GAME_DIR);
+    ddraw_init();
+    wave_init();
+    gdiplus_init();
+    vfs_init(GAME_DIR);
+    reg_init(NULL, 0, NULL);
+    rt_set_native_handler(thunk_dispatch);
+    if (!pe_load(exe))
+        return 1;
+    msvcrt_bind(GAME_DIR "\\" EXE_NAME);
+    unsigned missing = thunk_report_missing();
+    printf("imports with no shim yet: %u (the run stops at the first one called)\n", missing);
+
+    pe_tls_callbacks(1); /* DLL_PROCESS_ATTACH */
+    /* The entry point takes no arguments and ends the process through ExitProcess. */
+    uint32_t r = guest_call(rt_image_oep, 0, NULL);
+    printf("the entry point returned %u\n", r);
+    return 0;
+}

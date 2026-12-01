@@ -66,7 +66,7 @@ name while it runs:
 | M1 Boot | the whole program translated, running with no window, reaches the title screen and writes it to a PNG |
 | M2 First frame | DirectDraw and GDI draw the title screen in a window, with the fonts right |
 | M3 Playable | new pilot, fly, fight, land, trade, outfit, missions, hyperspace, save and load; sound, music, intro movies; an existing Windows or Mac pilot opens; a TC runs through `.nplay` |
-| M4 The app | `EV Nova.app`, universal (Apple silicon and Intel); Retina, full screen, Cmd-Q; Developer ID signed and notarized |
+| M4 The app | `EV Nova.app` is the launcher (see *The launcher*): first run gets the game and builds it, later runs play it and update it. Universal (Apple silicon and Intel); Retina, full screen, Cmd-Q; Developer ID signed and notarized |
 | M5 Plug-ins | Mac plug-ins (resource forks) converted natively when installed, replacing `Convert Plug-ins.exe`; drag a plug-in or TC onto the app to install it |
 
 ### 2. Smoothness (every platform, measured on the Mac first)
@@ -118,6 +118,46 @@ name while it runs:
 | Life cycle | Pause when sent to the background, and save safely if the OS ends the app. |
 | Stores | Apple and Google both require rights to all content (see *Rights*). Outside the stores: TestFlight or sideloading on iOS, a direct APK on Android. |
 
+## The launcher (desktop: macOS, Windows, Linux)
+
+What players download is a launcher, as with ffxi-native's FFXI Launcher and XIVLegacy. It holds
+no game code. It gets the game, builds the native version on the player's machine, plays it, and
+keeps both itself and the game up to date. EV Nova is small (a 2 MB exe and about 150 MB of data),
+so getting a fresh copy and rebuilding it costs little.
+
+**What ships in the launcher:**
+- The **host**, prebuilt: the runtime, the Win32 stand-ins and the SDL3 platform layer, built with
+  `XI_SPLIT`, so it loads the game as a module (`runtime/xi_game.h`, as ffxi-native does).
+- The **translator** (`ev-recomp`, linked in as a library), the **metadata** for every CE build we
+  support (`meta/`), and the few headers the generated C includes.
+- The app itself: Tauri 2, like the FFXI launcher. It reuses that launcher's setup code: finding
+  clang, or downloading zig and checking it against its published SHA-256, plus progress and logging.
+
+**First run:**
+1. **Get the game.** Use an `EV Nova` folder the player already has, or download Community
+   Edition (`download.escape-velocity.games/EV_Nova_Community_Edition.zip`, 88 MB). Either way,
+   `EV Nova.exe` must match a SHA-256 in `meta/`.
+2. **Make the game.** Translate the exe (seconds), then compile the C into a module
+   (`ev_game.dylib`, `.dll` or `.so`) with clang, or with zig if the machine has no compiler. The
+   module goes in `<app data>/games/<build>/`. This is about 190 MB of C. Expect a minute or two,
+   and about 1.6 GB of RAM per file, so it compiles three files at a time.
+3. **Play.** The host loads the module and runs the game against the data folder.
+
+**Updates:**
+- **The launcher** updates itself from our GitHub releases, signed (Tauri's updater). Each update
+  can bring a new host, translator fixes, and metadata for new CE builds.
+- **The game.** The launcher checks the CE download (its ETag and Last-Modified). When it has
+  changed, it downloads the zip again and identifies the new exe.
+  - It rebuilds the module whenever the exe or the engine changed. The engine is the translator plus
+    the headers, kept as a hash, as ffxi-native does. Unchanged object files are reused.
+  - A CE build with no metadata yet keeps the old build playable. The launcher says a launcher
+    update will add the new one, once we've run discovery on it.
+- **The player's things:** pilots, plug-ins and settings are never touched by an update. New CE
+  data files replace old ones only after the player agrees.
+
+**Offline:** after the first run, playing needs no connection. Update checks are a setting and
+can be turned off. Mobile builds have no launcher (see *5. iOS/iPadOS and Android*).
+
 ## Rights and distribution (decide before the first release)
 
 - **EV Nova's own rights.** Nova was developed by ATMOS and published by Ambrosia. Get the permission
@@ -126,11 +166,11 @@ name while it runs:
 - **CE's patches.** The CE repository has no license file, so andrews05 and FunkyFr3sh own their
   code. We translate CE's exe, so their code becomes part of our build. Ask them first. They also
   know this binary better than anyone, so working with them helps.
-- **Two ways to release:**
-  - (a) **Built on the player's machine** from their own download, as ffxi-native does. Our
-    releases then hold no game code. This works on desktop only.
-  - (b) **Prebuilt apps with the game bundled.** Simplest for players, and the only way on mobile.
-    It needs both permissions above.
+- **How we release (decided for desktop):**
+  - (a) **Built on the player's machine**, by the launcher, from a copy of CE it downloads or
+    finds. Our releases hold no game code. This is the desktop plan (see *The launcher*).
+  - (b) **Prebuilt apps with the game bundled.** This is the only way on mobile, since phones have
+    no compiler. It needs both permissions above.
 - **Either way:** no game bytes and no generated C in git. Only addresses, keyed by the exe's SHA-256,
   go in `meta/`. So the source repository can be public whichever way we release.
 
@@ -183,18 +223,50 @@ scripts need Jython; Homebrew's Ghidra 12 has only PyGhidra), JDK 21, SDL3 3.4.1
   - CE's startup asks whether it's running under Wine (`ntdll!wine_get_version`). Our
     `GetProcAddress` must say no.
 
-## Next steps (M1)
+## Where M1 stands (2026-11-30): done
 
-1. Bring in the runtime from xivlegacy-launcher: guest memory, the thunks, the PE loader, kernel32,
-   files, registry, threads, user32 and input. Leave out D3D9, XAudio2 and the FFXIV pieces.
-2. Write a boot test like XIVLegacy's: load the exe, run its entry point (CE's startup, then the
-   original at `0x503F30`), and stop at the first Windows call with no stand-in. That list is the
-   to-do list.
-3. Add the missing x87 instructions and `jcxz` to the recompiler.
-4. Work down the list until the title screen draws into a PNG (M1).
+The translated game boots headless and reaches the main menu: the door animation plays, then the
+menu draws with "No Pilot File Loaded" and the version line in the right fonts.
+`EVN_SHOT=<folder>` writes the frames as PNGs. Over a 60-second run, loading
+included, it presents 20 to 30 frames a second, with no window and no tuning.
+
+What it took, in `runtime/portable/` (the base came from xivlegacy-launcher):
+- **GDI in software** (`gdi32.c`, `gdi_text.c`): bitmaps at every depth, DIB sections, ROP3 blits,
+  stretching, regions, clipping, palettes, gamma, and `TransparentBlt`. Text uses stb_truetype with
+  CE's own `Geneva.ttf` and `Charcoal.ttf`, including `DrawText`.
+- **DirectDraw in software** (`ddraw.c`): `IDirectDraw` 1/2/4, surfaces with flip chains, `Blt` and
+  `BltFast` with color keys, palettes, clippers, and `GetDC`. Each frame on the primary goes to
+  `present.c`.
+- **waveOut on SDL3** (`wave.c`), with event callbacks. `EVN_NOAUDIO=1` keeps the timing and
+  drops the sound.
+- **GDI+** (`gdiplus.c`): just the bitmap scaling CE uses.
+- **More user32**: window text, child windows, `InvalidateRect`, `WaitMessage`. `MoveWindow` and
+  `SetWindowPos` send `WM_MOVE`/`WM_SIZE` only when something changes. The game answers those
+  messages with `MoveWindow`, which looped without that check.
+- **The Mac Toolbox through QuickTime's dispatcher** (`quicktime.c`). The game still calls the
+  routines below through `0x57765C`. Their selectors were worked out from how the game uses each
+  one:
+  - `GetDateTime` (`0x180008`). It seeds the game's random numbers. A zero seed made the menu loop
+    forever.
+  - `Microseconds` (`0x180024`): frame timing.
+  - `StringToNum`, `NewRgn`, QuickDraw `Random`, `BlockMove`, `MemError` and `DebugStr`.
+
+Still stubbed, each logged the first time it's called:
+- Movie files don't open, so there is no music or intro movie (M3).
+- `DirectSoundCreate` isn't offered. The game falls back to waveOut, which works.
+- The other QuickTime selectors.
+
+## Next steps (M2)
+
+1. An SDL3 window that shows `present_frame`'s pixels, with the game's window messages fed from
+   SDL: mouse, keyboard, focus and quit.
+2. Click through the menu: new pilot, then into space. Each new stub or trap is the next to-do.
+3. The opcodes still missing in the recompiler (`fxtract`, `fbstp`, `jcxz`) if the number
+   formatting near `0x527500` is reached.
 
 ## Decisions for you
 
 - The project's name, and whether its GitHub repository is private or public.
-- Releasing as (a), (b), or (a) now and (b) once permission is in writing.
+- Mobile releases (b): wait until permission is in writing. Desktop is decided: the launcher builds
+  the game on the player's machine (a).
 - Contacting andrews05 and FunkyFr3sh about building on CE.

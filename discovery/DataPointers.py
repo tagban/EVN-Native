@@ -2,7 +2,8 @@
 # tables, vtables Ghidra did not type). FFXI's pipeline found these from relocations; ffxivgame.exe
 # has none, so .rdata and .data are scanned for aligned dwords that point into .text.
 #
-# Only dwords in a table count (a neighbour points into .text too). A target becomes a function
+# Only dwords in a table count (a neighbour points into .text too), except in MinGW's .CRT section,
+# whose tables are separated by zeros. A target becomes a function
 # when it is not already one and looks like a start: an existing
 # instruction outside every function, or undecoded bytes right after a RET / padding or on a 16-byte
 # boundary. Targets inside a function body are counted, not touched (the recompiler adds those as
@@ -42,6 +43,9 @@ seen = set()
 made = inner = skipped = 0
 examples = []
 for blk in data_blocks(prog):
+    # MinGW's .CRT section holds the C library's initializer, terminator and TLS-callback tables
+    # (.CRT$XC*, $XI*, $XL*): every code pointer there is a function, though zeros separate them
+    crt = blk.getName() == '.CRT'
     a = blk.getStart().getOffset()
     end = blk.getStart().getOffset() + min(blk.getSize(), 0x7FFFFFFF)
     # only the initialized part of .data
@@ -61,7 +65,7 @@ for blk in data_blocks(prog):
             nxt = mem.getInt(sp.getAddress(a)) & 0xFFFFFFFF
         except:
             prev = nxt = 0
-        if not (text.has(prev) or text.has(nxt)):
+        if not (crt or text.has(prev) or text.has(nxt)):
             continue
         seen.add(v)
         t = sp.getAddress(v)

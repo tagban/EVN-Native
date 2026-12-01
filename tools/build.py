@@ -1,0 +1,124 @@
+"""Build driver (clang, POSIX hosts): the translated game plus the portable runtime.
+
+  python3 tools/build.py boot [--game "<EV Nova folder>"] [--run]   the headless boot test
+
+The translation (generated/c, from crates/recomp) compiles once into build/gen/*.o and is reused;
+only stale objects rebuild. Everything under generated/ and build/ is derived from the game: never
+commit it.
+
+Memory: the largest translated file takes about 1.6 GB to compile at -O2, so at most GEN_JOBS of
+them compile at once (EV_JOBS overrides).
+"""
+import argparse
+import concurrent.futures
+import os
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GEN_JOBS = int(os.environ.get('EV_JOBS', '3'))
+
+# the translation: the flags it was first compiled with (build/gen/.flags keeps them)
+GEN_FLAGS = ['-std=c11', '-O2', '-fno-strict-aliasing', '-DRT_GUEST_WINDOW', '-I', 'runtime', '-I', 'generated/c',
+             '-Wno-unused-label', '-Wno-unused-variable', '-Wno-unused-but-set-variable', '-Wno-unused-function',
+             '-Wno-parentheses-equality', '-Wno-unreachable-code']
+SDL = '/opt/homebrew'  # SDL3 from Homebrew
+RT_FLAGS = ['-std=c11', '-g', '-O1', '-Wall', '-DRT_GUEST_WINDOW', '-fno-strict-aliasing', '-I', 'runtime',
+            '-I', 'runtime/portable', '-I', 'third_party/stb', '-I', SDL + '/include']
+RUNTIME = ['runtime/runtime.c'] + ['runtime/portable/%s.c' % f for f in (
+    'plat_posix', 'gwin', 'gthread', 'thunk', 'pe', 'k32', 'k32_io', 'k32_misc', 'kobj', 'vfs', 'reg', 'user32',
+    'input', 'overlay_none', 'gfx_null', 'msvcrt', 'evn_misc', 'quicktime', 'gdi32', 'gdi_text', 'ddraw', 'present', 'wave', 'gdiplus')]
+LIBS = ['-L' + SDL + '/lib', '-lSDL3', '-Wl,-rpath,' + SDL + '/lib', '-lm', '-lpthread']
+# No RT_GUEST_FIXED_BASE: the translation reads rt_guest_base, and this macOS ignores mmap's address
+# hint for a reservation this size (it answers 0x7000000000 whatever is asked).
+if sys.platform.startswith('linux'):
+    RT_FLAGS.append('-D_GNU_SOURCE')
+
+
+def run(cmd):
+    print('$ ' + ' '.join(cmd[:6]) + (' ...' if len(cmd) > 6 else ''), flush=True)
+    return subprocess.call(cmd, cwd=ROOT)
+
+
+def newest_header(dirs):
+    """the newest mtime of the headers in dirs (a header change rebuilds what includes them)"""
+    t = 0
+    for d in dirs:
+        for f in os.listdir(os.path.join(ROOT, d)):
+            if f.endswith('.h'):
+                t = max(t, os.path.getmtime(os.path.join(ROOT, d, f)))
+    return t
+
+
+def compile_stale(sources, objdir, flags, jobs, header_dirs=()):
+    os.makedirs(os.path.join(ROOT, objdir), exist_ok=True)
+    todo, objs = [], []
+    headers = newest_header(header_dirs)
+    for s in sources:
+        obj = os.path.join(objdir, os.path.splitext(os.path.basename(s))[0] + '.o')
+        objs.append(obj)
+        src, dst = os.path.join(ROOT, s), os.path.join(ROOT, obj)
+        if not os.path.exists(dst) or os.path.getmtime(dst) < max(os.path.getmtime(src), headers):
+            extra = ['-x', 'objective-c', '-fno-objc-arc'] if s.endswith('.m') else []
+            todo.append(['clang', '-c'] + flags + extra + [s, '-o', obj])
+    if todo:
+        t = time.time()
+        failed = []
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+            futures = {ex.submit(subprocess.call, cmd, cwd=ROOT): cmd for cmd in todo}
+            for n, fut in enumerate(concurrent.futures.as_completed(futures), 1):
+                if fut.result():
+                    failed.append(futures[fut][-3])
+                print('\r%s: %d/%d' % (objdir, n, len(todo)), end='', flush=True)
+        print('  (%ds)' % (time.time() - t))
+        if failed:
+            raise SystemExit('failed: ' + ', '.join(failed))
+    return objs
+
+
+def generated():
+    d = os.path.join(ROOT, 'generated', 'c')
+    if not os.path.isdir(d):
+        raise SystemExit('no generated/c: run the recompiler first (README, Translating)')
+    return ['generated/c/%s' % f for f in sorted(os.listdir(d)) if f.endswith('.c')]
+
+
+def flags_changed(objdir, flags):
+    """the compiler flags an object folder was built with: a change rebuilds everything in it"""
+    stamp = os.path.join(ROOT, objdir, '.flags')
+    now = ' '.join(flags)
+    if os.path.exists(stamp) and open(stamp).read() == now:
+        return
+    if os.path.isdir(os.path.join(ROOT, objdir)):
+        for f in os.listdir(os.path.join(ROOT, objdir)):
+            if f.endswith('.o'):
+                os.remove(os.path.join(ROOT, objdir, f))
+    os.makedirs(os.path.join(ROOT, objdir), exist_ok=True)
+    open(stamp, 'w').write(now)
+
+
+def boot(args):
+    flags_changed('build/gen', GEN_FLAGS)
+    flags_changed('build/obj/boot', RT_FLAGS)
+    objs = compile_stale(generated(), 'build/gen', GEN_FLAGS, GEN_JOBS)
+    objs += compile_stale(RUNTIME + ['tests/boot.c'], 'build/obj/boot', RT_FLAGS, 6, ('runtime', 'runtime/portable'))
+    if run(['clang', '-o', 'build/boot'] + objs + LIBS):
+        raise SystemExit('link failed')
+    if args.run:
+        if not args.game:
+            raise SystemExit('--run needs --game "<EV Nova folder>"')
+        raise SystemExit(run(['build/boot', args.game]))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('target', choices=['boot'])
+    ap.add_argument('--game')
+    ap.add_argument('--run', action='store_true')
+    args = ap.parse_args()
+    {'boot': boot}[args.target](args)
+
+
+if __name__ == '__main__':
+    main()
