@@ -5,9 +5,14 @@
 //! Also runs without its window, for tests and scripts:
 //!   EV Nova --identify <EV Nova folder>     which build its EV Nova.exe is
 //!   EV Nova --make-game <EV Nova folder>    makes the game for it, progress on the terminal
+//!   EV Nova --invoke <request> [JSON]       one of evedit.rs's requests (the Archive, waiting
+//!                                           plug-ins, votes, the owner's tools), answered as JSON
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod archive;
+mod convert;
 mod editions;
+mod evedit;
 mod fetch;
 mod game;
 mod setup;
@@ -301,6 +306,16 @@ fn set_plugin(app: AppHandle, name: String, on: bool) -> Result<(), String> {
     editions::set_plugin(&ed, &name, on)
 }
 
+/// evedit.net and the Archive (evedit.rs, archive.rs): one request by name, off the main thread,
+/// since most go over the network.
+#[tauri::command(async)]
+fn evedit(app: AppHandle, cmd: String, args: serde_json::Value) -> Result<serde_json::Value, String> {
+    let cfg = load_config(&app);
+    let ed = if cfg.edition.is_empty() { "EV Nova".to_string() } else { cfg.edition };
+    let game = (!cfg.game_dir.is_empty()).then(|| PathBuf::from(&cfg.game_dir));
+    evedit::dispatch(&app, &cmd, &args, &ed, game.as_deref())
+}
+
 #[tauri::command]
 fn set_display(window: bool, zoom: u32) -> Result<(), String> {
     editions::set_display(&editions::Display { window, zoom })
@@ -393,6 +408,9 @@ impl Env for Terminal {
 
 fn terminal(args: &[String]) -> Option<i32> {
     let cmd = args.get(1)?.as_str();
+    if cmd == "--invoke" {
+        return Some(invoke(args));
+    }
     if !matches!(cmd, "--identify" | "--make-game") {
         return None;
     }
@@ -424,6 +442,64 @@ fn terminal(args: &[String]) -> Option<i32> {
     }
 }
 
+/// --invoke's surroundings: stdout is its one JSON answer, so the log goes to stderr.
+struct Invoked(Terminal);
+
+impl Env for Invoked {
+    fn data_dir(&self) -> Result<PathBuf, String> {
+        self.0.data_dir()
+    }
+    fn engine_dir(&self) -> PathBuf {
+        self.0.engine_dir()
+    }
+    fn progress(&self, fraction: f64, step: String) {
+        eprintln!("[{:3.0}%] {step}", fraction * 100.0);
+    }
+    fn log(&self, line: &str) {
+        eprintln!("  {line}");
+    }
+}
+
+/// `--invoke <request> [JSON]`: an evedit.rs request as the window makes it, with the data folder
+/// and config of the launcher (or EV_LAUNCHER_DATA's), for scripts and tests. Also `plugins` and
+/// `set_plugin` {name, on}, for the edition being played.
+fn invoke(args: &[String]) -> i32 {
+    let data = std::env::var_os("EV_LAUNCHER_DATA").map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Library/Application Support/net.evedit.evnova")
+    });
+    let env = Invoked(Terminal { data });
+    let Some(req) = args.get(2) else {
+        eprintln!("usage: --invoke <request> [JSON arguments]");
+        return 2;
+    };
+    let a: serde_json::Value = match args.get(3).map(|t| serde_json::from_str(t)) {
+        None => serde_json::json!({}),
+        Some(Ok(v)) => v,
+        Some(Err(e)) => {
+            eprintln!("arguments: {e}");
+            return 2;
+        }
+    };
+    let cfg = load_config(&env);
+    let ed = if cfg.edition.is_empty() { "EV Nova".to_string() } else { cfg.edition };
+    let game = (!cfg.game_dir.is_empty()).then(|| PathBuf::from(&cfg.game_dir));
+    let r = match req.as_str() {
+        "plugins" => Ok(serde_json::json!({ "edition": ed, "plugins": editions::plugins(&ed) })),
+        "set_plugin" => editions::set_plugin(&ed, a["name"].as_str().unwrap_or(""), a["on"].as_bool().unwrap_or(false)).map(|_| serde_json::json!({})),
+        _ => evedit::dispatch(&env, req, &a, &ed, game.as_deref()),
+    };
+    match r {
+        Ok(v) => {
+            println!("{}", serde_json::to_string(&v).unwrap());
+            0
+        }
+        Err(e) => {
+            println!("{}", serde_json::json!({ "error": e }));
+            1
+        }
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if let Some(code) = terminal(&args) {
@@ -450,6 +526,7 @@ fn main() {
             set_plugin,
             set_display,
             open_folder,
+            evedit,
             play
         ])
         .run(tauri::generate_context!())
