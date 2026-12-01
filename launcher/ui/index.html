@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EV Nova</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="banner">
+    <div class="stars"></div>
+    <div class="limb"></div>
+    <div class="wordmark">
+      <div class="small">Escape Velocity</div>
+      <div class="big">NOVA</div>
+    </div>
+  </header>
+
+  <main class="panel">
+    <!-- 1. get the game -->
+    <section id="get" class="screen" hidden>
+      <h1>Get EV Nova</h1>
+      <p>EV Nova Community Edition is free. The launcher can download it from
+        escape-velocity.games (<span id="ce-size">88 MB</span>), or use an EV Nova folder you already have.
+        Your own folder is never changed: its plug-ins and pilots are copied into <span class="path" id="home-1"></span>.</p>
+      <div class="buttons">
+        <button class="pill" id="download">Download EV Nova</button>
+        <button class="pill grey" id="choose">Use my EV Nova folder…</button>
+      </div>
+      <p class="error" id="get-error" hidden></p>
+    </section>
+
+    <!-- 2. make the game -->
+    <section id="make" class="screen" hidden>
+      <h1 id="make-title">Make the game</h1>
+      <p id="make-text">EV Nova is made for this Mac from the game's own code. It happens once, takes a few
+        minutes, and needs nothing from the internet.</p>
+      <div class="row" id="cc-row">
+        <span class="label">C compiler</span>
+        <span id="cc-name"></span>
+        <button class="pill small" id="xcode" hidden>Install Apple's command line tools</button>
+        <button class="pill small grey" id="zig" hidden>Download zig instead</button>
+      </div>
+      <div class="buttons">
+        <button class="pill" id="make-go">Make the game</button>
+      </div>
+      <p class="error" id="make-error" hidden></p>
+    </section>
+
+    <!-- 3. play -->
+    <section id="play" class="screen" hidden>
+      <div class="columns">
+        <div class="col">
+          <h2>Edition</h2>
+          <div id="editions" class="list"></div>
+        </div>
+        <div class="col">
+          <h2>Plug-ins <span class="hint" id="plug-hint"></span></h2>
+          <div id="plugins" class="list scroll"></div>
+          <div class="buttons left">
+            <button class="pill small grey" id="open-plugins">Plug-ins folder</button>
+            <button class="pill small grey" id="open-pilots">Pilots folder</button>
+          </div>
+        </div>
+      </div>
+      <p class="error" id="play-error" hidden></p>
+      <div class="play-row">
+        <div class="display">
+          <div class="opt">
+            <span class="label">Display</span>
+            <div class="seg" id="disp-window"></div>
+          </div>
+          <div class="opt">
+            <span class="label">Zoom</span>
+            <div class="seg" id="disp-zoom"></div>
+          </div>
+          <p class="hint-line" id="disp-hint"></p>
+        </div>
+        <button class="pill big" id="play-go">Play</button>
+      </div>
+    </section>
+
+    <!-- any task: a download, making the game -->
+    <section id="task" class="screen" hidden>
+      <h1 id="task-title">Working…</h1>
+      <div class="bar"><div class="fill" id="task-fill"></div></div>
+      <p id="task-step" class="step"></p>
+      <details>
+        <summary>Details</summary>
+        <pre id="task-log"></pre>
+      </details>
+      <div class="buttons">
+        <button class="pill grey" id="task-cancel">Cancel</button>
+      </div>
+    </section>
+
+    <!-- the game is running -->
+    <section id="running" class="screen" hidden>
+      <h1>EV Nova is running</h1>
+      <p>The launcher comes back when you quit the game.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span class="label">Game</span>
+    <span class="path" id="game-dir">none yet</span>
+    <button class="link" id="change">Change…</button>
+    <span class="spacer"></span>
+    <button class="link" id="open-log">Log</button>
+    <span class="version" id="version"></span>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>

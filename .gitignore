@@ -13,3 +13,4 @@
 /target/
 __pycache__/
 *$py.class
+/launcher/src-tauri/gen/
