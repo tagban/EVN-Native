@@ -482,6 +482,54 @@ static void sh__splitpath(Guest* g)
     RETC(0);
 }
 
+/* _wsplitpath(path, drive, dir, fname, ext): _splitpath's wide one (UTF-16), for CE's crash report */
+static void put_wide(uint32_t to, uint32_t from, uint32_t n)
+{
+    if (!to)
+        return;
+    for (uint32_t i = 0; i < n; ++i)
+        wr16(to + 2 * i, rd16(from + 2 * i));
+    wr16(to + 2 * n, 0);
+}
+
+static void sh__wsplitpath(Guest* g)
+{
+    uint32_t p = ARG(0), len = 0;
+    while (rd16(p + 2 * len))
+        ++len;
+    uint32_t at = 0;
+    if (len >= 2 && rd16(p + 2) == ':')
+        at = 2;
+    put_wide(ARG(1), p, at);
+    uint32_t slash = at; /* just past the last \ or / */
+    for (uint32_t i = at; i < len; ++i)
+        if (rd16(p + 2 * i) == '\\' || rd16(p + 2 * i) == '/')
+            slash = i + 1;
+    put_wide(ARG(2), p + 2 * at, slash - at);
+    uint32_t dot = len;
+    for (uint32_t i = len; i > slash; --i)
+        if (rd16(p + 2 * (i - 1)) == '.')
+        {
+            dot = i - 1;
+            break;
+        }
+    put_wide(ARG(3), p + 2 * slash, dot - slash);
+    put_wide(ARG(4), p + 2 * dot, len - dot);
+    RETC(0);
+}
+
+/* _snwprintf(buf, n, fmt, ...): wide printf isn't had here (CE calls it only for its crash report):
+ * the result is empty, said once in the log */
+static void sh__snwprintf(Guest* g)
+{
+    static int said;
+    if (!said++)
+        rt_log("[recomp] _snwprintf from %08x: wide printf isn't supported; the result is empty\n", rd32(g->esp));
+    if (ARG(0) && ARG(1))
+        wr16(ARG(0), 0);
+    RETC(0);
+}
+
 /* _makepath(out, drive, dir, fname, ext) */
 static void sh__makepath(Guest* g)
 {
@@ -615,6 +663,8 @@ static const ShimDef MSVCRT[] = {
     { "msvcrt.dll", "_strdup", sh__strdup },
     { "msvcrt.dll", "_ismbblead", sh__ismbblead },
     { "msvcrt.dll", "_splitpath", sh__splitpath },
+    { "msvcrt.dll", "_wsplitpath", sh__wsplitpath },
+    { "msvcrt.dll", "_snwprintf", sh__snwprintf },
     { "msvcrt.dll", "_makepath", sh__makepath },
     { "msvcrt.dll", "_vsnprintf", sh__vsnprintf },
     { "msvcrt.dll", "sprintf", sh_sprintf },

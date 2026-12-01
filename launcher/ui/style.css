@@ -178,6 +178,7 @@ button { font: inherit; }
 .plugin span { word-break: break-word; }
 .empty { color: var(--dim); padding: 10px; font-size: 13px; }
 
+#play-error { flex: none; max-height: 6em; overflow: auto; }
 .play-row { display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
 
 /* the Display choices: segmented, the chosen one lit as an edition is */

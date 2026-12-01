@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "plat.h"
+#include "kobj.h"
 #include "thunk.h"
 
 #if defined(_MSC_VER)
@@ -88,6 +89,16 @@ void (*thunk_timer)(uint64_t ns);
 uint32_t thunk_prof_thread;
 static _Thread_local int t_depth;
 
+/* calls into shims this thread is inside of (a shim's callback into the guest is 1 deep) */
+int thunk_depth(void) { return t_depth; }
+
+/* back from a shim into the translation's own frames: a safe point for a suspended or ended thread */
+static void after_shim(void)
+{
+    if (k_thread_asks && !t_depth)
+        k_thread_checkpoint();
+}
+
 /* the shims the game thread spent the most time in since the last call, one line, then reset */
 void thunk_prof_report(void)
 {
@@ -140,7 +151,10 @@ int thunk_dispatch(Guest* g, uint32_t target)
     for (unsigned i = 0; i < g_nat; ++i)
         if (g_at[i].addr == target)
         {
+            t_depth++;
             g_at[i].fn(g);
+            t_depth--;
+            after_shim();
             return 1;
         }
     const char* name = thunk_name(target);
@@ -182,13 +196,17 @@ int thunk_dispatch(Guest* g, uint32_t target)
         if (t->calls++ == 0 || (pol && (t->calls <= 300 || g->eax != t->last_ret)))
             rt_log("[first] %08x %-44s (%08x %08x %08x) = %08x%s\n", site, name, a0, a1, a2, g->eax, t->calls > 1 ? " (changed)" : "");
         t->last_ret = g->eax;
+        after_shim();
         return 1;
     }
     if (g_trace && (!trace_filter || strstr(name, trace_filter)))
     {
         uint32_t site = rd32(g->esp), a0 = rd32(g->esp + 4), a1 = rd32(g->esp + 8), a2 = rd32(g->esp + 12), a3 = rd32(g->esp + 16);
+        t_depth++;
         s(g);
+        t_depth--;
         rt_log("[trace] %08x %-44s (%08x %08x %08x %08x) = %08x\n", site, name, a0, a1, a2, a3, g->eax);
+        after_shim();
         return 1;
     }
     if (thunk_timer && !t_depth)
@@ -204,11 +222,13 @@ int thunk_dispatch(Guest* g, uint32_t target)
             Thunk* t = &g_thunks[(target - THUNK_BASE) / THUNK_STRIDE];
             t->prof_ns += ns, t->prof_calls++;
         }
+        after_shim();
         return 1;
     }
     t_depth++;
     s(g);
     t_depth--;
+    after_shim();
     return 1;
 }
 

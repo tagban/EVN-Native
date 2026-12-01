@@ -2,6 +2,7 @@
 #include <setjmp.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "gthread.h"
 #include "kobj.h"
@@ -249,12 +250,16 @@ static void take(KObject* o, uint32_t tid)
     }
 }
 
+static int self_doomed(void);
+
 uint32_t k_wait(const uint32_t* handles, uint32_t n, int all, uint32_t ms)
 {
     uint32_t tid = plat_thread_id();
     uint64_t deadline = ms == ~0u ? ~0ull : rt_monotonic_ns() + (uint64_t)ms * 1000000u;
     for (;;)
     {
+        if (self_doomed()) /* TerminateThread: out of the wait, to end at the call's return */
+            return K_WAIT_FAILED;
         lock();
         KObject* objs[64];
         if (!n || n > 64)
@@ -309,11 +314,15 @@ typedef struct ThreadCtx
     uint32_t handle, start, param;
     volatile uint32_t tid;
     volatile uint32_t suspend;
+    volatile uint32_t doomed; /* TerminateThread asked: it ends at its next safe point */
+    volatile int in_guest;    /* running the guest's code: c->exit is set */
     uint32_t exit_code;
     jmp_buf exit;
 } ThreadCtx;
 
 static RT_TLS ThreadCtx* t_ctx;
+
+static int self_doomed(void) { return t_ctx && t_ctx->doomed; }
 
 static void thread_main(void* p)
 {
@@ -321,13 +330,20 @@ static void thread_main(void* p)
     t_ctx = c;
     c->tid = plat_thread_id();
     plat_wake_all32(&c->tid);
-    for (uint32_t s = c->suspend; s; s = c->suspend)
+    for (uint32_t s = c->suspend; s && !c->doomed; s = c->suspend)
         plat_wait32(&c->suspend, s);
-    uint32_t code;
-    if (!setjmp(c->exit))
-        code = guest_call(c->start, 1, &c->param);
-    else
-        code = c->exit_code; /* ExitThread: k_thread_exit released the guest lock before jumping here */
+    uint32_t code = c->exit_code;
+    if (!c->doomed)
+    {
+        if (!setjmp(c->exit))
+        {
+            c->in_guest = 1;
+            code = guest_call(c->start, 1, &c->param);
+        }
+        else
+            code = c->exit_code; /* ExitThread, or ended (below): the guest lock released before the jump */
+    }
+    c->in_guest = 0;
     gt_exit_self();
     lock();
     KObject* o = get(c->handle);
@@ -402,6 +418,96 @@ int k_thread_resume(uint32_t h, uint32_t* previous)
         c->suspend = s - 1;
         plat_wake_all32(&c->suspend);
     }
+    return 1;
+}
+
+/* --- SuspendThread and TerminateThread --------------------------------------------------------------
+ * Guest threads take turns with the guest lock, so while one asks, the other isn't running the
+ * guest's code: it's waiting for the lock, or in a call. It takes the ask up at its next safe point
+ * (k_thread_checkpoint): a loop's back edge (the lock's yield; the flag below sends it there), or the
+ * return from an imported call; a wait (k_wait) gives up at once for an ended thread. Suspended, it
+ * gives up the lock until resumed; ended, it leaves through c->exit, as ExitThread does. Both points
+ * are in the translation's own frames, not inside a callback a shim made (thunk_depth), so no host
+ * state is left behind. EV Nova CE suspends and then ends its movie thread as it quits (ExitMovies);
+ * the data that thread reads is freed in between, so it mustn't run on. */
+volatile uint32_t k_thread_asks;
+
+static void ask(void)
+{
+    k_thread_asks = 1;
+    rt_lock_contended = 1; /* its next back edge is a safe point */
+}
+
+int k_thread_suspend(uint32_t h, uint32_t* previous)
+{
+    ThreadCtx* c = (ThreadCtx*)k_data(h, K_THREAD);
+    if (!c)
+        return 0;
+    uint32_t s = c->suspend;
+    if (previous)
+        *previous = s;
+    c->suspend = s + 1;
+    ask();
+    if (c == t_ctx)
+        k_thread_checkpoint();
+    return 1;
+}
+
+int k_thread_terminate(uint32_t h, uint32_t code)
+{
+    ThreadCtx* c = (ThreadCtx*)k_data(h, K_THREAD);
+    if (!c)
+        return 0;
+    if (c == t_ctx)
+        k_thread_exit(code);
+    lock();
+    c->exit_code = code;
+    c->doomed = 1;
+    /* signalled now, as Windows has it: a wait on the thread goes on while it gets to its safe point */
+    KObject* o = get(c->handle);
+    if (o && o->kind == K_THREAD && o->data == c)
+        o->signaled = 1;
+    unlock();
+    ask();
+    plat_wake_all32(&c->suspend);
+    k_poke(); /* out of a wait */
+    return 1;
+}
+
+int thunk_depth(void);
+
+void k_thread_checkpoint(void)
+{
+    ThreadCtx* c = t_ctx;
+    if (!c || !c->in_guest || thunk_depth())
+        return;
+    while (c->suspend && !c->doomed)
+    {
+        uint32_t s = c->suspend;
+        int held = gt_holds();
+        if (held)
+            gt_unlock();
+        plat_wait32(&c->suspend, s);
+        if (held)
+            gt_lock();
+    }
+    if (c->doomed)
+        k_thread_exit(c->exit_code);
+}
+
+/* A fault (SIGBUS, SIGSEGV) on a thread the game had suspended or ended, before its safe point: on
+ * Windows it wouldn't have been running, so it ends there instead of taking the game with it. 0: not
+ * such a thread, and the crash is real. Called from the crash handler. */
+int k_thread_fault(void)
+{
+    ThreadCtx* c = t_ctx;
+    if (!c || !c->in_guest || !(c->doomed || c->suspend))
+        return 0;
+    static const char msg[] = "[recomp] a thread the game had suspended or ended faulted before stopping: it ends there\n";
+    (void)!write(2, msg, sizeof msg - 1);
+    if (!c->doomed)
+        c->exit_code = 1;
+    k_thread_exit(c->exit_code);
     return 1;
 }
 

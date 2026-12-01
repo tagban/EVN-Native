@@ -63,9 +63,14 @@ static void on_stack_request(int sig)
 
 /* A host crash (SIGBUS/SIGSEGV/SIGILL/SIGTRAP): where, the guest registers as last stored, and
  * the native stack, before dying. */
+int k_thread_fault(void);
+
 static void on_crash(int sig, siginfo_t* si, void* ctx)
 {
     (void)ctx;
+    /* a thread the game had suspended or ended, faulting before it got to stop: it just ends */
+    if ((sig == SIGBUS || sig == SIGSEGV) && k_thread_fault())
+        return;
     char line[200];
     int n = snprintf(line, sizeof line, "\n[boot] signal %d at address %p (guest %08lx)\n", sig, si->si_addr,
         (unsigned long)((unsigned char*)si->si_addr - rt_guest_base));

@@ -50,6 +50,15 @@ uint32_t k_wait(const uint32_t* handles, uint32_t n, int all, uint32_t ms);
 /* Threads. */
 uint32_t k_thread_create(uint32_t start, uint32_t param, int suspended, uint32_t* tid);
 int k_thread_resume(uint32_t h, uint32_t* previous);
+int k_thread_suspend(uint32_t h, uint32_t* previous);
+/* TerminateThread: it ends at its next safe point, its handle signalled now */
+int k_thread_terminate(uint32_t h, uint32_t code);
+/* set once a thread has been suspended or ended: safe points then call k_thread_checkpoint */
+extern volatile uint32_t k_thread_asks;
+/* at a safe point: park while suspended, leave if ended (kobj.c) */
+void k_thread_checkpoint(void);
+/* from the crash handler: ends a faulting thread that was suspended or ended; 0 if it wasn't */
+int k_thread_fault(void);
 /* A new handle to the calling thread (DuplicateHandle of GetCurrentThread()'s pseudo-handle). */
 uint32_t k_thread_self(void);
 int k_thread_exit_code(uint32_t h, uint32_t* code);

@@ -200,8 +200,15 @@ listen("task-done", async (ev) => {
 
 listen("game-ended", async (ev) => {
   await refresh();
-  if (!ev.payload.ok && ev.payload.message) setError("play-error", "The game stopped:\n" + ev.payload.message);
+  if (!ev.payload.ok && ev.payload.message) setError("play-error", "The game stopped: " + whyStopped(ev.payload.message) + "\nThe whole story is in Log, at the bottom.");
 });
+
+// the game's log ends with many lines; the one that says why is the FATAL line, else the last one
+function whyStopped(log) {
+  const lines = log.split("\n").map((l) => l.trim()).filter(Boolean);
+  const fatal = lines.find((l) => l.includes("FATAL"));
+  return (fatal || lines[lines.length - 1] || "").replace(/^\[recomp\]\s*/, "");
+}
 
 $("download").onclick = () => startTask("download_game", "download", "get-error");
 

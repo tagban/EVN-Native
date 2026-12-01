@@ -2746,6 +2746,19 @@ static void sh_SetTimer(Guest* g)
 }
 static void sh_KillTimer(Guest* g) { RET(1, 2); }
 
+/* DialogBoxIndirectParamA(hInstance, template, parent, proc, param): a dialog built from a template in
+ * memory (CE r4 makes one at 0x51a695). There's no dialog manager here, so it isn't shown: it answers
+ * -1, Windows' failure, and says where it came from, so the game goes on rather than stopping. */
+static void sh_DialogBoxIndirectParamA(Guest* g)
+{
+    rt_log("[recomp] DialogBoxIndirectParamA from %08x: dialogs from templates aren't shown; answered -1\n",
+           rd32(g->esp));
+    RET(0xFFFFFFFFu, 5);
+}
+
+/* EndDialog(hDlg, result): no dialog of a template is ever up (above) */
+static void sh_EndDialog(Guest* g) { RET(0, 2); }
+
 static void sh_MessageBoxA(Guest* g)
 {
     rt_log("[recomp] MessageBoxA \"%s\": %s\n", ARG(2) ? ARGS(2) : "", ARG(1) ? ARGS(1) : "");
@@ -2810,6 +2823,8 @@ static const ShimDef USER32_XIV[] = {
     { "user32.dll", "CreateCursor", sh_CreateCursor },
     { "user32.dll", "KillTimer", sh_KillTimer },
     { "user32.dll", "MessageBoxA", sh_MessageBoxA },
+    { "user32.dll", "DialogBoxIndirectParamA", sh_DialogBoxIndirectParamA },
+    { "user32.dll", "EndDialog", sh_EndDialog },
     { "user32.dll", "MessageBoxW", sh_MessageBoxW },
     { NULL, NULL, NULL },
 };

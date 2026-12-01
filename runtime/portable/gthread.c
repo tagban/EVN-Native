@@ -7,6 +7,7 @@
 
 #include "gthread.h"
 #include "gwin.h"
+#include "kobj.h"
 #include "plat.h"
 
 static RT_TLS GThread* t_self;
@@ -152,6 +153,8 @@ int gt_holds(void)
  * raised against the previous holder's turn. */
 static void yield_if_due(void)
 {
+    if (k_thread_asks && t_held)
+        k_thread_checkpoint(); /* a suspended or ended thread stops here (kobj.c) */
     if (!t_held || !g_waiters || (!g_urgent && rt_monotonic_ns() < g_deadline))
     {
         rt_lock_contended = 0; /* a waiter asks again when this turn is up */

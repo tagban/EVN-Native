@@ -732,12 +732,46 @@ static void sh_ResumeThread(Guest* g)
     RET(k_thread_resume(ARG(0), &prev) ? prev : 0xFFFFFFFFu, 1);
 }
 
+/* SuspendThread(hThread): the previous count (kobj.c: a running thread isn't stopped) */
+static void sh_SuspendThread(Guest* g)
+{
+    uint32_t prev = 0;
+    RET(k_thread_suspend(ARG(0), &prev) ? prev : 0xFFFFFFFFu, 1);
+}
+
 static void sh_ExitThread(Guest* g) { k_thread_exit(ARG(0)); }
 
+/* A thread's registers and another process: CE's crash report asks for them (0x884fe0, 0x888620),
+ * after something has already gone wrong. Not had here: each fails as Windows would refuse it. */
+#define ERROR_ACCESS_DENIED 5u
+#define ERROR_NOT_SUPPORTED 50u
+static void sh_GetThreadContext(Guest* g)
+{
+    gt_set_error(ERROR_NOT_SUPPORTED);
+    RET(0, 2);
+}
+
+static void sh_SetThreadContext(Guest* g)
+{
+    gt_set_error(ERROR_NOT_SUPPORTED);
+    RET(0, 2);
+}
+
+static void sh_OpenProcess(Guest* g)
+{
+    gt_set_error(ERROR_ACCESS_DENIED);
+    RET(0, 3);
+}
+
+/* TerminateThread(hThread, code): it ends at its next safe point (kobj.c), its handle signalled now */
 static void sh_TerminateThread(Guest* g)
 {
-    rt_log("[recomp] TerminateThread(%08x) is not supported: the thread keeps running\n", ARG(0));
-    RET(0, 2);
+    if (!k_thread_terminate(ARG(0), ARG(1)))
+    {
+        gt_set_error(6); /* ERROR_INVALID_HANDLE */
+        RET(0, 2);
+    }
+    RET(1, 2);
 }
 
 static void sh_GetExitCodeThread(Guest* g)
@@ -962,6 +996,10 @@ static const ShimDef K32_IO[] = {
     { "kernel32.dll", "WaitForMultipleObjects", sh_WaitForMultipleObjects },
     { "kernel32.dll", "CreateThread", sh_CreateThread },
     { "kernel32.dll", "ResumeThread", sh_ResumeThread },
+    { "kernel32.dll", "SuspendThread", sh_SuspendThread },
+    { "kernel32.dll", "GetThreadContext", sh_GetThreadContext },
+    { "kernel32.dll", "SetThreadContext", sh_SetThreadContext },
+    { "kernel32.dll", "OpenProcess", sh_OpenProcess },
     { "kernel32.dll", "ExitThread", sh_ExitThread },
     { "kernel32.dll", "TerminateThread", sh_TerminateThread },
     { "kernel32.dll", "GetExitCodeThread", sh_GetExitCodeThread },
