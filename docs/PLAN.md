@@ -46,7 +46,7 @@ name while it runs:
 | --- | --- | --- | --- |
 | Kernel, registry, C library | kernel32 (152), advapi32 (13), msvcrt (50, CE's code) | k32, kobj, vfs, reg, gthread | reused; msvcrt is new and small |
 | Screen | DirectDraw, loaded by name: `DirectDrawCreate`, surfaces, `Blt`, `Lock`, `Flip` | surfaces in memory; the finished frame goes to an SDL3 GPU texture | new, simple |
-| Drawing and text | GDI (72): DIB sections, `BitBlt`/`StretchBlt`, regions, clipping, paths, palettes, `TextOutA`/`DrawTextA`, fonts | a software GDI; text drawn with stb_truetype from Geneva and Charcoal, so every platform draws identical pixels | **new, the largest piece** |
+| Drawing and text | GDI (72): DIB sections, `BitBlt`/`StretchBlt`, regions, clipping, paths, palettes, `TextOutA`/`DrawTextA`, fonts | a software GDI; text drawn with stb_truetype from open fonts built into the engine, so every platform draws identical pixels (see *Fonts*) | **new, the largest piece** |
 | Image scaling (CE) | GDI+ (11): `GdipDrawImageRectRectI`, interpolation modes | a scaled draw with filtering and dithering | new, small |
 | Windows and messages | user32 (87): window, message loop, cursor, hooks, timers, `DialogBoxIndirectParamA` | user32 on SDL3 | reused, with dialogs added |
 | Sound | winmm `waveOut*` (11), DirectSound loaded by name | SDL3 audio | partly reused |
@@ -226,14 +226,14 @@ scripts need Jython; Homebrew's Ghidra 12 has only PyGhidra), JDK 21, SDL3 3.4.1
 ## Where M1 stands (2026-11-30): done
 
 The translated game boots headless and reaches the main menu: the door animation plays, then the
-menu draws with "No Pilot File Loaded" and the version line in the right fonts.
+menu draws with "No Pilot File Loaded" and the version line.
 `EVN_SHOT=<folder>` writes the frames as PNGs. Over a 60-second run, loading
 included, it presents 20 to 30 frames a second, with no window and no tuning.
 
 What it took, in `runtime/portable/` (the base came from xivlegacy-launcher):
 - **GDI in software** (`gdi32.c`, `gdi_text.c`): bitmaps at every depth, DIB sections, ROP3 blits,
-  stretching, regions, clipping, palettes, gamma, and `TransparentBlt`. Text uses stb_truetype with
-  CE's own `Geneva.ttf` and `Charcoal.ttf`, including `DrawText`.
+  stretching, regions, clipping, palettes, gamma, and `TransparentBlt`. Text, including `DrawText`,
+  uses stb_truetype with the fonts below.
 - **DirectDraw in software** (`ddraw.c`): `IDirectDraw` 1/2/4, surfaces with flip chains, `Blt` and
   `BltFast` with color keys, palettes, clippers, and `GetDC`. Each frame on the primary goes to
   `present.c`.
@@ -255,6 +255,30 @@ Still stubbed, each logged the first time it's called:
 - Movie files don't open, so there is no music or intro movie (M3).
 - `DirectSoundCreate` isn't offered. The game falls back to waveOut, which works.
 - The other QuickTime selectors.
+
+## Fonts
+
+The game names its fonts: Geneva for most text and Times for titles in the code, and the rest in
+its data. The `cölr` resource names Charcoal for Nova's buttons, and a plug-in or TC can name any
+font. On Windows, CE asks players to install Geneva and Charcoal; without them, Windows uses Arial.
+Here nothing needs installing. `fonts.c` resolves each name (or each name in a list such as
+`"Geneva,Arial,Verdana,Helvetica"`) in this order:
+
+1. A font file in `Nova Plug-ins` or `Nova Files`, at any depth. This is how a plug-in or TC
+   brings its own font.
+2. For the classic Mac and Windows names, the open fonts built into the engine
+   (`third_party/fonts`):
+   - DejaVu Sans for Geneva
+   - DejaVu Sans Condensed Bold for Charcoal
+   - Tinos (the same widths as Times New Roman) for Times
+   - DejaVu Sans Mono for Courier and Monaco
+3. A font installed on the computer (desktop only).
+
+Anything still unmatched falls back to DejaVu Sans. `EVN_MAC_FONTS=1` uses CE's `Geneva.ttf` and
+`Charcoal.ttf` instead, for the original Mac look. That will become a launcher setting.
+`tools/build.py fonts-test` checks each path.
+
+To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too.
 
 ## Next steps (M2)
 

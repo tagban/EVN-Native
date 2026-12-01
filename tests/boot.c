@@ -13,6 +13,7 @@
  * EVN_FILELOG=1    every file the game opens (k32_io.c)
  * EVN_NOAUDIO=1    sound effects in silence (wave.c)
  * EVN_SHOT=<dir>   frames as PNG files, every EVN_SHOT_EVERY-th (present.c)
+ * EVN_MAC_FONTS=1  CE's Geneva.ttf and Charcoal.ttf instead of the built-in fonts (fonts.c)
  */
 #include <execinfo.h>
 #include <pthread.h>

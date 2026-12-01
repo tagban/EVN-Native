@@ -1,5 +1,4 @@
-/* GDI text (gdi.h): the fonts EV Nova Community Edition ships (Geneva.ttf, Charcoal.ttf, in the game
- * folder) drawn with stb_truetype; every face the game names that is not Charcoal is Geneva.
+/* GDI text (gdi.h), drawn with stb_truetype in the face fonts.c finds for the name the game asks for.
  *
  * Strings are the ANSI code page (cp1252); each character's glyph is rendered once per size and kept.
  * Advances are whole pixels and there is no kerning, as with GDI's TextOut. Antialiased unless the
@@ -9,29 +8,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "fonts.h"
 #include "gdi.h"
 #include "gthread.h"
 #include "gwin.h"
 #include "thunk.h"
-#include "vfs.h"
-
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wunused-function"
-#define STB_TRUETYPE_IMPLEMENTATION
-#define STBTT_STATIC
-#include "stb_truetype.h"
-#pragma clang diagnostic pop
-
-typedef struct GFace
-{
-    const char* name;
-    unsigned char* data;
-    stbtt_fontinfo info;
-    int ok;
-    int avg_units, max_units; /* OS/2 xAvgCharWidth, hhea advanceWidthMax */
-} GFace;
-
-static GFace g_faces[2] = { { "Geneva" }, { "Charcoal" } };
 
 typedef struct GGlyph
 {
@@ -67,48 +48,6 @@ static const uint16_t CP1252[32] = { 0x20AC, 0xFFFD, 0x201A, 0x0192, 0x201E, 0x2
                                      0x2039, 0x0152, 0xFFFD, 0x017D, 0xFFFD, 0xFFFD, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022,
                                      0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0xFFFD, 0x017E, 0x0178 };
 
-static void load_face(GFace* f, const char* game_dir_guest)
-{
-    char guest[300], host[1024];
-    snprintf(guest, sizeof guest, "%s\\%s.ttf", game_dir_guest, f->name);
-    if (!vfs_host_path(guest, host, sizeof host))
-    {
-        rt_log("[gdi] no %s\n", guest);
-        return;
-    }
-    FILE* fp = fopen(host, "rb");
-    if (!fp)
-    {
-        rt_log("[gdi] cannot open %s\n", host);
-        return;
-    }
-    fseek(fp, 0, SEEK_END);
-    long n = ftell(fp);
-    fseek(fp, 0, SEEK_SET);
-    f->data = (unsigned char*)malloc((size_t)n);
-    if (fread(f->data, 1, (size_t)n, fp) != (size_t)n)
-        n = 0;
-    fclose(fp);
-    if (n <= 0 || !stbtt_InitFont(&f->info, f->data, stbtt_GetFontOffsetForIndex(f->data, 0)))
-    {
-        rt_log("[gdi] %s: not a font stb_truetype reads (or no Unicode cmap)\n", host);
-        return;
-    }
-    uint32_t os2 = stbtt__find_table(f->data, (uint32_t)f->info.fontstart, "OS/2");
-    uint32_t hhea = stbtt__find_table(f->data, (uint32_t)f->info.fontstart, "hhea");
-    f->avg_units = os2 ? ttSHORT(f->data + os2 + 2) : 0;
-    f->max_units = hhea ? ttUSHORT(f->data + hhea + 10) : 0;
-    f->ok = 1;
-}
-
-static GFace* face_for(const char* name)
-{
-    for (const char* p = name; *p; ++p)
-        if (!strncasecmp(p, "charcoal", 8))
-            return &g_faces[1];
-    return &g_faces[0];
-}
-
 /* lfHeight: < 0 an em size, > 0 a cell height (ascent + descent), 0 the default */
 static GSize* size_for(GFace* face, int32_t height, int bold, int aa)
 {
@@ -118,23 +57,14 @@ static GSize* size_for(GFace* face, int32_t height, int bold, int aa)
             return z;
     GSize* z = (GSize*)calloc(1, sizeof *z);
     z->face = face, z->em = em, z->cell = cell, z->bold = bold, z->aa = aa;
-    if (face->ok)
-    {
-        int a, d, gap;
-        z->scale = em ? stbtt_ScaleForMappingEmToPixels(&face->info, (float)em) : stbtt_ScaleForPixelHeight(&face->info, (float)cell);
-        stbtt_GetFontVMetrics(&face->info, &a, &d, &gap);
-        z->ascent = (int)ceilf(a * z->scale - 0.25f);
-        z->descent = (int)ceilf(-d * z->scale - 0.25f);
-        z->ext_lead = (int)(gap * z->scale + 0.5f);
-        z->avg = face->avg_units ? (int)(face->avg_units * z->scale + 0.5f) : 0;
-        z->maxw = (int)(face->max_units * z->scale + 0.5f) + bold;
-    }
-    else /* no font file: blank text of about the right size */
-    {
-        int h = em ? em * 5 / 4 : cell;
-        z->ascent = h * 4 / 5, z->descent = h - z->ascent;
-        z->avg = h / 2, z->maxw = h;
-    }
+    int a, d, gap;
+    z->scale = em ? stbtt_ScaleForMappingEmToPixels(&face->info, (float)em) : stbtt_ScaleForPixelHeight(&face->info, (float)cell);
+    stbtt_GetFontVMetrics(&face->info, &a, &d, &gap);
+    z->ascent = (int)ceilf(a * z->scale - 0.25f);
+    z->descent = (int)ceilf(-d * z->scale - 0.25f);
+    z->ext_lead = (int)(gap * z->scale + 0.5f);
+    z->avg = face->avg_units ? (int)(face->avg_units * z->scale + 0.5f) : 0;
+    z->maxw = (int)(face->max_units * z->scale + 0.5f) + bold;
     if (!z->avg)
         z->avg = (z->ascent + z->descent) / 2;
     z->next = g_sizes;
@@ -148,11 +78,6 @@ static GGlyph* glyph(GSize* z, unsigned char c)
     if (g->done)
         return g;
     g->done = 1;
-    if (!z->face->ok)
-    {
-        g->adv = c < 0x20 ? 0 : z->avg;
-        return g;
-    }
     if (c == '\r' || c == '\n' || c == 0)
         return g;
     const stbtt_fontinfo* info = &z->face->info;
@@ -180,7 +105,9 @@ static GFont* font_new(int32_t height, int weight, int italic, int underline, in
     GFont* f = (GFont*)calloc(1, sizeof *f);
     f->weight = weight ? weight : 400;
     f->italic = italic, f->underline = underline, f->strike = strike;
-    f->sz = size_for(face_for(face), height, f->weight >= 600, quality != 3);
+    int synth_bold;
+    GFace* gf = font_face(face, f->weight >= 600, &synth_bold);
+    f->sz = size_for(gf, height, synth_bold, quality != 3);
     return f;
 }
 
@@ -343,14 +270,16 @@ static void write_textmetric(uint32_t tm, GFont* f, int ntm)
     GSize* z = f->sz;
     memset(GUEST_PTR(tm), 0, ntm ? 72 : 56);
     int h = z->ascent + z->descent;
-    int em = z->em ? z->em : (int)(z->face->ok ? z->scale * (float)ttUSHORT(z->face->data + z->face->info.head + 18) + 0.5f : h);
+    int em = z->em ? z->em : (int)(z->scale * (float)z->face->units_per_em + 0.5f);
     wr32(tm, (uint32_t)h), wr32(tm + 4, (uint32_t)z->ascent), wr32(tm + 8, (uint32_t)z->descent);
     wr32(tm + 12, (uint32_t)(h > em ? h - em : 0)), wr32(tm + 16, (uint32_t)z->ext_lead);
     wr32(tm + 20, (uint32_t)z->avg), wr32(tm + 24, (uint32_t)z->maxw), wr32(tm + 28, (uint32_t)f->weight);
-    wr32(tm + 32, (uint32_t)z->bold), wr32(tm + 36, 96), wr32(tm + 40, 96);
+    wr32(tm + 32, (uint32_t)z->bold), wr32(tm + 36, 96), wr32(tm + 40, 96); /* overhang: the synthesized bold */
     wr8(tm + 44, 0x20), wr8(tm + 45, 0xFF), wr8(tm + 46, 0x1F), wr8(tm + 47, 0x20);
     wr8(tm + 48, (uint8_t)f->italic), wr8(tm + 49, (uint8_t)f->underline), wr8(tm + 50, (uint8_t)f->strike);
-    wr8(tm + 51, 0x06 | 0x20); /* TMPF_VECTOR | TMPF_TRUETYPE, FF_SWISS; proportional */
+    /* TMPF_VECTOR | TMPF_TRUETYPE, and TMPF_FIXED_PITCH, which (as GDI has it) means proportional;
+     * FF_MODERN for fixed pitch, else FF_SWISS */
+    wr8(tm + 51, z->face->fixed ? 0x06 | 0x30 : 0x07 | 0x20);
     wr8(tm + 52, 0);           /* ANSI_CHARSET */
     if (ntm) /* NEWTEXTMETRICA: flags, em size, cell height, average width */
         wr32(tm + 56, f->weight >= 600 ? 0x20u : 0x40u), wr32(tm + 60, 2048), wr32(tm + 64, (uint32_t)h), wr32(tm + 68, (uint32_t)z->avg);
@@ -588,34 +517,43 @@ static void sh_DrawTextW(Guest* g)
     RET(r, 5);
 }
 
-/* EnumFontFamiliesA(hdc, family, proc, lparam): the two faces there are, or the one named; proc is
- * FONTENUMPROCA(ENUMLOGFONTA*, NEWTEXTMETRICA*, type, lparam), stdcall */
+/* EnumFontFamiliesA(hdc, family, proc, lparam): the family named if a font answers it (fonts.c), or
+ * every family the game can name; proc is FONTENUMPROCA(ENUMLOGFONTA*, NEWTEXTMETRICA*, type,
+ * lparam), stdcall, and enumeration stops when it returns 0 */
+typedef struct EnumCtx
+{
+    uint32_t proc, lparam, lf, tm, ret;
+} EnumCtx;
+
+static int enum_one(const char* family, void* ctx)
+{
+    EnumCtx* e = (EnumCtx*)ctx;
+    uint32_t lf = e->lf;
+    memset(GUEST_PTR(lf), 0, 156);
+    GFont* f = font_new(-12, 400, 0, 0, 0, 0, family);
+    wr32(lf, (uint32_t)(f->sz->ascent + f->sz->descent)), wr32(lf + 4, (uint32_t)f->sz->avg), wr32(lf + 16, 400);
+    wr8(lf + 23, 0), wr8(lf + 24, 3), wr8(lf + 25, 2), wr8(lf + 26, 1), wr8(lf + 27, f->sz->face->fixed ? 0x31 : 0x22);
+    snprintf((char*)GUEST_PTR(lf + 28), 32, "%s", family);
+    snprintf((char*)GUEST_PTR(lf + 60), 64, "%s", family);
+    strcpy((char*)GUEST_PTR(lf + 124), "Regular");
+    write_textmetric(e->tm, f, 1);
+    free(f);
+    uint32_t args[4] = { lf, e->tm, 4 /* TRUETYPE_FONTTYPE */, e->lparam };
+    e->ret = guest_call(e->proc, 4, args);
+    return e->ret != 0;
+}
+
 static void sh_EnumFontFamiliesA(Guest* g)
 {
     const char* want = ARG(1) ? ARGS(1) : NULL;
-    uint32_t proc = ARG(2), lparam = ARG(3), ret = 1;
-    uint32_t lf = gheap_alloc(156 + 72, 1), tm = lf + 156;
-    for (int i = 0; i < 2; ++i)
-    {
-        GFace* face = &g_faces[i];
-        if (!face->ok || (want && strcasecmp(want, face->name)))
-            continue;
-        memset(GUEST_PTR(lf), 0, 156);
-        GFont* f = font_new(-12, 400, 0, 0, 0, 0, face->name);
-        wr32(lf, (uint32_t)(f->sz->ascent + f->sz->descent)), wr32(lf + 4, (uint32_t)f->sz->avg), wr32(lf + 16, 400);
-        wr8(lf + 23, 0), wr8(lf + 24, 3), wr8(lf + 25, 2), wr8(lf + 26, 1), wr8(lf + 27, 0x22);
-        strcpy((char*)GUEST_PTR(lf + 28), face->name);
-        strcpy((char*)GUEST_PTR(lf + 60), face->name);
-        strcpy((char*)GUEST_PTR(lf + 124), "Regular");
-        write_textmetric(tm, f, 1);
-        free(f);
-        uint32_t args[4] = { lf, tm, 4 /* TRUETYPE_FONTTYPE */, lparam };
-        ret = guest_call(proc, 4, args);
-        if (!ret)
-            break;
-    }
-    gheap_free(lf);
-    RET(ret, 4);
+    EnumCtx e = { ARG(2), ARG(3), gheap_alloc(156 + 72, 1), 0, 1 };
+    e.tm = e.lf + 156;
+    if (!want)
+        font_families(enum_one, &e);
+    else if (font_exists(want))
+        enum_one(want, &e);
+    gheap_free(e.lf);
+    RET(e.ret, 4);
 }
 
 static const ShimDef TEXT[] = {
@@ -634,8 +572,8 @@ void gdi_text_shims(void) { thunk_register(TEXT); }
 
 void gdi_text_init(const char* game_dir_guest)
 {
-    for (int i = 0; i < 2; ++i)
-        load_face(&g_faces[i], game_dir_guest);
+    fonts_init(game_dir_guest);
+    int synth_bold;
     g_default.weight = 400;
-    g_default.sz = size_for(&g_faces[0], -12, 0, 1);
+    g_default.sz = size_for(font_face("System", 0, &synth_bold), -12, 0, 1);
 }

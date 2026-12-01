@@ -28,7 +28,7 @@ RT_FLAGS = ['-std=c11', '-g', '-O1', '-Wall', '-DRT_GUEST_WINDOW', '-fno-strict-
             '-I', 'runtime/portable', '-I', 'third_party/stb', '-I', SDL + '/include']
 RUNTIME = ['runtime/runtime.c'] + ['runtime/portable/%s.c' % f for f in (
     'plat_posix', 'gwin', 'gthread', 'thunk', 'pe', 'k32', 'k32_io', 'k32_misc', 'kobj', 'vfs', 'reg', 'user32',
-    'input', 'overlay_none', 'gfx_null', 'msvcrt', 'evn_misc', 'quicktime', 'gdi32', 'gdi_text', 'ddraw', 'present', 'wave', 'gdiplus')]
+    'input', 'overlay_none', 'gfx_null', 'msvcrt', 'evn_misc', 'quicktime', 'gdi32', 'fonts', 'gdi_text', 'ddraw', 'present', 'wave', 'gdiplus')]
 LIBS = ['-L' + SDL + '/lib', '-lSDL3', '-Wl,-rpath,' + SDL + '/lib', '-lm', '-lpthread']
 # No RT_GUEST_FIXED_BASE: the translation reads rt_guest_base, and this macOS ignores mmap's address
 # hint for a reservation this size (it answers 0x7000000000 whatever is asked).
@@ -111,13 +111,21 @@ def boot(args):
         raise SystemExit(run(['build/boot', args.game]))
 
 
+def fonts_test(args):
+    """fonts.c's lookup, on its own (macOS: it names fonts installed there)"""
+    if run(['clang'] + RT_FLAGS + ['-o', 'build/fonts_test', 'tests/fonts_test.c', 'runtime/portable/fonts.c',
+                                   'runtime/portable/plat_posix.c', '-lm', '-lpthread']):
+        raise SystemExit('build failed')
+    raise SystemExit(run(['build/fonts_test', 'build/fonts_test_game']))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('target', choices=['boot'])
+    ap.add_argument('target', choices=['boot', 'fonts-test'])
     ap.add_argument('--game')
     ap.add_argument('--run', action='store_true')
     args = ap.parse_args()
-    {'boot': boot}[args.target](args)
+    {'boot': boot, 'fonts-test': fonts_test}[args.target](args)
 
 
 if __name__ == '__main__':
