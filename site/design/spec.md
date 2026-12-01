@@ -354,10 +354,10 @@ on the home page, below *Where it stands*; M5's line and the news link to it.
   ```
 
   Each archive's counts add up to `files`.
-- **Until it's published** (`PORTING.live` in `site.js` is false), the tracker shows a sample,
-  labelled "Sample numbers". To go live: the converter uploads the file, the R2 bucket's CORS lets
-  `https://evedit.net` read it (as the archive will need for `index.json`), and `PORTING.live`
-  becomes true. On this computer, `?porting=/path/to/porting.json` reads a local copy.
+- **Until it loads,** the tracker shows a sample, labelled "Sample numbers". The file is published
+  and `PORTING.live` in `site.js` is true. The page reads it once the R2 bucket's CORS lets
+  `https://evedit.net` read it, as the archive will need for `index.json`. On this computer,
+  `?porting=/path/to/porting.json` reads a local copy.
 
 ## Ratings
 

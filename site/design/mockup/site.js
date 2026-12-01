@@ -8,11 +8,12 @@ const ART = '../../../generated/site-art/';
    check's site key, from Cloudflare. On this computer only, ?api=http://127.0.0.1:8787 points the
    pages at site/api/dev.mjs, for the rest of the visit. */
 /* ---------- the porting tracker (spec: "The porting tracker") ----------
-   live is false until the converter publishes archive/porting.json on files.evedit.net, and the
-   bucket lets evedit.net read it: until then the home page shows a sample, marked as one. On this
-   computer only, ?porting=<path to a .json on this server> reads a local copy. */
+   The converter publishes archive/porting.json on files.evedit.net. The home page shows a sample,
+   marked as one, until the file loads: when the bucket doesn't yet let evedit.net read it (CORS),
+   or with live false. On this computer only, ?porting=<path to a .json on this server> reads a
+   local copy. */
 const PORTING = (() => {
-  const conf = { url: 'https://files.evedit.net/archive/porting.json', live: false };
+  const conf = { url: 'https://files.evedit.net/archive/porting.json', live: true };
   if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return conf;
   const dev = new URLSearchParams(location.search).get('porting');
   return dev && /^\/[\w./-]+\.json$/.test(dev) && !dev.includes('..') ? { url: dev, live: true } : conf;
