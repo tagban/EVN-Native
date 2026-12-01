@@ -23,7 +23,7 @@
   .info .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .state { border: 1px solid var(--grid); padding: 10px 12px; background: #000; }
   .state p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-dim); }
-  .info .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: auto; }
+  .info .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: auto; }
   .info .acts .big { grid-column: 1 / -1; }
   .info .fine { font-size: 11px; color: var(--text-mute); margin: 0; }
 
@@ -115,9 +115,9 @@
       <div class="acts">
         <a class="btn red big block" href="#">Download .evn <span class="sub">14 MB</span></a>
         <a class="btn block" href="#">Open in launcher</a>
-        <a class="btn block" href="#">Original file</a>
+        <a class="btn block stack" href="#" title="1891_PlugPackV18.zip, as Ambrosia served it">Original file <span class="sub">.zip · 14 MB</span></a>
       </div>
-      <p class="fine">The <span class="mono">.evn</span> file is a zip. Renamed to <span class="mono">.zip</span>, its <span class="mono">.rez</span> files work in CE on Windows too.</p>
+      <p class="fine">The <span class="mono">.evn</span> file is a zip. Renamed to <span class="mono">.zip</span>, its <span class="mono">.rez</span> files work in CE on Windows too. The original file is exactly what Ambrosia served, for classic Mac OS and old Windows; the launcher and the game only list the <span class="mono">.evn</span>.</p>
     </div>
   </div></section>
 
@@ -187,6 +187,7 @@
           <tr><th>Converted from</th><td>Mac resource forks, in a zip</td></tr>
           <tr><th>Converter</th><td class="mono">evn-convert 0.1</td></tr>
           <tr><th>Original</th><td class="mono">1891_PlugPackV18.zip</td></tr>
+          <tr><th>Original size</th><td>14 MB</td></tr>
           <tr><th>Ambrosia #</th><td class="mono">1891</td></tr>
           <tr><th>On Ambrosia</th><td>2008-02-13</td></tr>
           <tr><th>Downloads then</th><td>44,417</td></tr>

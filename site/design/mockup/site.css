@@ -129,6 +129,8 @@ h3 { font-size: 14px; }
 .btn.big { min-height: 46px; padding: 0 26px; font-size: 16px; }
 .btn.block { display: flex; width: calc(100% - 8px); white-space: normal; text-align: center; line-height: 1.15; }
 .btn .sub { font: 11px/1 var(--f-ui); letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.7); }
+.btn.stack { flex-direction: column; gap: 4px; padding-top: 7px; padding-bottom: 7px; }
+.btn.stack .sub { white-space: nowrap; }
 
 /* ---------- chips: game, category, status ---------- */
 .chip {

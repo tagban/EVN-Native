@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Make an upload-ready copy of the evedit.net mockups, for a web host such as DreamHost.
+
+The mockups load their fonts from third_party/fonts and their sprites from generated/site-art, by
+paths into this repository. This copies everything into one folder that works on its own:
+
+    generated/site-upload/
+        index.html archive.html item.html library-doc.html site.css site.js
+        fonts/   the open fonts and their licences
+        art/     the game's sprites (run extract_art.py first)
+        .htaccess, robots.txt   keep the preview out of search engines
+
+generated/ is gitignored, so the game's art still never enters git.
+
+    python3 site/design/extract_art.py
+    python3 site/design/bundle.py
+"""
+import glob
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+MOCKUP = os.path.join(HERE, 'mockup')
+FONTS = os.path.join(ROOT, 'third_party', 'fonts')
+ART = os.path.join(ROOT, 'generated', 'site-art')
+OUT = os.path.join(ROOT, 'generated', 'site-upload')
+
+FONT_FILES = ['DejaVuSans.ttf', 'DejaVuSans-Bold.ttf', 'DejaVuSansCondensed-Bold.ttf', 'DejaVuSansMono.ttf',
+              'Tinos-Regular.ttf', 'Tinos-Bold.ttf', 'DejaVu-LICENSE.txt', 'Tinos-OFL.txt']
+REWRITES = [('../../../third_party/fonts/', 'fonts/'), ('../../../generated/site-art/', 'art/')]
+
+HTACCESS = """# A preview of the evedit.net design, with sample data: keep it out of search engines.
+# Delete these two blocks (and robots.txt) when the real site goes up.
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+
+AddType font/ttf .ttf
+AddDefaultCharset utf-8
+AddCharset utf-8 .css .js
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType font/ttf "access plus 1 year"
+</IfModule>
+"""
+ROBOTS = "User-agent: *\nDisallow: /\n"
+
+
+def main():
+    art = sorted(glob.glob(os.path.join(ART, 'ship-*.png')) + glob.glob(os.path.join(ART, 'planet-*.png'))
+                 + glob.glob(os.path.join(ART, 'station-*.png')))
+    if not art:
+        sys.exit('No sprites in generated/site-art. Run: python3 site/design/extract_art.py')
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    os.makedirs(os.path.join(OUT, 'fonts'))
+    os.makedirs(os.path.join(OUT, 'art'))
+    for path in sorted(glob.glob(os.path.join(MOCKUP, '*'))):
+        name = os.path.basename(path)
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        for old, new in REWRITES:
+            text = text.replace(old, new)
+        if '../../../' in text:
+            sys.exit('%s still points outside its folder' % name)
+        with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f:
+            f.write(text)
+    for name in FONT_FILES:
+        shutil.copy2(os.path.join(FONTS, name), os.path.join(OUT, 'fonts', name))
+    for path in art:
+        shutil.copy2(path, os.path.join(OUT, 'art', os.path.basename(path)))
+    with open(os.path.join(OUT, '.htaccess'), 'w') as f:
+        f.write(HTACCESS)
+    with open(os.path.join(OUT, 'robots.txt'), 'w') as f:
+        f.write(ROBOTS)
+    total = sum(os.path.getsize(os.path.join(d, n)) for d, _, ns in os.walk(OUT) for n in ns)
+    count = sum(len(ns) for _, _, ns in os.walk(OUT))
+    print('%d files, %.1f MB, in %s' % (count, total / 1e6, OUT))
+
+
+if __name__ == '__main__':
+    main()

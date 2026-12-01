@@ -170,7 +170,7 @@
   <div class="wrap">
     <div>
       <h3>About these files</h3>
-      <p>Every plug-in belongs to its author. Ambrosia hosted them; these are converted copies, each with its original file and readme kept inside. To have one taken down, write to <span class="mono">takedown@evedit.net</span>.</p>
+      <p>Every plug-in belongs to its author. Ambrosia hosted them; these are converted copies, offered beside the original files, with each readme kept inside. To have one taken down, write to <span class="mono">takedown@evedit.net</span>.</p>
     </div>
     <div><h3>Archive</h3><a href="#">index.json</a><a href="#">Originals</a><a href="#">Mirror on archive.org</a></div>
     <div><h3>Statuses</h3><a href="#">What they mean</a><a href="#">Report a problem</a></div>
@@ -183,6 +183,7 @@
 <script>
 // A slice of index.json, as the real site would load it. Entries are from Ambrosia's saved
 // index (names, sizes, dates, downloads, ratings); statuses and thumbnails are samples.
+// orig: the original file's format and size, from the owner's archive (null: nothing in it to offer).
 const GAMES = { evn: 'EV Nova', evo: 'EV Override', ev: 'Escape Velocity', tc: 'Other TCs' };
 const EXT = { evn: '.evn', evo: '.evo', ev: '.ev', tc: '.evn' };
 const CATS = {
@@ -197,49 +198,50 @@ const SAY = {
   converted: 'Only the format changed. It loads; nobody has played it here yet.',
   ported: 'Moved from the original game onto the Nova engine. Nobody has played it yet.',
   missing: 'The saved original is broken or empty, so there’s nothing to convert. Have a good copy? Send it in.',
+  missingKept: 'Our converter can’t open the saved original. It’s offered as it is, in case it opens on an old Mac. Have a good copy? Send it in.',
   page: 'Readable as a web page in the library. The original file is kept too.',
   asis: 'Kept as downloaded, for history. Most need classic Mac OS or old Windows.',
 };
 const STATUS_WORD = { tested: 'Tested', converted: 'Converted', ported: 'Ported', missing: 'Missing', page: 'Web page', asis: 'As is' };
 const ITEMS = [
-  { id: 1891, name: 'PlugPack V18', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '14 MB', date: '2008-02-13', dl: 44417, rating: 4.19, votes: 318, author: 'unnamed in the index', thumb: { ship: 'starbridge', f: 40, s: 2 },
+  { id: 1891, name: 'PlugPack V18', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '14 MB', orig: ['.zip', '14 MB'], date: '2008-02-13', dl: 44417, rating: 4.19, votes: 318, author: 'unnamed in the index', thumb: { ship: 'starbridge', f: 40, s: 2 },
     desc: 'A package of 10 separate plug-ins, so you can choose your favourite features: 201 new outfits (bank accounts, Starbridge D/E upgrades, fake IDs, crew quarters, Vell-os abilities and more), new ships for escorts and for you, your own shipyard in Spica, and new starting characters.' },
-  { id: 2024, name: 'Ship Variants 1.0.6', game: 'evn', cat: 'Plug-ins', status: 'tested', size: '56 KB', date: '2003-07-15', dl: 52715, rating: 4.08, votes: 254, author: 'unnamed in the index', thumb: { ship: 'valkyrie', f: 320, s: 2 },
+  { id: 2024, name: 'Ship Variants 1.0.6', game: 'evn', cat: 'Plug-ins', status: 'tested', size: '56 KB', orig: ['.sit.hqx', '56 KB'], date: '2003-07-15', dl: 52715, rating: 4.08, votes: 254, author: 'unnamed in the index', thumb: { ship: 'valkyrie', f: 320, s: 2 },
     desc: 'Lets you buy every variant of every ship in Nova, and variant fighter bays. Not a cheat: you have to be able to buy the regular version of a ship before you can buy its variants.' },
-  { id: 1183, name: 'All Ships Available', game: 'evn', cat: 'Cheats', status: 'converted', size: '18 KB', date: '2002-03-23', dl: 38193, rating: 3.46, votes: 52, author: 'JB', thumb: { ship: 'leviathan', f: 220 },
+  { id: 1183, name: 'All Ships Available', game: 'evn', cat: 'Cheats', status: 'converted', size: '18 KB', orig: ['.bin', '18 KB'], date: '2002-03-23', dl: 38193, rating: 3.46, votes: 52, author: 'JB', thumb: { ship: 'leviathan', f: 220 },
     desc: 'Buy any ship at any shipyard. Prices and capabilities are unchanged.' },
-  { id: 1171, name: '1 Million', game: 'evn', cat: 'Cheats', status: 'converted', size: '5.9 KB', date: '2002-04-05', dl: 34148, rating: 3.20, votes: 50, author: 'Mr. Guru', thumb: { ship: 'krypt-pod', f: 90, s: 1.6 },
+  { id: 1171, name: '1 Million', game: 'evn', cat: 'Cheats', status: 'converted', size: '5.9 KB', orig: ['.sit', '5.9 KB'], date: '2002-04-05', dl: 34148, rating: 3.20, votes: 50, author: 'Mr. Guru', thumb: { ship: 'krypt-pod', f: 90, s: 1.6 },
     desc: 'Accept the mission in the Mission BBS, land on the same planet, and collect a million credits. As many times as you like.' },
-  { id: 1908, name: 'Polycon EV 1.0', game: 'evn', cat: 'Plug-ins', tc: true, status: 'converted', size: '7.7 MB', date: '2002-10-21', dl: 33746, rating: 3.87, votes: 172, author: 'AnubisTTP', thumb: { ship: 'arachnid', f: 140 },
+  { id: 1908, name: 'Polycon EV 1.0', game: 'evn', cat: 'Plug-ins', tc: true, status: 'converted', size: '7.7 MB', orig: ['.sit.hqx', '7.7 MB'], date: '2002-10-21', dl: 33746, rating: 3.87, votes: 172, author: 'AnubisTTP', thumb: { ship: 'arachnid', f: 140 },
     needs: 'PolyconShips 1.0, PolyconGraphics 1 to 4',
     desc: 'A total conversion for EV Nova, with all new ships, outfits and systems.' },
-  { id: 1590, name: 'EV Override for Nova 1.1.1', game: 'evn', cat: 'Plug-ins', tc: true, status: 'tested', size: '8.6 MB', date: '2011-02-13', dl: 32173, rating: 4.18, votes: 114, author: 'Guy', thumb: { ship: 'manta', f: 30, s: 2.4 },
+  { id: 1590, name: 'EV Override for Nova 1.1.1', game: 'evn', cat: 'Plug-ins', tc: true, status: 'tested', size: '8.6 MB', orig: ['.zip', '8.6 MB'], date: '2011-02-13', dl: 32173, rating: 4.18, votes: 114, author: 'Guy', thumb: { ship: 'manta', f: 30, s: 2.4 },
     desc: 'Ambrosia Software’s EV Override on the EV Nova engine: a faithful reproduction of the second game in the series, made to look and feel like the original.' },
-  { id: 1584, name: 'EV Classic for Nova 1.1.1', game: 'evn', cat: 'Plug-ins', tc: true, status: 'tested', size: '7.5 MB', date: '2011-02-13', dl: 31220, rating: 4.20, votes: 123, author: 'Guy', thumb: { ship: 'lightning', f: 60, s: 2 },
+  { id: 1584, name: 'EV Classic for Nova 1.1.1', game: 'evn', cat: 'Plug-ins', tc: true, status: 'tested', size: '7.5 MB', orig: ['.zip', '7.5 MB'], date: '2011-02-13', dl: 31220, rating: 4.20, votes: 123, author: 'Guy', thumb: { ship: 'lightning', f: 60, s: 2 },
     desc: 'The original Escape Velocity on the EV Nova engine: a faithful reproduction of the first game in the series, with the same classic gameplay.' },
-  { id: 1445, name: 'Paint Station Prime', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '580 KB', date: '2002-03-25', dl: 28325, rating: 3.78, votes: 64, author: 'AAC', thumb: { art: 'station-d' },
+  { id: 1445, name: 'Paint Station Prime', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '580 KB', orig: ['.sit.hqx', '580 KB'], date: '2002-03-25', dl: 28325, rating: 3.78, votes: 64, author: 'AAC', thumb: { art: 'station-d' },
     desc: 'Two new stations, one in Sol and one in Kel’ariy, each with 17 paint outfits.' },
-  { id: 1567, name: 'Doomsday 1.5', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '3.5 MB', date: '2002-04-30', dl: 27759, rating: 3.57, votes: 61, author: 'unnamed in the index', thumb: { art: 'station-a' },
+  { id: 1567, name: 'Doomsday 1.5', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '3.5 MB', orig: ['.sit.hqx', '3.5 MB'], date: '2002-04-30', dl: 27759, rating: 3.57, votes: 61, author: 'unnamed in the index', thumb: { art: 'station-a' },
     desc: 'Replaces a system to the north with Wormwood and its station Apocalypse, home of Doomsday Industries: advanced technology, eight expensive ships, and the first five missions of a storyline.' },
-  { id: 1471, name: 'ARPIA2', game: 'evn', cat: 'Plug-ins', status: 'missing', size: '83 B', date: '2007-06-08', dl: 25693, rating: 4.30, votes: 214, author: 'Peter “Pace” Craddock', thumb: { ship: 'vellos-arrow', f: 20, s: 1.6 },
+  { id: 1471, name: 'ARPIA2', game: 'evn', cat: 'Plug-ins', status: 'missing', size: '83 B', orig: null, date: '2007-06-08', dl: 25693, rating: 4.30, votes: 214, author: 'Peter “Pace” Craddock', thumb: { ship: 'vellos-arrow', f: 20, s: 1.6 },
     desc: 'A massive plug-in with three storylines woven in parallel. The saved download is only an 83-byte link page; the plug-in itself still has to be found.' },
-  { id: 1402, name: 'EVN Walkthroughs', game: 'evn', cat: 'Guides', status: 'page', size: '192 KB', date: '2007-06-19', dl: 24440, rating: 4.14, votes: 14, author: 'unnamed in the index', thumb: { doc: 1 },
+  { id: 1402, name: 'EVN Walkthroughs', game: 'evn', cat: 'Guides', status: 'page', size: '192 KB', orig: ['.zip', '192 KB'], date: '2007-06-19', dl: 24440, rating: 4.14, votes: 14, author: 'unnamed in the index', thumb: { doc: 1 },
     desc: 'Walkthroughs for EV Nova’s mission strings: how to begin each storyline, and how to carry on from any point.' },
-  { id: 1441, name: '3-D Shield Bubbles 1.0.7', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '239 KB', date: '2004-01-06', dl: 23641, rating: 3.97, votes: 115, author: 'Alexander Salokat', thumb: { ship: 'thunderhead', f: 300, s: 2 },
+  { id: 1441, name: '3-D Shield Bubbles 1.0.7', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '239 KB', orig: ['.hqx', '239 KB'], date: '2004-01-06', dl: 23641, rating: 3.97, votes: 115, author: 'Alexander Salokat', thumb: { ship: 'thunderhead', f: 300, s: 2 },
     desc: 'A 3-D shield glow for all 288 of EV Nova 1.0.7’s ships, in 15 sizes.' },
-  { id: 2202, name: 'EVNEW 1.0.4', game: 'evn', cat: 'Utilities', status: 'asis', size: '493 KB', date: '2004-08-12', dl: 19555, rating: 4.19, votes: 32, author: 'unnamed in the index', thumb: { tool: 1 },
+  { id: 2202, name: 'EVNEW 1.0.4', game: 'evn', cat: 'Utilities', status: 'asis', size: '493 KB', orig: ['.zip', '493 KB'], date: '2004-08-12', dl: 19555, rating: 4.19, votes: 32, author: 'unnamed in the index', thumb: { tool: 1 },
     desc: 'Escape Velocity: Nova Editor for Windows. Edits all 23 of Nova’s own resource types, plus pictures, sprites, sounds and strings.' },
-  { id: 2244, name: 'NovaTools', game: 'evn', cat: 'Utilities', status: 'asis', size: '143 KB', date: '2002-03-15', dl: 17031, rating: 4.00, votes: 16, author: 'wOOtWare', thumb: { tool: 1 },
+  { id: 2244, name: 'NovaTools', game: 'evn', cat: 'Utilities', status: 'asis', size: '143 KB', orig: ['.sit', '143 KB'], date: '2002-03-15', dl: 17031, rating: 4.00, votes: 16, author: 'wOOtWare', thumb: { tool: 1 },
     desc: 'ResEdit editors for EV Nova’s resources.' },
-  { id: 3216, name: 'NeoPlanets Beta 2', game: 'evn', cat: 'Plug-ins', status: 'tested', size: '4.5 MB', date: '2009-03-14', dl: 15225, rating: 4.19, votes: 129, author: 'TheBluePlanet', thumb: { art: 'planet-c' },
+  { id: 3216, name: 'NeoPlanets Beta 2', game: 'evn', cat: 'Plug-ins', status: 'tested', size: '4.5 MB', orig: ['.zip', '4.5 MB'], date: '2009-03-14', dl: 15225, rating: 4.19, votes: 129, author: 'TheBluePlanet', thumb: { art: 'planet-c' },
     desc: 'Replaces the planet graphics with new, larger ones. A beta, but a major graphical upgrade.' },
-  { id: 1558, name: 'Dësc Fixer', game: 'evn', cat: 'Plug-ins', status: 'missing', size: '123 B', date: '2003-11-10', dl: 2091, rating: 3.00, votes: 2, author: 'unnamed in the index', thumb: { ship: 'shuttle', f: 90, s: 2.5 },
+  { id: 1558, name: 'Dësc Fixer', game: 'evn', cat: 'Plug-ins', status: 'missing', size: '123 B', orig: null, date: '2003-11-10', dl: 2091, rating: 3.00, votes: 2, author: 'unnamed in the index', thumb: { ship: 'shuttle', f: 90, s: 2.5 },
     desc: 'Fixes typos and grammar in over 60 of EV Nova’s descriptions. The saved file is 123 bytes, so a good copy is needed.' },
-  { id: 2404, name: 'Aliens 1.2.2', game: 'evo', cat: 'Plug-ins', status: 'ported', size: '6.5 KB', date: '', dl: 0, author: 'from the EVO index', thumb: { ship: 'wraith', f: 220, s: 2 }, desc: 'Description to come from the saved EV Override index.' },
-  { id: 2394, name: 'Warblade', game: 'evo', cat: 'Plug-ins', status: 'ported', size: '113 KB', date: '', dl: 0, author: 'from the EVO index', thumb: { ship: 'dragon', f: 50 }, desc: 'Description to come from the saved EV Override index.' },
-  { id: 1089, name: 'The Frontier', game: 'ev', cat: 'Plug-ins', status: 'ported', size: '2.9 MB', date: '', dl: 0, author: 'from the EV index', thumb: { ship: 'scarab', f: 130 }, desc: 'Description to come from the saved EV index.' },
-  { id: 780, name: 'Brotherhood of the Kestrel', game: 'ev', cat: 'Plug-ins', status: 'ported', size: '6.9 MB', date: '', dl: 0, author: 'from the EV index', thumb: { ship: 'firebird', f: 45, s: 2.4 }, desc: 'Description to come from the saved EV index.' },
-  { id: 887, name: 'Flight Academy', game: 'ev', cat: 'Plug-ins', status: 'ported', size: '55 KB', date: '', dl: 0, author: 'from the EV index', thumb: { ship: 'phoenix', f: 0, s: 2.4 }, desc: 'Description to come from the saved EV index.' },
+  { id: 2404, name: 'Aliens 1.2.2', game: 'evo', cat: 'Plug-ins', status: 'ported', size: '6.5 KB', orig: ['.sit.hqx', '6.7 KB'], date: '', dl: 0, author: 'from the EVO index', thumb: { ship: 'wraith', f: 220, s: 2 }, desc: 'Description to come from the saved EV Override index.' },
+  { id: 2394, name: 'Warblade', game: 'evo', cat: 'Plug-ins', status: 'ported', size: '113 KB', orig: ['.bin', '116 KB'], date: '', dl: 0, author: 'from the EVO index', thumb: { ship: 'dragon', f: 50 }, desc: 'Description to come from the saved EV Override index.' },
+  { id: 1089, name: 'The Frontier', game: 'ev', cat: 'Plug-ins', status: 'ported', size: '2.9 MB', orig: ['.sea.hqx', '3 MB'], date: '', dl: 0, author: 'from the EV index', thumb: { ship: 'scarab', f: 130 }, desc: 'Description to come from the saved EV index.' },
+  { id: 780, name: 'Brotherhood of the Kestrel', game: 'ev', cat: 'Plug-ins', status: 'ported', size: '6.9 MB', orig: ['.sit', '7.3 MB'], date: '', dl: 0, author: 'from the EV index', thumb: { ship: 'firebird', f: 45, s: 2.4 }, desc: 'Description to come from the saved EV index.' },
+  { id: 887, name: 'Flight Academy', game: 'ev', cat: 'Plug-ins', status: 'ported', size: '55 KB', orig: ['.sit.hqx', '56 KB'], date: '', dl: 0, author: 'from the EV index', thumb: { ship: 'phoenix', f: 0, s: 2.4 }, desc: 'Description to come from the saved EV index.' },
 ];
 const BANNERS = {
   evn: '<span>Everything here needs EV Nova. The launcher gets Community Edition for you.</span>',
@@ -296,6 +298,10 @@ function detail() {
     : it.cat === 'Guides' ? `<a class="btn red block big" href="library-doc.html">Read in the library</a>`
     : it.cat === 'Utilities' ? `<a class="btn red block big" href="#">Download original <span class="sub">${it.size}</span></a>`
     : `<a class="btn red block big" href="#">Download ${EXT[it.game]} <span class="sub">${it.size}</span></a>`;
+  // The original, as Ambrosia served it: offered beside ours (utilities have only the original).
+  const orig = it.orig && it.cat !== 'Utilities'
+    ? `<a class="btn block" href="#" title="Exactly as Ambrosia served it">Original file <span class="sub">${it.orig[0]} · ${it.orig[1]}</span></a>` : '';
+  const say = it.status === 'missing' && it.orig ? SAY.missingKept : SAY[it.status];
   d.querySelector('.in').innerHTML = `
     <div class="viewport"><div class="stars"></div>${thumbHTML(it.thumb, true)}</div>
     <div class="body">
@@ -303,7 +309,7 @@ function detail() {
       <div class="by">by ${it.author}</div>
       <div class="chips"><span class="chip game">${GAMES[it.game]}</span><span class="chip">${it.cat}</span>${it.tc ? '<span class="chip">TC</span>' : ''}</div>
       <div><span class="status ${it.status}">${STATUS_WORD[it.status]}</span></div>
-      <p class="say">${SAY[it.status]}</p>
+      <p class="say">${say}</p>
       <p class="desc">${it.desc}</p>
       ${it.needs ? `<p class="say" style="color:var(--ported)">Needs: ${it.needs}</p>` : ''}
       <table class="readout"><tbody>
@@ -313,7 +319,7 @@ function detail() {
         <tr><th>Ambrosia #</th><td class="mono">${it.id}</td></tr>
       </tbody></table>
     </div>
-    <div class="acts">${dl}<a class="btn block" href="item.html">Details</a></div>`;
+    <div class="acts">${dl}${orig}<a class="btn block" href="item.html">Details</a></div>`;
   hydrate(d);
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.game = b.dataset.game; st.cat = null; render(); history.replaceState(null, '', '#' + st.game); });

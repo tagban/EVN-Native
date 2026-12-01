@@ -70,7 +70,7 @@ selection frame, tab underline, list highlight and chips:
 | Ported | amber ring | EV and EVO plug-ins | moved onto the Nova engine; nobody has played it yet |
 | Web page | grey dot | guides | readable in the library; original kept |
 | As is | grey dot | utilities, misc | kept as downloaded, for history |
-| Missing | ✕, greyed tile | anything | the saved original is broken or empty |
+| Missing | ✕, greyed tile | anything | the saved original is broken or empty; it's still offered if it holds anything |
 
 ## Type
 
@@ -139,8 +139,9 @@ the plan). The saved Ambrosia index pages add the date, rating, votes and downlo
 | `author` | under the title. Ambrosia's index often says *Anonymous* while the real name is in the description or readme, so the converter should fill this in from the readme, and keep where it came from |
 | `description` | the detail panel (shortened), the item page (whole) |
 | `status` | status word and its explanation |
-| `size`, `sha256`, `file` | download button, readout |
-| `source.ambrosia_id`, `source.file`, `source.sha256` | readout, Original file button |
+| `file`, `size`, `sha256`, `path` | the main download button (ours), readout. `path` is its address under `files.evedit.net` |
+| `source.file`, `source.size`, `source.sha256`, `source.path` | the Original file button, with its format and size; readout. No `source.path` means there's nothing to offer |
+| `source.ambrosia_id` | readout |
 | `converted.from`, `converted.by` | readout |
 | `ambrosia.date`, `.rating`, `.votes`, `.downloads` | readout ("Downloads then", "Rating then"); the default sort |
 | `needs` (other files it needs, e.g. Polycon's graphics) | a line in amber, linked |
@@ -150,6 +151,50 @@ the plan). The saved Ambrosia index pages add the date, rating, votes and downlo
 
 Each game's tab opens with what it needs to play: EV Override's and EV's tabs link to *EV Override
 for Nova* and *EV Classic for Nova*.
+
+## Two files per item
+
+The owner asked for this on 2026-12-01. Each item's page offers both its file and the original:
+
+- **Ours** (`.evn`, `.evo`, `.ev`) is the main download. It's the only one the launcher's Archive and
+  the in-game plug-in list show.
+- **The original** is offered byte for byte as Ambrosia served it (`.sit.hqx`, `.sit`, `.bin`,
+  `.zip`...), for people on old Macs and PCs. Only the website offers it, on the item page and in
+  the archive's detail panel. It appears under ours as "Original file", with its format and size.
+  The format comes from the file's extension, or from its contents when it has none (one EVO file is
+  MacBinary with no extension, so it shows as `.bin`). The download keeps Ambrosia's file name.
+- **Guides and utilities** have no file of ours. For utilities, the original is the only download.
+  Guides are read in the library, and their original sits beside it.
+- **Missing items** still offer their original when it holds anything. For example, a StuffIt
+  archive our converter can't open may still open on an old Mac. The original isn't offered when
+  there's nothing in it. The 2026-12-01 survey of the owner's archive found three kinds:
+  - empty files (19)
+  - stand-ins saved in the file's place: eight-byte files reading "EV-Edit", left when a Mac file
+    lost its resource fork (6), and ARPIA2's 83-byte redirect page (1)
+  - zips holding only empty files, like Dësc Fixer's
+  The converter decides which originals are offered, and says so by leaving out `source.path`.
+
+## Where the files live
+
+The site, `index.json` and `mirror.json` are on DreamHost. The downloads are on Cloudflare R2, at
+`files.evedit.net`, which has no download fees. Every file's address includes the start of its
+SHA-256, so an address always serves the same bytes. A new version gets a new address, and old
+copies of `index.json` keep working.
+
+| Address under `files.evedit.net` | What |
+| --- | --- |
+| `archive/<game>/<item id>/<first 12 hex digits of SHA-256>/<file name>` | each item's file and its original, side by side; `<game>` is `evn`, `evo` or `ev`, and the item id is its Ambrosia number (items published from EV Edit later get ids of their own) |
+| `mirror/<id>/<first 12 hex digits of SHA-256>/<file name>` | the game and TCs, as on download.escape-velocity.games, for when that site is down ([tools/mirror.py](../../tools/mirror.py)) |
+| `mirror/mirror.json` | the list of those, also at `evedit.net/archive/mirror.json` |
+
+- In addresses, characters other than letters, digits, `.`, `-` and `_` become `_`. The download is
+  still saved under the real name.
+- Files are cached for a year, because an address never changes its bytes. `index.json` and
+  `mirror.json` are checked on every fetch.
+- **Size,** measured on 2026-12-01: the originals come to 1.71 GB in 2,020 files. That's 1.40 GB
+  of plug-ins, 213 MB of utilities, 45 MB of cheats, 43 MB of guides and 2 MB of misc. Our files
+  should come to about the size of the originals they're made from (1.45 GB), so the bucket should
+  stay around 3-4 GB, under R2's free 10 GB.
 
 **Old e-mail addresses.** Many 2002-2008 descriptions end with the author's address. Suggest
 hiding them on the page (they stay in the readme inside the download).
@@ -186,8 +231,9 @@ drops by to remember the good times and to thank the people who made the games, 
 The owner wants EV Edit to bring in sprites from other plug-ins, and to publish new versions of a
 plug-in straight to the archive, under the author's nickname.
 
-- **This is the site's one piece of server code:** an upload endpoint (for example a Cloudflare
-  Worker writing to R2 and updating `index.json`). Everything else stays static.
+- **This is the site's one piece of server code:** an upload endpoint, for example a Cloudflare
+  Worker writing to R2. The next site build then adds the new version to `index.json` on DreamHost.
+  Everything else stays static.
 - **Identity:** each EV Edit install makes a signing key. The nickname is tied to that key, and only
   that key can post new versions of a plug-in it published. A bare install ID could be copied.
 - **On the item page:** "Published from EV Edit by <nickname>", a version history, and the date of
