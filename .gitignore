@@ -14,3 +14,6 @@
 __pycache__/
 *$py.class
 /launcher/src-tauri/gen/
+
+# wrangler (tools/setup_api.sh) keeps its cache here
+/.wrangler/

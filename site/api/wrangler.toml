@@ -25,12 +25,12 @@ routes = [{ pattern = "api.evedit.net", custom_domain = true }]
 
 [vars]
 ORIGINS = "https://evedit.net,https://www.evedit.net"
-OWNER_KEY = ""
+OWNER_KEY = "rrzpLLg_sa46ikkVOj54LaequO5j4DbatPvILbp_z94"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "evedit-api"
-database_id = "REPLACE_WITH_THE_ID_FROM_d1_create"
+database_id = "3c6b5999-514c-48aa-baad-6b2259b0f0ad"
 
 [[r2_buckets]]
 binding = "FILES"
