@@ -16,7 +16,7 @@ mod ambrosia;
 mod unar;
 
 use evfiles::evn::{self, Converted, Entry as EvnEntry, PluginJson, Source};
-use evfiles::plugin::{What, classify};
+use evfiles::plugin::{What, classify, stand_in};
 use evfiles::sniff::sniff;
 use evfiles::unpack::{Unpacked, Unpacker};
 use evfiles::{MacFile, OsType, ResourceFile, rez, sha256_hex};
@@ -136,13 +136,16 @@ struct Item {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     tc: bool,
     status: &'static str,
-    /// The `.evn`, relative to index.json.
+    /// The `.evn`'s name. It's written to `<category>/<file>` beside index.json.
     #[serde(skip_serializing_if = "Option::is_none")]
     file: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     size: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sha256: Option<String>,
+    /// Its address under the files host ([`archive_path`]), when it's offered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     files: Vec<String>,
     /// Resources by type, over all its `.rez` files.
@@ -175,6 +178,11 @@ struct ItemSource {
     file: String,
     size: u64,
     sha256: String,
+    /// The original's address under the files host ([`archive_path`]), when it's offered: left out
+    /// when it holds nothing (no file in it but empty ones, desktop leftovers and stand-ins), for a
+    /// folder (there's no one file to offer), and for an item with no Ambrosia number.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
     /// What the download is: `zip`, `binhex`, `stuffit5`, `rez`, `folder`...
     kind: String,
     /// What was found inside: `rez` (Windows .rez files), `appledouble` (Mac forks kept as `._`
@@ -211,6 +219,45 @@ struct UnopenedOut {
     kind: &'static str,
     size: usize,
     why: String,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Where the files live (site/design/spec.md, "Where the files live")
+
+/// The game's folder in the archive's addresses.
+const GAME_DIR: &str = "evn";
+
+/// Guides and utilities offer only their originals: no file of ours.
+const ORIGINALS_ONLY: [&str; 2] = ["Guides", "Utilities"];
+
+/// A file name as it goes in an address: characters other than ASCII letters, digits, `.`, `-` and
+/// `_` become `_`, one for each character. (The download is still saved under its real name.)
+fn url_safe(name: &str) -> String {
+    let s: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if s.chars().all(|c| c == '.') {
+        format!("_{s}") // never `.` or `..`
+    } else {
+        s
+    }
+}
+
+/// `archive/<game>/<item id>/<first 12 hex digits of SHA-256>/<file name>`, relative to the files
+/// host. An address always serves the same bytes; a new version gets a new address.
+fn archive_path(id: u32, sha256: &str, name: &str) -> String {
+    format!(
+        "archive/{GAME_DIR}/{id}/{}/{}",
+        &sha256[..12.min(sha256.len())],
+        url_safe(name)
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -494,6 +541,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         file: d.file_name.clone(),
         size,
         sha256: sha.clone(),
+        path: None,
         kind,
         holds: Vec::new(),
     };
@@ -523,8 +571,12 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
 
     let mut plugs: Vec<Plug> = Vec::new();
     let (mut media, mut docs) = (Vec::new(), Vec::new());
-    let (mut other_game, mut lost, mut broken, mut programs) =
-        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut other_game, mut lost, mut broken, mut programs, mut stand_ins) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    // Whether the original holds anything worth offering: an archive left unopened, or any file
+    // but an empty one or a stand-in. (A font, or a folder icon in an `Icon\r` file, is nothing
+    // for the game but still something.)
+    let mut holds = !unpacked.unopened.is_empty();
     for leaf in unpacked.leaves {
         if leaf.via.iter().skip(1).any(|w| MAC_WRAPPERS.contains(w)) {
             shape.nested = true;
@@ -532,7 +584,10 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         if leaf.via.contains(&"appledouble") && !leaf.file.rsrc.is_empty() {
             shape.appledouble = true;
         }
-        match classify(&leaf.file) {
+        let stand = stand_in(&leaf.file);
+        let what = classify(&leaf.file);
+        holds |= stand.is_none() && !(leaf.file.data.is_empty() && leaf.file.rsrc.is_empty());
+        match what {
             What::Rez { resources, repairs } => {
                 shape.rez = true;
                 if resources.is_empty() {
@@ -583,7 +638,11 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
                 }
             }
             What::OtherGame { why, .. } => other_game.push(format!("{}: {why}", leaf.path)),
-            What::LostFork => lost.push(leaf.path),
+            What::LostFork => lost.push(format!(
+                "{}: {}",
+                leaf.path,
+                stand.unwrap_or_else(|| "0 bytes; a Mac file whose resource fork was lost".into())
+            )),
             What::Pilot => item.notes.push(format!(
                 "{}: a Nova pilot (a saved game), not a plug-in",
                 leaf.path
@@ -596,13 +655,24 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
                 };
                 media.push((path, leaf.file.data));
             }
-            What::Document => docs.push((leaf.path, leaf.file.data)),
+            What::Document => {
+                if let Some(s) = stand {
+                    stand_ins.push(format!("{}: {s}", leaf.path));
+                }
+                docs.push((leaf.path, leaf.file.data))
+            }
             What::Program => programs.push(leaf.path),
             What::Junk => {}
             What::Broken(why) => broken.push(format!("{}: {why}", leaf.path)),
         }
     }
     shape.lost = !lost.is_empty();
+    if holds
+        && item.source.kind != "folder"
+        && let Some(id) = id
+    {
+        item.source.path = Some(archive_path(id, &item.source.sha256, &d.file_name));
+    }
 
     for p in &plugs {
         let mut ids = HashSet::new();
@@ -642,11 +712,8 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
     for x in &broken {
         item.notes.push(x.clone());
     }
-    for x in &lost {
-        item.notes.push(format!(
-            "{x}: 0 bytes; a Mac file whose resource fork was lost"
-        ));
-    }
+    item.notes.extend(lost.iter().cloned());
+    item.notes.extend(stand_ins.iter().cloned());
     // Some downloads are dozens of little patcher programs: name a few, not all of them.
     const LIST_PROGRAMS: usize = 5;
     if programs.len() > LIST_PROGRAMS + 1 {
@@ -669,7 +736,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
             "needs-unar"
         } else if !unpacked.unopened.is_empty() {
             "unsupported"
-        } else if !lost.is_empty() {
+        } else if !lost.is_empty() || (!holds && !stand_ins.is_empty()) {
             "missing"
         } else if !broken.is_empty() || (!unpacked.problems.is_empty() && docs.is_empty()) {
             "error"
@@ -817,17 +884,17 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         return (item, shape);
     }
 
-    let mut name = format!("{}/{}.evn", windows_safe(&d.category), stem(&d.file_name));
+    let folder = windows_safe(&d.category);
+    let mut name = format!("{}.evn", stem(&d.file_name));
     let mut n = 2;
-    while !ctx.used_names.insert(name.to_lowercase()) {
-        name = format!(
-            "{}/{} {n}.evn",
-            windows_safe(&d.category),
-            stem(&d.file_name)
-        );
+    while !ctx
+        .used_names
+        .insert(format!("{folder}/{name}").to_lowercase())
+    {
+        name = format!("{} {n}.evn", stem(&d.file_name));
         n += 1;
     }
-    let out_path = ctx.output.join(&name);
+    let out_path = ctx.output.join(&folder).join(&name);
     if let Err(e) = std::fs::create_dir_all(out_path.parent().unwrap())
         .and_then(|_| std::fs::write(&out_path, &bytes))
     {
@@ -837,9 +904,15 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         return (item, shape);
     }
     item.status = "converted";
+    let sha = sha256_hex(&bytes);
+    if !ORIGINALS_ONLY.contains(&d.category.as_str())
+        && let Some(id) = id
+    {
+        item.path = Some(archive_path(id, &sha, &name));
+    }
     item.file = Some(name);
     item.size = Some(bytes.len());
-    item.sha256 = Some(sha256_hex(&bytes));
+    item.sha256 = Some(sha);
     item.converted = Some(ItemConverted {
         from: from.into(),
         by: BY,
@@ -1157,5 +1230,18 @@ mod tests {
         assert_eq!(t, vec!["Arpia.rez", "Read Me.txt", "read me 2.txt"]);
         let t = tidy_paths(&["TC/Nova Files/a.rez".into(), "TC/Nova Files/b.rez".into()]);
         assert_eq!(t, vec!["Nova Files/a.rez", "Nova Files/b.rez"]);
+    }
+
+    #[test]
+    fn addresses() {
+        let sha = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+        assert_eq!(
+            archive_path(3396, sha, "3396_Indie Valk 2.evn"),
+            "archive/evn/3396/9f86d081884c/3396_Indie_Valk_2.evn"
+        );
+        // One `_` for each character, however many bytes it takes.
+        assert_eq!(url_safe("Dësc Fixer (1).sit.hqx"), "D_sc_Fixer__1_.sit.hqx");
+        assert_eq!(url_safe("Shïp~Bits_v1-2.zip"), "Sh_p_Bits_v1-2.zip");
+        assert_eq!(url_safe(".."), "_..");
     }
 }
