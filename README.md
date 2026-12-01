@@ -14,9 +14,9 @@ stands and what's next.
 | M0 Discovery: metadata for CE r4 with clean gates; the whole exe translates and compiles | done |
 | M1 Boot: the translated game runs with no window and reaches the main menu, saved as PNG frames | done |
 | M2 First frame in a window, with mouse and keyboard: a new pilot, then into space, flying | done |
-| M3 Playable: flying, landing, missions, sound, music, movies, pilots, TCs | next |
-| M4 `EV Nova.app`: the launcher that downloads CE and builds the game on the player's Mac; signed and notarized | |
-| M5 Plug-ins: the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files and posted; the launcher browses and downloads it | |
+| M3 Playable: flying, landing, missions, sound, music, movies, pilots, TCs | done on macOS (opening a Mac pilot moved to M5) |
+| M4 `EV Nova.app`: the launcher that downloads CE and builds the game on the player's Mac; signed and notarized | now: built and notarized; updates next |
+| M5 Plug-ins: the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files and posted; the launcher browses and downloads it | now: Nova's archive converted; EV and EV Override plug-ins being ported for their TCs |
 
 Later: a documented plug-in format, and **EV Edit** ([evedit.net](https://evedit.net)), a plug-in editor for
 Windows, macOS and Linux. See *Plug-in files, documented, and EV Edit* in the plan.
@@ -26,10 +26,11 @@ What runs today, on macOS:
 - Stand-ins for the Windows APIs it calls, written for this project:
   - kernel32, user32, the registry and files
   - GDI and DirectDraw, in software
-  - waveOut sound, over SDL3
-  - the parts of GDI+ and QuickTime that it calls
-- The game in a window, with the mouse and keyboard: the main menu, a new pilot, the intro, then in space, flying
-  (at Nova's 30 frames a second). Landing, trading and the rest are M3.
+  - DirectSound and waveOut sound, over SDL3
+  - the parts of GDI+ and QuickTime that it calls (music through AudioToolbox, movies through AVFoundation)
+- The game in a window or full screen, with the mouse and keyboard: flying, fighting, landing, trading,
+  missions, the bar's race movies, sound and music; EV Override and EV Classic for Nova as editions.
+- `EV Nova.app` (M4): the launcher, which gets the game, makes it on the player's Mac and plays it.
 
 ## How it works
 
@@ -90,10 +91,13 @@ to the recompiler.
 
 ```bash
 cargo build --release -p ev-recomp
-target/release/ev-recomp recomp --meta meta/EV_Nova.ce-r4.meta.json --image generated/images/ce-r4/EV_Nova.exe --retail generated/images/ce-r4/EV_Nova.exe --out generated/c --all --stats
+target/release/ev-recomp recomp --meta meta/EV_Nova.ce-r4.meta.json --image generated/images/ce-r4/EV_Nova.exe --retail generated/images/ce-r4/EV_Nova.exe --out generated/c --all --stats --patches meta/EV_Nova.ce-r4.patches.json
 ```
 
 This takes about 3 seconds and writes about 190 MB of C, in 13 files.
+[meta/EV_Nova.ce-r4.patches.json](meta/EV_Nova.ce-r4.patches.json) holds our few changes to CE's own
+instructions, each with its reason (the title's flames at 6 frames a second, not 12); the recompiler
+checks each against the bytes it replaces.
 
 ## Building and running the boot test
 
@@ -187,7 +191,8 @@ lists in the order NTFS gives, which is the order Nova loads plug-ins in, on eve
 plays EV Classic for Nova, [tests/m3-ev-override.txt](tests/m3-ev-override.txt) EV Override for Nova,
 [tests/m3-nova.txt](tests/m3-nova.txt) lands in Nova, and [tests/m3-combat.txt](tests/m3-combat.txt)
 and [tests/m3-fight.txt](tests/m3-fight.txt) fight, [tests/m3-board.txt](tests/m3-board.txt) boards a
-disabled ship, and [tests/m3-mission.txt](tests/m3-mission.txt)
+disabled ship, [tests/m3-gamble.txt](tests/m3-gamble.txt) bets on a race in the bar and plays its
+movie, and [tests/m3-mission.txt](tests/m3-mission.txt)
 plays Nova's first mission from offer to completion: `python3 tools/traffic_plugin.py` makes them a
 test plug-in that starts a new pilot in a system with only one kind of ship about (each script's
 header gives the options).
@@ -200,18 +205,55 @@ the guest's paths, mounts and zips (it writes a test zip with Python's `zipfile`
 `EVN_CS_DIR` set to a folder on a case-sensitive disk, it also checks that names match in any case,
 as on Windows.
 
+## The app (M4)
+
+`EV Nova.app` is the launcher (`launcher/`, Tauri 2). It holds no game code: it gets EV Nova (the player's own
+folder, or Community Edition downloaded from the list in `launcher/mirror.json`, checked by SHA-256), identifies
+its `EV Nova.exe` against [meta/builds.json](meta/builds.json), translates it in process, and compiles the
+game module (`ev_game.dylib`, [runtime/xi_game.h](runtime/xi_game.h)) with the Mac's clang, or zig, which it
+downloads when there's no compiler. On this Mac that takes about 75 seconds. Then it plays: the game host
+(`ev-host`, inside the app as `EV Nova Game.app`) loads the module. The Play screen picks the edition (EV Nova,
+EV Override, EV Classic, downloaded when first picked, or any other TC in `~/EV Nova`) and its plug-ins.
+
+```bash
+python3 tools/build.py host       # the host for this Mac (build/ev-host), linked against Homebrew's SDL3
+python3 tools/build.py module     # the module from build/gen's objects (build/ev_game.dylib)
+EVN_MODULE=../../build/ev_game.dylib ../../build/ev-host "EV Nova"    # from generated/run, like build/boot
+```
+
+The launcher, from a terminal, without its window (`EV_LAUNCHER_DATA` keeps a test away from the app's own
+data folder):
+
+```bash
+cd launcher/src-tauri && CARGO_TARGET_DIR=../../build/launcher-target cargo build --offline
+EV_LAUNCHER_DATA=generated/launcher-data build/launcher-target/debug/ev-nova --make-game "generated/run/EV Nova"
+```
+
+The app, Universal (Apple silicon and Intel, macOS 11 and later), signed with a Developer ID; `--notarize
+<profile>` sends it to Apple's notary service and staples it:
+
+```bash
+python3 tools/package_mac.py --sdl-framework build/deps
+```
+
+`build/deps` holds `SDL3.framework` from SDL's own macOS release (the `macos-arm64_x86_64` folder of
+`SDL3-3.4.x.xcframework`). `launcher/icon.swift` draws the icon (original art).
+
 ## Layout
 
 ```
-crates/recomp/     the recompiler, x86 -> C
+crates/recomp/     the recompiler, x86 -> C (also a library: the launcher translates in process)
+launcher/          EV Nova.app: the Tauri launcher (src-tauri/), its window (ui/), mirror.json, icon.swift
 discovery/         Ghidra (Jython) post-scripts, codeblocks.py, verdicts.py
-tools/             discover.py, build.py, imports.py, ce_names.py, nova_types.py, test_plugins.py
-runtime/           what the generated C includes (guest.h, runtime.h, sse.h) and runtime.c
+tools/             discover.py, build.py (boot, host, module), package_mac.py (the app), imports.py, ce_names.py,
+                   nova_types.py, test_plugins.py
+runtime/           what the generated C includes (guest.h, runtime.h, sse.h), runtime.c, and the game as a module
+                   (xi_game.h, xi_module.c; portable/xi_load.c is the host's side)
 runtime/portable/  the Windows stand-ins: kernel32, user32, GDI, fonts, DirectDraw, waveOut, GDI+, QuickTime...;
                    shell.c, what the runtime adds in the game (side panel, Settings, Controls, plug-ins)
 tests/             boot.c (the boot test), fonts_test.c, vfs_test.c; m2-new-pilot.txt, m3-*.txt and shell-*.txt
                    (scripted input)
-meta/              per-build metadata (addresses only)
+meta/              per-build metadata (addresses only), builds.json (the exes the launcher knows), patches
 third_party/       stb_truetype; the built-in fonts and their licenses
 docs/              PLAN.md; plugin-format.md and plugin-types-nova.md (how plug-in files are built)
 inputs/            (gitignored) downloads: the CE game folder, the CE repository
@@ -224,7 +266,8 @@ MIT-licensed; see [LICENSE](LICENSE). [NOTICE.md](NOTICE.md) covers where the co
 parts. In short:
 - The recompiler and discovery pipeline come from **xi-on-mac** by rubymatrix (MIT, used with its author's
   permission), by way of ffxi-native and xivlegacy-launcher.
-- The game is EV Nova by ATMOS, published by Ambrosia Software.
+- The game is EV Nova by Matt Burch and ATMOS, published by Ambrosia Software: first for Mac OS 9 and Mac OS X,
+  then for Windows, which ATMOS helped bring it to.
 - Its Windows fixes come from **EV Nova Community Edition** by andrews05 and FunkyFr3sh.
 
 This project isn't affiliated with or endorsed by any of them, and it contains none of their game code or data.
