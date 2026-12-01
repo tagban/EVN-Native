@@ -272,7 +272,7 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
 | `category` | the archive's category: the folder it came from (`Plugins`, `Cheats`, `Guides`, `Utilities`, `Misc`) |
 | `tc` | `true` for a total conversion: it brings its own `Nova Files`. Left out otherwise. |
 | `files` | the files the game loads, in the order they should load: the `.rez` files sorted by name ignoring case (as Windows lists them), then movies and music. Documents are in the zip but not listed. |
-| `source` | where it came from: the Ambrosia add-on number, the original file's name and SHA-256. For a download that was a folder, the SHA-256 of a listing of its files' paths and SHA-256s. |
+| `source` | where it came from: the Ambrosia add-on number, the original file's name and SHA-256. For a download that was a folder, the zip the converter made of it (`source.zipped` in `index.json`). |
 | `converted.from` | `rez` (repacked only), `mac-resource-fork`, `media` (movies or music only), `ev` or `evo` (ported to the Nova engine) |
 | `converted.status` | `converted`, `ported`, `tested` or `missing` |
 | `converted.via` | the wrappers the original came in, outermost first: `zip`, `appledouble`, `xtrastuf`, `binhex`, `macbinary`, `gzip`, `stuffit`, `stuffit5`, `stuffitx`, `compactpro`... |
@@ -318,8 +318,9 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
 | `name`, `description`, `author` | from the saved index page where it lists the download; otherwise the file name. `author` is left out where the page says *Anonymous*. |
 | `file`, `size`, `sha256` | the `.evn`'s name, size and SHA-256; only for `converted`. The converter writes it to `<category>/<file>` beside `index.json`. |
 | `path` | where ours is offered: its address under `https://files.evedit.net/`, `archive/evn/<id>/<first 12 hex digits of sha256>/<file>`. In the name, each character other than an ASCII letter, a digit, `.`, `-` or `_` becomes `_`; the download is still saved as `file`. Left out where ours isn't offered: guides and utilities (only their originals are). |
-| `source.file`, `source.size`, `source.sha256` | the original download as Ambrosia served it: its name, size and SHA-256 |
-| `source.path` | where the original is offered, byte for byte, at the same kind of address (with `source.sha256` and `source.file`). Left out when it holds nothing: an empty file; an archive holding only empty files (lost forks); a stand-in (EV-Edit's eight-byte data fork without its resource fork, or a saved web page that only sends you elsewhere). Also left out for a download that was a folder (there's no one file to offer). An original that's real but can't be read or opened is still offered: it may open on an old Mac. |
+| `source.file`, `source.size`, `source.sha256` | the original download as Ambrosia served it: its name, size and SHA-256. For a download that was a folder, the zip made of it (`source.zipped`). |
+| `source.zipped` | `true` when the original was a folder, offered as a zip the converter made: `<folder name>.zip`, its files stored (not compressed) so each is byte for byte, paths inside the folder sorted, each dated by its modification time in UTC, without the Finder's `.DS_Store`. Made again, it has the same SHA-256. It's written to `originals/<category>/<source.file>` beside `index.json`. Left out otherwise. |
+| `source.path` | where the original is offered, byte for byte, at the same kind of address (with `source.sha256` and `source.file`). Left out when it holds nothing: an empty file; an archive holding only empty files (lost forks); a stand-in (EV-Edit's eight-byte data fork without its resource fork, or a saved web page that only sends you elsewhere). An original that's real but can't be read or opened is still offered: it may open on an old Mac. |
 | `resources` | resources by type, over all its `.rez` files |
 | `changes` | against the game's own `Nova Files`, when the converter is given them: resources it adds and resources it replaces, by type |
 | `source.kind` | what the download is: `zip`, `binhex`, `macbinary`, `stuffit5`, `rez`, `folder`, `empty`, `other`... |

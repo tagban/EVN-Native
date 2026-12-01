@@ -180,10 +180,14 @@ struct ItemSource {
     size: u64,
     sha256: String,
     /// The original's address under the files host ([`archive_path`]), when it's offered: left out
-    /// when it holds nothing (no file in it but empty ones, desktop leftovers and stand-ins), for a
-    /// folder (there's no one file to offer).
+    /// when it holds nothing (no file in it but empty ones and stand-ins).
     #[serde(skip_serializing_if = "Option::is_none")]
     path: Option<String>,
+    /// The original is a zip the converter made of a download that was a folder (its files stored
+    /// as they are, so each is byte for byte), written to `originals/<category>/<file>` beside
+    /// index.json. `file`, `size` and `sha256` are the zip's.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    zipped: bool,
     /// What the download is: `zip`, `binhex`, `stuffit5`, `rez`, `folder`...
     kind: String,
     /// What was found inside: `rez` (Windows .rez files), `appledouble` (Mac forks kept as `._`
@@ -341,10 +345,9 @@ fn read_mac_file(path: &Path, name: String) -> std::io::Result<MacFile> {
     })
 }
 
-/// The download's files with their paths, its size, and its SHA-256. A folder's SHA-256 is that of
-/// a listing of its files' paths and SHA-256s.
-/// A download's files (with their paths), its size, its SHA-256 and what kind of file it is.
-type Read = (Vec<(String, MacFile)>, u64, String, String);
+/// A download's files (with their paths), its size, its SHA-256 and what kind of file it is; and for
+/// a folder, the zip it's offered as ([`evn::write_stored_zip`]), whose size and SHA-256 those are.
+type Read = (Vec<(String, MacFile)>, u64, String, String, Option<Vec<u8>>);
 
 fn read_download(d: &Download) -> std::io::Result<Read> {
     if !d.path.is_dir() {
@@ -355,9 +358,13 @@ fn read_download(d: &Download) -> std::io::Result<Read> {
             sniff(&f.name, &f.data).label()
         };
         let (size, sha) = (f.data.len() as u64, sha256_hex(&f.data));
-        return Ok((vec![(d.file_name.clone(), f)], size, sha, kind.into()));
+        return Ok((vec![(d.file_name.clone(), f)], size, sha, kind.into(), None));
     }
     let mut files = Vec::new();
+    // The zip: paths inside the folder, sorted, each file dated by its modification time, without
+    // the Finder's `.DS_Store`.
+    let mut zip_files = Vec::new();
+    let top = d.file_name.len() + 1;
     let mut stack = vec![(d.path.clone(), d.file_name.clone())];
     while let Some((dir, rel)) = stack.pop() {
         let mut entries: Vec<_> = std::fs::read_dir(&dir)?.collect::<std::io::Result<_>>()?;
@@ -369,17 +376,21 @@ fn read_download(d: &Download) -> std::io::Result<Read> {
             if ft.is_dir() {
                 stack.push((e.path(), path));
             } else if ft.is_file() {
-                files.push((path, read_mac_file(&e.path(), name)?));
+                let f = read_mac_file(&e.path(), name.clone())?;
+                if name != ".DS_Store" {
+                    let modified = e.metadata()?.modified()?;
+                    zip_files.push((path[top..].to_string(), f.data.clone(), modified));
+                }
+                files.push((path, f));
             }
         }
     }
     files.sort_by(|a, b| a.0.cmp(&b.0));
-    let listing: String = files
-        .iter()
-        .map(|(p, f)| format!("{p}\0{}\n", sha256_hex(&f.data)))
-        .collect();
-    let size = files.iter().map(|(_, f)| f.data.len() as u64).sum();
-    Ok((files, size, sha256_hex(listing.as_bytes()), "folder".into()))
+    zip_files.sort_by(|a, b| a.0.cmp(&b.0));
+    let zip =
+        evn::write_stored_zip(&zip_files).map_err(|e| std::io::Error::other(e.to_string()))?;
+    let (size, sha) = (zip.len() as u64, sha256_hex(&zip));
+    Ok((files, size, sha, "folder".into(), Some(zip)))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -565,7 +576,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         }
     };
 
-    let (files, size, sha, kind) = match read_download(d) {
+    let (files, size, sha, kind, zipped) = match read_download(d) {
         Ok(x) => x,
         Err(e) => {
             item.status = "error";
@@ -575,13 +586,24 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
     };
     item.source = ItemSource {
         ambrosia_id: id,
-        file: d.file_name.clone(),
+        file: match zipped {
+            Some(_) => format!("{}.zip", d.file_name),
+            None => d.file_name.clone(),
+        },
         size,
         sha256: sha.clone(),
         path: None,
+        zipped: zipped.is_some(),
         kind,
         holds: Vec::new(),
     };
+    if zipped.is_some()
+        && let Some((p, _)) = files.iter().find(|(_, f)| !f.rsrc.is_empty())
+    {
+        item.notes.push(format!(
+            "{p}: its resource fork isn't in the zipped original"
+        ));
+    }
     if files
         .iter()
         .all(|(_, f)| f.data.is_empty() && f.rsrc.is_empty())
@@ -704,8 +726,27 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         }
     }
     shape.lost = !lost.is_empty();
-    if holds && item.source.kind != "folder" {
-        item.source.path = Some(archive_path(&item.id, &item.source.sha256, &d.file_name));
+    if holds {
+        let path = archive_path(&item.id, &item.source.sha256, &item.source.file);
+        match &zipped {
+            None => item.source.path = Some(path),
+            Some(z) => {
+                let out = ctx
+                    .output
+                    .join("originals")
+                    .join(windows_safe(&d.category))
+                    .join(&item.source.file);
+                match std::fs::create_dir_all(out.parent().unwrap())
+                    .and_then(|_| std::fs::write(&out, z))
+                {
+                    Ok(()) => item.source.path = Some(path),
+                    Err(e) => item.notes.push(format!(
+                        "can't write the zipped original {}: {e}",
+                        out.display()
+                    )),
+                }
+            }
+        }
     }
 
     for p in &plugs {
@@ -888,7 +929,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         files: item.files.clone(),
         source: Some(Source {
             ambrosia_id: id,
-            file: d.file_name.clone(),
+            file: item.source.file.clone(),
             sha256: sha,
         }),
         converted: Some(Converted {
@@ -1016,7 +1057,7 @@ fn explain(paths: &[PathBuf], unar: Option<PathBuf>, work: Option<&Path>) {
             path: path.clone(),
             file_name: name,
         };
-        let (files, size, sha, kind) = match read_download(&d) {
+        let (files, size, sha, kind, _) = match read_download(&d) {
             Ok(x) => x,
             Err(e) => {
                 println!("{}: {e}", path.display());
