@@ -26,7 +26,8 @@
         "about": "the About screen: 'About text' (dësc 32767) in Nova Files/Nova Data 5.rez, (c)1996-2008 Ambrosia Software",
         "manual": "EV Nova Documentation.pdf (in CE's Documentation folder): the 'Documentation' line and the 'Credits' page, (c)2001 Ambrosia Software",
         "ce-readme": "README.md of github.com/andrews05/EV-Nova-CE, 'Authors'",
-        "ce-git": "the git history of github.com/andrews05/EV-Nova-CE (commit authors)"
+        "ce-git": "the git history of github.com/andrews05/EV-Nova-CE, to 8e97f90 (2026-11-28): its commit authors, and the commits cited with each",
+        "owner": "the project's owner, 2026-12-01: 'ATMOS (defunct now also) was a group of students that helped convert EVNova to Windows', 'EVNova originally came out for macOS 9 and X' and 'I'd also like to thank G33K for his work on WINE Nova.'"
       },
       "spelling": [
         "The About screen and the manual differ: the About screen has Philip \"particlestan\" Chick, Paul \"DalSoth\" Pentecost",
@@ -255,12 +256,27 @@
           "source": "manual"
         },
         {
+          "role": "Helped convert EV Nova to Windows (EV Nova first came out for Mac OS 9 and Mac OS X)",
+          "names": [
+            "ATMOS Software Productions"
+          ],
+          "source": "owner",
+          "note": "a group of students; defunct now"
+        },
+        {
           "role": "Special thanks (the manual)",
           "names": [
             "Matt Burch",
             "Ralph Sutherland"
           ],
           "source": "manual"
+        },
+        {
+          "role": "Work on WINE Nova",
+          "names": [
+            "G33K"
+          ],
+          "source": "owner"
         },
         {
           "role": "EV Nova Community Edition, authors",
@@ -271,12 +287,49 @@
           "source": "ce-readme"
         },
         {
-          "role": "EV Nova Community Edition, other contributors",
+          "role": "EV Nova Community Edition: any screen resolution, with the interface scaled to fit; .nplay files to play a TC (124 commits, also as Andrew)",
           "names": [
-            "SeverianVoid",
+            "andrews05"
+          ],
+          "source": "ce-git",
+          "commits": [
+            "ef77bcc Dynamic resolution",
+            "6da0036 Add text position scaling for most dialogs",
+            "3f79e16 Add .nplay file type handling"
+          ]
+        },
+        {
+          "role": "EV Nova Community Edition: the build and patch macros CE is made with; switching between a window and full screen without a restart (68 commits)",
+          "names": [
+            "FunkyFr3sh"
+          ],
+          "source": "ce-git",
+          "commits": [
+            "75efe33 switch to w64devkit",
+            "8456b27 add new \"CALL_NOP\" macro to replace 6byte instructions with a 5byte CALL",
+            "524400c automatically resolve imports",
+            "77c84d3 Switch between windowed and fullscreen mode without restart - use ddraw.ini settings"
+          ]
+        },
+        {
+          "role": "EV Nova Community Edition: the exe made large address aware, and its memory pool raised from 1 GB to 2 GB",
+          "names": [
+            "SeverianVoid"
+          ],
+          "source": "ce-git",
+          "commits": [
+            "a0ce1e7 Make exe large address aware and raise memory pool from 1 GB to 2 GB (#15)"
+          ]
+        },
+        {
+          "role": "EV Nova Community Edition: an off-by-one in the ship stats display fixed",
+          "names": [
             "Throstur"
           ],
-          "source": "ce-git"
+          "source": "ce-git",
+          "commits": [
+            "7c3fb17 Fix off-by-one ship stats display issue (#13)"
+          ]
         }
       ],
       "visits": [
@@ -307,6 +360,10 @@
         {
           "hail": "<OSN>: Hail me, <PN>. More of ATMOS to thank.",
           "comm": "More of ATMOS: thank you, Dafydd \"pipeline\" Williams. The galaxy you know is theirs."
+        },
+        {
+          "hail": "<OSN>: A word for ATMOS, <PSN>? Hail me.",
+          "comm": "EV Nova came out for Mac OS 9 and X, and ATMOS helped bring it to Windows. Thank you!"
         },
         {
           "hail": "<OSN>: A word for Ambrosia, <PSN>? Hail me.",
@@ -353,8 +410,24 @@
           "comm": "EV Nova Community Edition keeps the game flying. Thank you, andrews05 and FunkyFr3sh!"
         },
         {
-          "hail": "<OSN>: Hail me, <PN>. Two more to thank.",
-          "comm": "SeverianVoid and Throstur sent fixes for EV Nova Community Edition too. Thank you!"
+          "hail": "<OSN>: Hail me, <PN>. Someone keeps this ship flying.",
+          "comm": "andrews05 made EV Nova CE fit any screen, and play TCs from .nplay files. Thank you!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Someone keeps this ship flying.",
+          "comm": "FunkyFr3sh set up CE's patching tools, and the switch between window and full screen. Thank you!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "SeverianVoid raised EV Nova CE's memory from 1 GB to 2 GB. Thank you!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Throstur fixed an off-by-one in EV Nova CE's ship stats display. Thank you!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Thank you, G33K, for your work on WINE Nova!"
         }
       ]
     },

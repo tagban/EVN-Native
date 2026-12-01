@@ -796,7 +796,7 @@ Hector would mean patching every place that makes him hostile, so he comes back 
     Trader AI (he never attacks), invincible (ShieldMod -1, like Nova's own Matt Burch `përs`), stock
     weapons, no credits, mission or grants. His ship is the one the engine picks (Nova: the
     Starbridge; EV: the Confederate Frigate; EVO: the UE Destroyer).
-  - the highest `përs` IDs nobody uses, below 1150. Nova uses 128 to 643, so its 19 visits get 1131
+  - the highest `përs` IDs nobody uses, below 1150. Nova uses 128 to 643, so its 24 visits get 1126
     to 1149; EV's and EVO's 12 get 1138 to 1149.
   - `STR# 7100` (comm quotes: the hail dialog, after Greetings) and `STR# 7101` (hail quotes: his
     radio line). Each is the list the game would have loaded, with his lines added at the end.
@@ -813,7 +813,7 @@ Hector would mean patching every place that makes him hostile, so he comes back 
   its LinkSyst matches: -1 (anywhere), this system, or one of the government ranges (10000 up to
   29999). His is 30000, so the game never picks him on its own, while the hook's forced index
   doesn't look at LinkSyst. So `EVN_HECTOR=off` turns him off, and the chance stays the same
-  however many visits an edition has. (With LinkSyst -1, 19 visits would make about 1 ship in 380
+  however many visits an edition has. (With LinkSyst -1, 24 visits would make about 1 ship in 300
   him.) The plug-in alone, in CE on Windows, brings no Hector.
 - **Plug-ins and TCs win** (as for fonts):
   - A plug-in or TC with its own `përs` named "Captain Hector": no built-in plug-in is made. The
@@ -864,9 +864,11 @@ are there too). Each game's About screen is its "About text", `dësc` 32767, in 
 game folders are CE r4's (Nova) and the two TCs, version 1.1.6, downloaded 2026-12-01 into
 `inputs/tcs/` (not in git; sizes and SHA-256 in `hector.json`).
 
-*EV Nova* (19 visits). Sources: the About screen (`Nova Data 5.rez`, ©1996-2008 Ambrosia), the
+*EV Nova* (24 visits). Sources: the About screen (`Nova Data 5.rez`, ©1996-2008 Ambrosia), the
 manual (*EV Nova Documentation.pdf* in CE's `Documentation`: the Credits page and the Documentation
-line, ©2001), CE's README ("Authors") and CE's git history.
+line, ©2001), CE's README ("Authors") and CE's git history. Nova first came out for Mac OS 9 and
+Mac OS X. ATMOS, a group of students (since disbanded), also helped bring it to Windows (the owner,
+2026-12-01).
 
 | Role | Names | Source |
 | --- | --- | --- |
@@ -885,7 +887,11 @@ line, ©2001), CE's README ("Authors") and CE's git history.
 | Grammar & Editing | Neil "The Antiquarian" Chick, Cathryn Gurrin | About |
 | Code | RezLib: Ian Ollmann; SpriteWorld: Vern Jensen, Karl Bunker, Anders Björklund | About |
 | Documentation | David Dunham | manual |
-| EV Nova Community Edition | andrews05, FunkyFr3sh; other contributors SeverianVoid, Throstur | CE's README; CE's git history |
+| EV Nova Community Edition: its authors | andrews05, FunkyFr3sh | CE's README |
+| CE: any screen resolution, the interface scaled to fit; `.nplay` files to play a TC | andrews05 (124 commits) | CE's git history: `ef77bcc`, `6da0036`, `3f79e16` |
+| CE: the build and patch macros it's made with; switching between a window and full screen without a restart | FunkyFr3sh (68 commits) | `75efe33`, `8456b27`, `524400c`, `77c84d3` |
+| CE: the exe large address aware, its memory pool raised from 1 GB to 2 GB | SeverianVoid | `a0ce1e7` |
+| CE: an off-by-one in the ship stats display fixed | Throstur | `7c3fb17` |
 
 Where the manual and the About screen differ, the visits follow the About screen: it's what the game
 itself shows.
