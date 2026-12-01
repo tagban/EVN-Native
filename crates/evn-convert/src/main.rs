@@ -18,8 +18,8 @@ mod unar;
 use evfiles::evn::{self, Converted, Entry as EvnEntry, PluginJson, Source};
 use evfiles::plugin::{What, classify, stand_in};
 use evfiles::sniff::sniff;
-use evfiles::unpack::{Unpacked, Unpacker};
-use evfiles::{MacFile, OsType, ResourceFile, rez, sha256_hex};
+use evfiles::unpack::{Leaf, Unopened, Unpacker};
+use evfiles::{MacFile, OsType, ResourceFile, nova, rez, sha256_hex};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -195,6 +195,24 @@ struct ItemSource {
     /// their forks).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     holds: Vec<&'static str>,
+    /// For a plug-in Ambrosia had in parts: each part's own download, in order. The original is a
+    /// zip of them (`zipped`, `kind` "parts").
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    parts: Vec<PartOut>,
+}
+
+/// One part of a plug-in Ambrosia had in several downloads.
+#[derive(Serialize)]
+struct PartOut {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ambrosia_id: Option<u32>,
+    name: String,
+    file: String,
+    size: u64,
+    sha256: String,
+    kind: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ambrosia: Option<AmbrosiaInfo>,
 }
 
 #[derive(Serialize)]
@@ -205,7 +223,7 @@ struct ItemConverted {
     via: Vec<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 struct AmbrosiaInfo {
     category: String,
     size: String,
@@ -232,8 +250,22 @@ struct UnopenedOut {
 /// The game's folder in the archive's addresses.
 const GAME_DIR: &str = "evn";
 
-/// Guides and utilities offer only their originals: no file of ours.
+/// Guides and utilities offer only their originals, unless their file of ours holds Nova's game
+/// data ([`nova::DATA_TYPES`]): a sample plug-in, a tutorial's examples, a patcher's plug-ins.
 const ORIGINALS_ONLY: [&str; 2] = ["Guides", "Utilities"];
+
+/// Guides and utilities that hold game data but offer only their originals all the same (the
+/// owner's list, 2026-12-01), and why.
+const ORIGINALS_ONLY_BY_HAND: [(u32, &str); 2] = [
+    (
+        2257,
+        "its bööm resources belong to SpacePort, the porting tool, not to a plug-in",
+    ),
+    (
+        2272,
+        "the owner's list (2026-12-01) leaves ThemeMaker original-only, though it holds cölr and ïntf",
+    ),
+];
 
 /// A file name as it goes in an address: characters other than ASCII letters, digits, `.`, `-` and
 /// `_` become `_`, one for each character. (The download is still saved under its real name.)
@@ -290,10 +322,28 @@ fn slug(name: &str) -> String {
 // ---------------------------------------------------------------------------------------------
 // Reading the downloads
 
+#[derive(Clone)]
 struct Download {
     category: String,
     path: PathBuf,
     file_name: String,
+    /// A plug-in Ambrosia had in parts: every part, in order, the first being this one
+    /// ([`join_parts`]). Empty for any other download.
+    parts: Vec<Download>,
+    /// Found before converting it: an unzipped copy of a part, left out.
+    notes: Vec<String>,
+}
+
+impl Download {
+    fn new(category: String, path: PathBuf, file_name: String) -> Download {
+        Download {
+            category,
+            path,
+            file_name,
+            parts: Vec::new(),
+            notes: Vec::new(),
+        }
+    }
 }
 
 fn list_downloads(input: &Path) -> std::io::Result<Vec<Download>> {
@@ -306,11 +356,7 @@ fn list_downloads(input: &Path) -> std::io::Result<Vec<Download>> {
             continue;
         }
         if !cat.file_type()?.is_dir() {
-            out.push(Download {
-                category: "Other".into(),
-                path: cat.path(),
-                file_name: cat_name,
-            });
+            out.push(Download::new("Other".into(), cat.path(), cat_name));
             continue;
         }
         let mut items: Vec<_> = std::fs::read_dir(cat.path())?.collect::<std::io::Result<_>>()?;
@@ -320,11 +366,7 @@ fn list_downloads(input: &Path) -> std::io::Result<Vec<Download>> {
             if name.starts_with('.') {
                 continue;
             }
-            out.push(Download {
-                category: cat_name.clone(),
-                path: e.path(),
-                file_name: name,
-            });
+            out.push(Download::new(cat_name.clone(), e.path(), name));
         }
     }
     Ok(out)
@@ -432,16 +474,7 @@ fn tidy_paths(paths: &[String]) -> Vec<String> {
         .iter()
         .map(|p| p.split('/').map(str::to_string).collect())
         .collect();
-    while let Some(first) = parts.first().and_then(|p| p.first()).cloned() {
-        let meaningful =
-            ["nova files", "nova plug-ins", "plug-ins"].contains(&first.to_lowercase().as_str());
-        if meaningful || !parts.iter().all(|p| p.len() >= 2 && p[0] == first) {
-            break;
-        }
-        for p in &mut parts {
-            p.remove(0);
-        }
-    }
+    strip_shared_folders(&mut parts);
     let mut seen = HashSet::new();
     parts
         .into_iter()
@@ -460,6 +493,42 @@ fn tidy_paths(paths: &[String]) -> Vec<String> {
             candidate
         })
         .collect()
+}
+
+/// Drops the folders every path shares, except `Nova Files` and `Nova Plug-ins`.
+fn strip_shared_folders(parts: &mut [Vec<String>]) {
+    while let Some(first) = parts.first().and_then(|p| p.first()).cloned() {
+        let meaningful =
+            ["nova files", "nova plug-ins", "plug-ins"].contains(&first.to_lowercase().as_str());
+        if meaningful || !parts.iter().all(|p| p.len() >= 2 && p[0] == first) {
+            break;
+        }
+        for p in parts.iter_mut() {
+            p.remove(0);
+        }
+    }
+}
+
+/// Paths from a plug-in's parts, each part's shared folders dropped on their own (`Colosseum 1.2
+/// Part 1/CTC Base.rez` and `Colosseum 1.2 Part 2/CTC Graphics.rez` become `CTC Base.rez` and
+/// `CTC Graphics.rez`), in the order given. For a single download, that's [`tidy_paths`]' own step.
+fn strip_each_part(paths: &[(usize, String)]) -> Vec<String> {
+    let mut out: Vec<String> = paths.iter().map(|(_, p)| p.clone()).collect();
+    let mut part_ids: Vec<usize> = paths.iter().map(|(i, _)| *i).collect();
+    part_ids.sort_unstable();
+    part_ids.dedup();
+    for part in part_ids {
+        let at: Vec<usize> = (0..paths.len()).filter(|&k| paths[k].0 == part).collect();
+        let mut parts: Vec<Vec<String>> = at
+            .iter()
+            .map(|&k| paths[k].1.split('/').map(str::to_string).collect())
+            .collect();
+        strip_shared_folders(&mut parts);
+        for (&k, p) in at.iter().zip(parts) {
+            out[k] = p.join("/");
+        }
+    }
+    out
 }
 
 fn looks_like_archive_name(name: &str) -> bool {
@@ -490,6 +559,179 @@ fn stem(file_name: &str) -> String {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Plug-ins in parts
+
+/// For a download named as one part of several (`1475_Ashen_Galaxy_part_1.zip`,
+/// `2131_Unity_Part1.sit.hqx`, a folder `Colosseum 1.2 Part 1`): the name before "part", without
+/// the Ambrosia number, in lower case with `_` as a space; and the part's number.
+fn part_of(file_name: &str) -> Option<(String, u32)> {
+    let s = stem(file_name);
+    let s = match s.split_once('_') {
+        Some((n, rest)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => rest,
+        _ => s.as_str(),
+    };
+    let re = regex::Regex::new(r"(?i)^(.+?)[ _-]+part[ _-]*(\d+)$").unwrap();
+    let c = re.captures(s)?;
+    let key = c[1]
+        .replace('_', " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
+    Some((key, c[2].parse().ok()?))
+}
+
+/// A name without its "part N" and anything after: `Ashen Galaxy part 1` becomes `Ashen Galaxy`,
+/// `Unity Part1.sit` becomes `Unity`.
+fn without_part(name: &str) -> String {
+    let re = regex::Regex::new(r"(?i)[ _-]+part[ _-]*\d+\b.*$").unwrap();
+    let s = re.replace(name, "").trim().to_string();
+    if s.is_empty() { name.to_string() } else { s }
+}
+
+/// Joins a plug-in Ambrosia had in several numbered downloads, named "... part 1", "... part 2"
+/// and so on in one category, into one download whose `parts` they are. An unnumbered folder named
+/// like one of the parts and holding the same files (an unzipped copy) is left out, with a note.
+fn join_parts(downloads: Vec<Download>, ctx: &mut Ctx) -> Vec<Download> {
+    let mut groups: BTreeMap<(String, String), Vec<(u32, usize)>> = BTreeMap::new();
+    for (i, d) in downloads.iter().enumerate() {
+        if ambrosia::number(&d.file_name).is_some()
+            && !d.path.is_dir()
+            && let Some((key, n)) = part_of(&d.file_name)
+        {
+            groups
+                .entry((d.category.clone(), key))
+                .or_default()
+                .push((n, i));
+        }
+    }
+    groups.retain(|_, members| {
+        members.sort_unstable();
+        members.len() >= 2
+            && members
+                .iter()
+                .enumerate()
+                .all(|(k, &(n, _))| n as usize == k + 1)
+    });
+    let mut joined: HashMap<usize, Download> = HashMap::new();
+    let mut left_out: HashSet<usize> = HashSet::new();
+    for ((category, key), members) in &groups {
+        let parts: Vec<Download> = members.iter().map(|&(_, i)| downloads[i].clone()).collect();
+        let mut d = parts[0].clone();
+        for &(_, i) in &members[1..] {
+            left_out.insert(i);
+        }
+        for (j, copy) in downloads.iter().enumerate() {
+            let Some((copy_key, n)) = part_of(&copy.file_name) else {
+                continue;
+            };
+            if copy.category != *category
+                || copy_key != *key
+                || !copy.path.is_dir()
+                || ambrosia::number(&copy.file_name).is_some()
+            {
+                continue;
+            }
+            let Some(part) = parts.get(n as usize - 1).filter(|_| n >= 1) else {
+                continue;
+            };
+            if same_contents(part, copy, ctx) {
+                left_out.insert(j);
+                d.notes.push(format!(
+                    "the folder {:?} beside it is an unzipped copy of part {n} ({}); left out",
+                    copy.file_name, part.file_name
+                ));
+            }
+        }
+        d.parts = parts;
+        joined.insert(members[0].1, d);
+    }
+    downloads
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| !left_out.contains(i))
+        .map(|(i, d)| joined.remove(&i).unwrap_or(d))
+        .collect()
+}
+
+/// Whether two downloads unpack to the same files (paths, data and forks), the Finder's
+/// `.DS_Store` aside.
+fn same_contents(a: &Download, b: &Download, ctx: &mut Ctx) -> bool {
+    match (leaf_digest(a, ctx), leaf_digest(b, ctx)) {
+        (Some(x), Some(y)) => x == y,
+        _ => false,
+    }
+}
+
+fn leaf_digest(d: &Download, ctx: &mut Ctx) -> Option<Vec<(String, String, String)>> {
+    let (files, ..) = read_download(d).ok()?;
+    let u = match ctx.unar.as_mut() {
+        Some(x) => Unpacker::with_external(x).unpack_files(files),
+        None => Unpacker::new().unpack_files(files),
+    };
+    if !u.unopened.is_empty() {
+        return None;
+    }
+    let mut v: Vec<_> = u
+        .leaves
+        .iter()
+        .filter(|l| l.path.rsplit('/').next() != Some(".DS_Store"))
+        .map(|l| {
+            (
+                l.path.clone(),
+                sha256_hex(&l.file.data),
+                sha256_hex(&l.file.rsrc),
+            )
+        })
+        .collect();
+    v.sort();
+    Some(v)
+}
+
+/// The saved index page's figures for an add-on.
+fn info(a: &ambrosia::Entry) -> AmbrosiaInfo {
+    AmbrosiaInfo {
+        category: a.category.clone(),
+        size: a.size.clone(),
+        date: a.date.clone(),
+        rating: a.rating,
+        votes: a.votes,
+        downloads: a.downloads,
+    }
+}
+
+/// A plug-in in parts, by the index page's figures for its parts: their downloads and votes added
+/// up, the rating weighted by votes, the latest date, and their sizes listed.
+fn combined(ambs: &[Option<ambrosia::Entry>]) -> Option<AmbrosiaInfo> {
+    let found: Vec<&ambrosia::Entry> = ambs.iter().flatten().collect();
+    let first = found.first()?;
+    let total = |f: fn(&ambrosia::Entry) -> Option<u32>| {
+        let v: Vec<u32> = found.iter().filter_map(|a| f(a)).collect();
+        (!v.is_empty()).then(|| v.iter().sum())
+    };
+    let (weighted, votes) = found
+        .iter()
+        .filter_map(|a| Some((a.rating?, a.votes?)))
+        .fold((0.0, 0u32), |(s, n), (r, v)| (s + r * f64::from(v), n + v));
+    Some(AmbrosiaInfo {
+        category: first.category.clone(),
+        size: found
+            .iter()
+            .map(|a| a.size.as_str())
+            .collect::<Vec<_>>()
+            .join(" + "),
+        date: found
+            .iter()
+            .map(|a| a.date.clone())
+            .max()
+            .unwrap_or_default(),
+        rating: (votes > 0).then(|| (weighted / f64::from(votes) * 100.0).round() / 100.0),
+        votes: total(|a| a.votes),
+        downloads: total(|a| a.downloads),
+    })
+}
+
+// ---------------------------------------------------------------------------------------------
 // Converting one download
 
 struct Ctx {
@@ -503,6 +745,8 @@ struct Ctx {
 }
 
 struct Plug {
+    /// Which of the download's parts it came from (0 for a download in one part).
+    part: usize,
     path: String,
     resources: ResourceFile,
     /// The original `.rez` bytes, kept as they are; `None` for a converted fork or a repaired `.rez`.
@@ -532,34 +776,48 @@ const MAC_WRAPPERS: [&str; 9] = [
     "disk image",
 ];
 
-fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
-    let mut shape = Shape::default();
-    let amb = ctx.index.find(&d.file_name).cloned();
+fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
+    let joined = !d.parts.is_empty();
+    let parts: Vec<&Download> = if joined {
+        d.parts.iter().collect()
+    } else {
+        vec![d]
+    };
+    let ambs: Vec<Option<ambrosia::Entry>> = parts
+        .iter()
+        .map(|p| ctx.index.find(&p.file_name).cloned())
+        .collect();
+    let amb = ambs[0].clone();
     let id = ambrosia::number(&d.file_name);
+    let out_stem = if joined {
+        without_part(&stem(&d.file_name))
+    } else {
+        stem(&d.file_name)
+    };
+    let name = amb
+        .as_ref()
+        .map(|a| a.name.clone())
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| stem(&d.file_name));
     let mut item = Item {
-        name: amb
-            .as_ref()
-            .map(|a| a.name.clone())
-            .filter(|n| !n.is_empty())
-            .unwrap_or_else(|| stem(&d.file_name)),
+        name: if joined { without_part(&name) } else { name },
         description: amb
             .as_ref()
             .map(|a| a.description.clone())
             .filter(|s| !s.is_empty()),
-        author: amb
-            .as_ref()
+        author: ambs
+            .iter()
+            .flatten()
             .map(|a| a.author.clone())
-            .filter(|a| !a.is_empty() && a != "Anonymous"),
+            .find(|a| !a.is_empty() && a != "Anonymous"),
         category: d.category.clone(),
         game: GAME,
-        ambrosia: amb.as_ref().map(|a| AmbrosiaInfo {
-            category: a.category.clone(),
-            size: a.size.clone(),
-            date: a.date.clone(),
-            rating: a.rating,
-            votes: a.votes,
-            downloads: a.downloads,
-        }),
+        ambrosia: if joined {
+            combined(&ambs)
+        } else {
+            amb.as_ref().map(info)
+        },
+        notes: d.notes.clone(),
         ..Default::default()
     };
     item.id = match id {
@@ -576,19 +834,71 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         }
     };
 
-    let (files, size, sha, kind, zipped) = match read_download(d) {
-        Ok(x) => x,
-        Err(e) => {
-            item.status = "error";
-            item.notes.push(format!("can't read the download: {e}"));
-            return (item, shape);
+    let mut part_files = Vec::new();
+    let mut part_read = Vec::new();
+    for p in &parts {
+        match read_download(p) {
+            Ok((files, size, sha, kind, zipped)) => {
+                part_files.push(files);
+                part_read.push((size, sha, kind, zipped));
+            }
+            Err(e) => {
+                item.status = "error";
+                item.notes
+                    .push(format!("can't read the download {}: {e}", p.file_name));
+                return (item, Vec::new());
+            }
         }
+    }
+    let kinds: Vec<String> = part_read.iter().map(|r| r.2.clone()).collect();
+    let mut parts_out = Vec::new();
+    let (size, sha, kind, zipped) = if joined {
+        // The original: the parts' downloads, each as it is, in one zip.
+        let mut entries = Vec::new();
+        for (k, p) in parts.iter().enumerate() {
+            let (size, sha, kind, _) = &part_read[k];
+            parts_out.push(PartOut {
+                ambrosia_id: ambrosia::number(&p.file_name),
+                name: ambs[k]
+                    .as_ref()
+                    .map(|a| a.name.clone())
+                    .filter(|n| !n.is_empty())
+                    .unwrap_or_else(|| stem(&p.file_name)),
+                file: p.file_name.clone(),
+                size: *size,
+                sha256: sha.clone(),
+                kind: kind.clone(),
+                ambrosia: ambs[k].as_ref().map(info),
+            });
+            let modified = std::fs::metadata(&p.path)
+                .and_then(|m| m.modified())
+                .unwrap_or(std::time::UNIX_EPOCH);
+            let data = part_files[k]
+                .first()
+                .map(|(_, f)| f.data.clone())
+                .unwrap_or_default();
+            entries.push((p.file_name.clone(), data, modified));
+        }
+        match evn::write_stored_zip(&entries) {
+            Ok(z) => (z.len() as u64, sha256_hex(&z), "parts".to_string(), Some(z)),
+            Err(e) => {
+                item.status = "error";
+                item.notes
+                    .push(format!("can't zip the parts' downloads: {e}"));
+                return (item, Vec::new());
+            }
+        }
+    } else {
+        part_read.pop().unwrap()
     };
     item.source = ItemSource {
         ambrosia_id: id,
-        file: match zipped {
-            Some(_) => format!("{}.zip", d.file_name),
-            None => d.file_name.clone(),
+        file: if joined {
+            format!("{out_stem}.zip")
+        } else if zipped.is_some() {
+            format!("{}.zip", d.file_name)
+        } else {
+            d.file_name.clone()
         },
         size,
         sha256: sha.clone(),
@@ -596,29 +906,46 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         zipped: zipped.is_some(),
         kind,
         holds: Vec::new(),
+        parts: parts_out,
     };
     if zipped.is_some()
-        && let Some((p, _)) = files.iter().find(|(_, f)| !f.rsrc.is_empty())
+        && let Some((p, _)) = part_files
+            .iter()
+            .flatten()
+            .find(|(_, f)| !f.rsrc.is_empty())
     {
         item.notes.push(format!(
             "{p}: its resource fork isn't in the zipped original"
         ));
     }
-    if files
+    if part_files
         .iter()
+        .flatten()
         .all(|(_, f)| f.data.is_empty() && f.rsrc.is_empty())
     {
         item.status = "missing";
         item.notes.push("the download is empty (0 bytes)".into());
-        return (item, shape);
+        return (item, Vec::new());
     }
 
-    let unpacked: Unpacked = match ctx.unar.as_mut() {
-        Some(u) => Unpacker::with_external(u).unpack_files(files),
-        None => Unpacker::new().unpack_files(files),
-    };
-    item.notes.extend(unpacked.problems.iter().cloned());
-    for u in &unpacked.unopened {
+    // Each part unpacked on its own; its files keep the part's number.
+    let mut shapes: Vec<(String, Shape)> =
+        kinds.into_iter().map(|k| (k, Shape::default())).collect();
+    let mut leaves: Vec<(usize, Leaf)> = Vec::new();
+    let mut unopened: Vec<Unopened> = Vec::new();
+    let mut problems: Vec<String> = Vec::new();
+    for (k, files) in part_files.into_iter().enumerate() {
+        let u = match ctx.unar.as_mut() {
+            Some(x) => Unpacker::with_external(x).unpack_files(files),
+            None => Unpacker::new().unpack_files(files),
+        };
+        shapes[k].1.nested = !u.unopened.is_empty();
+        problems.extend(u.problems);
+        unopened.extend(u.unopened);
+        leaves.extend(u.leaves.into_iter().map(|l| (k, l)));
+    }
+    item.notes.extend(problems.iter().cloned());
+    for u in &unopened {
         item.unopened.push(UnopenedOut {
             path: u.path.clone(),
             kind: u.kind.label(),
@@ -626,7 +953,6 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
             why: u.why.clone(),
         });
     }
-    shape.nested = !unpacked.unopened.is_empty();
 
     let mut plugs: Vec<Plug> = Vec::new();
     let (mut media, mut docs) = (Vec::new(), Vec::new());
@@ -635,8 +961,9 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
     // Whether the original holds anything worth offering: an archive left unopened, or any file
     // but an empty one or a stand-in. (A font, or a folder icon in an `Icon\r` file, is nothing
     // for the game but still something.)
-    let mut holds = !unpacked.unopened.is_empty();
-    for leaf in unpacked.leaves {
+    let mut holds = !unopened.is_empty();
+    for (part, leaf) in leaves {
+        let shape = &mut shapes[part].1;
         if leaf.via.iter().skip(1).any(|w| MAC_WRAPPERS.contains(w)) {
             shape.nested = true;
         }
@@ -663,6 +990,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
                         item.notes.push(format!("{}: repaired: {r}", leaf.path));
                     }
                     plugs.push(Plug {
+                        part,
                         path: leaf.path,
                         resources,
                         original,
@@ -688,6 +1016,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
                     ));
                 } else {
                     plugs.push(Plug {
+                        part,
                         path: leaf.path,
                         resources,
                         original: None,
@@ -697,11 +1026,16 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
                 }
             }
             What::OtherGame { why, .. } => other_game.push(format!("{}: {why}", leaf.path)),
-            What::LostFork => lost.push(format!(
-                "{}: {}",
-                leaf.path,
-                stand.unwrap_or_else(|| "0 bytes; a Mac file whose resource fork was lost".into())
-            )),
+            What::LostFork => {
+                shape.lost = true;
+                lost.push(format!(
+                    "{}: {}",
+                    leaf.path,
+                    stand.unwrap_or_else(
+                        || "0 bytes; a Mac file whose resource fork was lost".into()
+                    )
+                ))
+            }
             What::Pilot => item.notes.push(format!(
                 "{}: a Nova pilot (a saved game), not a plug-in",
                 leaf.path
@@ -712,20 +1046,19 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
                 } else {
                     format!("{}{ext}", leaf.path)
                 };
-                media.push((path, leaf.file.data));
+                media.push((part, path, leaf.file.data));
             }
             What::Document => {
                 if let Some(s) = stand {
                     stand_ins.push(format!("{}: {s}", leaf.path));
                 }
-                docs.push((leaf.path, leaf.file.data))
+                docs.push((part, leaf.path, leaf.file.data))
             }
             What::Program => programs.push(leaf.path),
             What::Junk => {}
             What::Broken(why) => broken.push(format!("{}: {why}", leaf.path)),
         }
     }
-    shape.lost = !lost.is_empty();
     if holds {
         let path = archive_path(&item.id, &item.source.sha256, &item.source.file);
         match &zipped {
@@ -804,16 +1137,16 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
     }
 
     if plugs.is_empty() && media.is_empty() {
-        let needs_unar = unpacked.unopened.iter().any(|u| u.needs_unar);
+        let needs_unar = unopened.iter().any(|u| u.needs_unar);
         item.status = if !other_game.is_empty() {
             "needs-port"
         } else if needs_unar {
             "needs-unar"
-        } else if !unpacked.unopened.is_empty() {
+        } else if !unopened.is_empty() {
             "unsupported"
         } else if !lost.is_empty() || (!holds && !stand_ins.is_empty()) {
             "missing"
-        } else if !broken.is_empty() || (!unpacked.problems.is_empty() && docs.is_empty()) {
+        } else if !broken.is_empty() || (!problems.is_empty() && docs.is_empty()) {
             "error"
         } else if item.source.kind == "other" && looks_like_archive_name(&d.file_name) {
             item.notes.push(format!(
@@ -824,28 +1157,31 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         } else {
             "not-a-plugin"
         };
-        return (item, shape);
+        return (item, shapes);
     }
     if plugs.is_empty() {
         item.notes.push("movies or music only; no resources".into());
     }
 
     // Lay out the .evn: the .rez files in load order, then movies and music, then documents.
-    let mut raw_paths: Vec<String> = Vec::new();
+    let mut raw: Vec<(usize, String)> = Vec::new();
     for p in &plugs {
         let lower = p.path.to_lowercase();
-        raw_paths.push(if !p.from_rez && !lower.ends_with(".rez") {
-            format!("{}.rez", p.path)
-        } else {
-            p.path.clone()
-        });
+        raw.push((
+            p.part,
+            if !p.from_rez && !lower.ends_with(".rez") {
+                format!("{}.rez", p.path)
+            } else {
+                p.path.clone()
+            },
+        ));
     }
-    raw_paths.extend(media.iter().map(|(p, _)| p.clone()));
-    raw_paths.extend(docs.iter().map(|(p, _)| p.clone()));
-    item.tc = raw_paths
+    raw.extend(media.iter().map(|(k, p, _)| (*k, p.clone())));
+    raw.extend(docs.iter().map(|(k, p, _)| (*k, p.clone())));
+    item.tc = raw
         .iter()
-        .any(|p| p.split('/').any(|c| c.eq_ignore_ascii_case("Nova Files")));
-    let paths = tidy_paths(&raw_paths);
+        .any(|(_, p)| p.split('/').any(|c| c.eq_ignore_ascii_case("Nova Files")));
+    let paths = tidy_paths(&strip_each_part(&raw));
     let (rez_paths, rest) = paths.split_at(plugs.len());
     let (media_paths, doc_paths) = rest.split_at(media.len());
 
@@ -865,13 +1201,13 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
     let mut m: Vec<(String, Vec<u8>)> = media_paths
         .iter()
         .cloned()
-        .zip(media.into_iter().map(|(_, d)| d))
+        .zip(media.into_iter().map(|(_, _, d)| d))
         .collect();
     m.sort_by_key(|(p, _)| p.to_lowercase());
     let mut dc: Vec<(String, Vec<u8>)> = doc_paths
         .iter()
         .cloned()
-        .zip(docs.into_iter().map(|(_, d)| d))
+        .zip(docs.into_iter().map(|(_, _, d)| d))
         .collect();
     dc.sort_by_key(|(p, _)| p.to_lowercase());
     item.files = entries
@@ -944,7 +1280,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         Err(e) => {
             item.status = "error";
             item.notes.push(format!("writing the .evn failed: {e}"));
-            return (item, shape);
+            return (item, shapes);
         }
     };
     // Read it back: every resource must be there, the same.
@@ -956,17 +1292,17 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         item.status = "error";
         item.notes
             .push(format!("the .evn didn't read back the same: {e}"));
-        return (item, shape);
+        return (item, shapes);
     }
 
     let folder = windows_safe(&d.category);
-    let mut name = format!("{}.evn", stem(&d.file_name));
+    let mut name = format!("{out_stem}.evn");
     let mut n = 2;
     while !ctx
         .used_names
         .insert(format!("{folder}/{name}").to_lowercase())
     {
-        name = format!("{} {n}.evn", stem(&d.file_name));
+        name = format!("{out_stem} {n}.evn");
         n += 1;
     }
     let out_path = ctx.output.join(&folder).join(&name);
@@ -976,11 +1312,28 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         item.status = "error";
         item.notes
             .push(format!("can't write {}: {e}", out_path.display()));
-        return (item, shape);
+        return (item, shapes);
     }
     item.status = "converted";
     let sha = sha256_hex(&bytes);
-    if !ORIGINALS_ONLY.contains(&d.category.as_str()) {
+    // Ours is offered, except for a guide or utility without game data, or one kept to its
+    // original by hand.
+    let offered = if !ORIGINALS_ONLY.contains(&d.category.as_str()) {
+        true
+    } else if let Some((_, why)) =
+        id.and_then(|n| ORIGINALS_ONLY_BY_HAND.iter().find(|(h, _)| *h == n))
+    {
+        item.notes.push(format!("ours isn't offered: {why}"));
+        false
+    } else if plugs.iter().any(|p| nova::has_data_types(&p.resources)) {
+        if !programs.is_empty() {
+            item.notes.push("Nova game data beside a program: ours is offered, but check the data isn't the tool's own".into());
+        }
+        true
+    } else {
+        false
+    };
+    if offered {
         item.path = Some(archive_path(&item.id, &sha, &name));
     }
     item.file = Some(name);
@@ -991,7 +1344,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         by: BY,
         via,
     });
-    (item, shape)
+    (item, shapes)
 }
 
 fn verify(bytes: &[u8], plugin: &PluginJson, plugs: &[&Plug]) -> Result<(), String> {
@@ -1052,11 +1405,7 @@ fn explain(paths: &[PathBuf], unar: Option<PathBuf>, work: Option<&Path>) {
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
             .unwrap_or_default();
-        let d = Download {
-            category: String::new(),
-            path: path.clone(),
-            file_name: name,
-        };
+        let d = Download::new(String::new(), path.clone(), name);
         let (files, size, sha, kind, _) = match read_download(&d) {
             Ok(x) => x,
             Err(e) => {
@@ -1190,23 +1539,28 @@ fn main() {
         used_slugs: HashSet::new(),
     };
 
-    let mut downloads = list_downloads(&args.input).unwrap_or_else(|e| {
+    let downloads = list_downloads(&args.input).unwrap_or_else(|e| {
         eprintln!("can't list {}: {e}", args.input.display());
         std::process::exit(1)
     });
+    let mut downloads = join_parts(downloads, &mut ctx);
     if let Some(only) = &args.only {
-        downloads.retain(|d| d.file_name.contains(only.as_str()));
+        downloads.retain(|d| {
+            d.file_name.contains(only.as_str())
+                || d.parts.iter().any(|p| p.file_name.contains(only.as_str()))
+        });
     }
 
     let mut summary = Summary::default();
     let mut items = Vec::new();
     for (i, d) in downloads.iter().enumerate() {
-        let (mut item, shape) = convert(d, &mut ctx);
+        let (mut item, shapes) = convert(d, &mut ctx);
+        let any = |f: fn(&Shape) -> bool| shapes.iter().any(|(_, s)| f(s));
         for (flag, word) in [
-            (shape.rez, "rez"),
-            (shape.appledouble, "appledouble"),
-            (shape.nested, "nested-archive"),
-            (shape.lost, "lost-fork"),
+            (any(|s| s.rez), "rez"),
+            (any(|s| s.appledouble), "appledouble"),
+            (any(|s| s.nested), "nested-archive"),
+            (any(|s| s.lost), "lost-fork"),
         ] {
             if flag {
                 item.source.holds.push(word);
@@ -1228,13 +1582,16 @@ fn main() {
             .or_default()
             .entry(item.status.into())
             .or_default() += 1;
-        if item.source.kind == "zip" {
-            let z = summary.zips.entry(d.category.clone()).or_default();
-            z.zips += 1;
-            z.with_rez += shape.rez as usize;
-            z.with_appledouble_forks += shape.appledouble as usize;
-            z.with_nested_mac_archives += shape.nested as usize;
-            z.with_lost_forks += shape.lost as usize;
+        // Counted by download: each part of a plug-in in parts on its own.
+        for (kind, shape) in &shapes {
+            if kind == "zip" {
+                let z = summary.zips.entry(d.category.clone()).or_default();
+                z.zips += 1;
+                z.with_rez += shape.rez as usize;
+                z.with_appledouble_forks += shape.appledouble as usize;
+                z.with_nested_mac_archives += shape.nested as usize;
+                z.with_lost_forks += shape.lost as usize;
+            }
         }
         items.push(item);
     }
@@ -1317,6 +1674,39 @@ mod tests {
         assert_eq!(url_safe("Dësc Fixer (1).sit.hqx"), "D_sc_Fixer__1_.sit.hqx");
         assert_eq!(url_safe("Shïp~Bits_v1-2.zip"), "Sh_p_Bits_v1-2.zip");
         assert_eq!(url_safe(".."), "_..");
+    }
+
+    #[test]
+    fn parts() {
+        let key = |s: &str| part_of(s).map(|(k, n)| format!("{k} #{n}"));
+        assert_eq!(
+            key("1475_Ashen_Galaxy_part_1.zip").unwrap(),
+            "ashen galaxy #1"
+        );
+        assert_eq!(key("2131_Unity_Part1.sit.hqx").unwrap(), "unity #1");
+        assert_eq!(key("2132_Unity_Part_2.sit.hqx").unwrap(), "unity #2");
+        assert_eq!(key("Colosseum 1.2 Part 1").unwrap(), "colosseum 1.2 #1");
+        assert_eq!(
+            key("1536_Colosseum_1.2_Part_1.zip").unwrap(),
+            "colosseum 1.2 #1"
+        );
+        assert_eq!(key("1300_Counterpart2.zip"), None);
+        assert_eq!(key("1617_EVolutionTrailer.sitx"), None);
+        assert_eq!(without_part("Unity Part1.sit"), "Unity");
+        assert_eq!(without_part("Ashen Galaxy part 1"), "Ashen Galaxy");
+        assert_eq!(
+            without_part("1534_Colosseum_1.1_Part_1"),
+            "1534_Colosseum_1.1"
+        );
+        let raw = [
+            (0, "Colosseum 1.2 Part 1/CTC Base.rez".to_string()),
+            (1, "Colosseum 1.2 Part 2/CTC Graphics.rez".to_string()),
+            (1, "Colosseum 1.2 Part 2/Shots/Title.png".to_string()),
+        ];
+        assert_eq!(
+            tidy_paths(&strip_each_part(&raw)),
+            vec!["CTC Base.rez", "CTC Graphics.rez", "Shots/Title.png"]
+        );
     }
 
     #[test]

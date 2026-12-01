@@ -410,19 +410,23 @@ back, and every resource must come back the same.
 - **First version: done (2026-11-30).** `crates/evfiles` and the batch converter `evn-convert`
   (`crates/evn-convert`), for EV Nova plug-ins. It reads CE's 21 `.rez` files (8,362 resources) and
   writes them back byte for byte, also by way of a Mac resource fork.
-- **The EV Nova archive, with `unar` 1.10.7:** 1,204 downloads. 987 became `.evn` files (881 MB:
-  1,634 `.rez` files, 176,855 resources, each read back and checked, and checked again by a separate
-  reader); 603 of them came out of StuffIt and other archives `unar` opened. 48 didn't open: 20 disk
+- **The EV Nova archive, with `unar` 1.10.7:** 1,204 downloads, 1,196 items: four plug-ins Ambrosia
+  had in parts (Ashen Galaxy 1475-1478, Colosseum 1.1 1534-1535, Colosseum 1.2 1536-1537, Unity
+  2131-2132) are one item each, and the two unnumbered Colosseum 1.2 folders, unzipped copies of
+  its parts, are left out. 979 items became `.evn` files (846 MB: 1,631 `.rez` files, 175,487
+  resources, each read back and checked, and checked again by a separate reader); 602 of them came
+  out of StuffIt and other archives `unar` opened. 48 didn't open: 20 disk
   images (`unar` doesn't read them), 15 StuffIt X archives it can't read, 4 damaged StuffIt archives,
   2 with a password, and 7 parts of split or broken zips. 24 are missing (13 empty downloads, 9 whose
   plug-ins lost their forks, 1 broken upload, 1 saved page that only links elsewhere), and 145 hold
   nothing for the game (guides, programs, pictures, pilots). `index.json` gives each file its
-  address on `files.evedit.net` (*Where the files live* in site/design/spec.md): 970 of ours and
-  1,185 originals. Ours isn't offered for guides and utilities (17 were converted anyway), and an
+  address on `files.evedit.net` (*Where the files live* in site/design/spec.md): 972 of ours and
+  1,177 originals. A guide's or utility's own file is offered only when it holds Nova's game data
+  (10 of the 17 converted; SpacePort and ThemeMaker are kept to their originals by hand), and an
   original isn't offered when it holds nothing (13 empty files, 5 zips of empty files, ARPIA2's
-  redirect page). The 3 Colosseum downloads were folders: their originals are zips the converter
-  makes. The 10 items with no Ambrosia number (7 in `Misc/`, the 3 Colosseum folders) have ids made
-  from their names. Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with AppleDouble
+  redirect page). A plug-in in parts offers one zip of its parts' downloads as its original, and
+  the Colosseum TC Teaser folder a zip of its files; the converter makes both. The 8 items with no
+  Ambrosia number (7 in `Misc/`, the Teaser) have ids made from their names. Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with AppleDouble
   forks, 69 another Mac archive (mostly MacBinary, which the converter opens), 7 lost forks, 9
   something else. The survey above counted by name; these come from the files' bytes.
 - **Run it:** `evn-convert /Volumes/Nope/EVN_Files generated/plugins --index "/Volumes/Nope/EVN

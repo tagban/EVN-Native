@@ -71,6 +71,12 @@ pub fn has_code(rf: &ResourceFile) -> bool {
     })
 }
 
+/// Whether the resources include any of Nova's 23 data types ([`DATA_TYPES`]): game data, rather
+/// than an editor's own dialogs, templates or pictures.
+pub fn has_data_types(rf: &ResourceFile) -> bool {
+    rf.resources.iter().any(|r| record_size(r.kind).is_some())
+}
+
 /// Finder types of plug-ins, by game.
 pub const NOVA_PLUGIN: &str = "Npïf";
 pub const OVERRIDE_PLUGIN: &str = "Opïf";
