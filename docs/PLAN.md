@@ -628,6 +628,9 @@ plug-in authors would need a server; leave those for later.
 
 ## Rights and distribution (decide before the first release)
 
+Set aside by the owner for now (2026-12-01): the launcher uses CE as it is and builds a better
+loader for it on the player's machine; it doesn't change or ship CE.
+
 - **EV Nova's own rights.** Nova was developed by ATMOS and published by Ambrosia. Get the permission
   in writing, and make sure it covers Nova's code and data and its release as apps (desktop
   downloads, App Store, Play Store).
@@ -1261,13 +1264,17 @@ Started at the owner's word ("Jump to m4"), with M3's Mac pilot still open. Buil
   to hand out.
 
 Not yet, against the M4 row:
-- **The launcher's own updates** (Tauri's updater, from GitHub releases): needs an updater signing
-  key made, which is the owner's call.
+- **The launcher's own updates:** done the owner's way (2026-12-01, "set updates to look at the
+  github releases"). `update.rs` asks GitHub for tagban/EVN-Native's latest release as the window
+  opens (at most every 12 hours) and when the version is clicked; a newer one shows in the footer
+  and opens its page, where the player gets the new app. Drafts and pre-releases are never offered.
+  Installing it in place (Tauri's updater) would need an update signing key: later, if wanted.
 - **The game's updates** (CE's ETag, rebuilding when the exe changes): the launcher rebuilds when its
   engine changes (`engine.txt`), not yet when CE does.
 - **Seen in its window:** the window was checked in a browser with stand-in data at each stage; the
   owner declined screen access, so a click-through of the real app is the owner's.
-- **Intel:** built for Intel, not run on one.
+- **Intel:** built for Intel, not run on one. The owner has no Intel Mac and is taking it as
+  working (2026-12-01); it runs well on an M4 Mac mini.
 - **Drag a plug-in or TC onto the app** and opening `.evn` by double-click: M5's.
 
 
@@ -1287,7 +1294,8 @@ Not yet, against the M4 row:
    waveOut, so DirectSound is now provided. To confirm by ear that shots are on time.
 7. The opcodes still missing in the recompiler (`fxtract`, `fbstp`, `jcxz`), if the number
    formatting near `0x527500` is reached.
-8. `TerminateThread` isn't supported (at exit only, so far).
+8. ~~`TerminateThread` isn't supported~~ Done (2026-12-01): threads suspend and end for real at
+   safe points, which fixed the crash on quitting from the main menu.
 9. Movies are rare in play: Nova's data names only `Race 1.mov` to `Race 4.mov` (`dësc` 32760 to
    32763), for the bar's Gamble. Plug-ins and TCs may bring more (the full-screen player, with a
    transfer proc, is in the code but untested with a real file).
