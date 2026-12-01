@@ -119,6 +119,7 @@ static struct
     char settings[1024];
     int set_side, set_mute; /* the player's settings */
     int side_at_start;
+    float zoom;      /* the screen's pixels to one of the game's (user32_set_zoom) */
 
     /* the look */
     uint32_t btn_up, btn_down, btn_grey, menu1, menu2, list_text, list_bg, list_hi, bright, dim;
@@ -136,6 +137,10 @@ static struct
     int16_t status_pict;  /* ïntf 128's status bar background */
     uint32_t* strip;      /* that PICT at ui_scale (sb x strip_h), for the side panel */
     int strip_h, have_strip;
+    /* art with nothing to repeat below its boxes (EV Classic's, 547 tall): on a taller screen its last
+     * box is stretched to the bottom, both sides. A row just inside its bottom edge, and the edge's
+     * rows; stretch_in < 0: not this kind of art */
+    int stretch_in, stretch_edge, stretch_end;
 
     Wid wid[64];
     int nwid;
@@ -164,18 +169,34 @@ static char* read_file(const char* path, size_t* n)
     return s;
 }
 
-/* "key": true/false in the text, or dflt */
-static int json_bool(const char* text, const char* key, int dflt)
+/* where "key"'s value starts in the text, or NULL */
+static const char* json_value(const char* text, const char* key)
 {
     char q[80];
     snprintf(q, sizeof q, "\"%s\"", key);
     const char* p = text ? strstr(text, q) : NULL;
     if (!p)
-        return dflt;
+        return NULL;
     p += strlen(q);
     while (*p == ' ' || *p == '\t' || *p == ':' || *p == '\r' || *p == '\n')
         ++p;
-    return !strncmp(p, "true", 4) ? 1 : !strncmp(p, "false", 5) ? 0 : dflt;
+    return p;
+}
+
+/* "key": true/false in the text, or dflt */
+static int json_bool(const char* text, const char* key, int dflt)
+{
+    const char* p = json_value(text, key);
+    return !p ? dflt : !strncmp(p, "true", 4) ? 1 : !strncmp(p, "false", 5) ? 0 : dflt;
+}
+
+/* "key": a number in the text, or dflt */
+static float json_num(const char* text, const char* key, float dflt)
+{
+    const char* p = json_value(text, key);
+    char* end;
+    float v = p ? strtof(p, &end) : 0.0f;
+    return p && end != p ? v : dflt;
 }
 
 /* the file with "key" set: its value replaced, or the key added; the rest kept as it is (the
@@ -496,8 +517,29 @@ static void each_game_rez(const char* game_guest, void (*fn)(const char* path))
     }
 }
 
+static int dark(uint32_t p) { return ((p >> 16) & 255) + ((p >> 8) & 255) + (p & 255) < 60; }
+
+/* the art's last box, found down its middle column from the bottom: the edge (lit), then black inside */
+static void find_stretch(void)
+{
+    sh.stretch_in = -1;
+    if (!sh.have_strip || sh.strip_h - R(552) >= R(48)) /* Nova's: a pattern below the boxes */
+        return;
+    const uint32_t* col = sh.strip + sh.sb / 2;
+    int y = sh.strip_h - 1, lo = sh.strip_h - R(80) > 0 ? sh.strip_h - R(80) : 0;
+    while (y > lo && dark(col[(size_t)y * (size_t)sh.sb])) /* black below the box, if any */
+        --y;
+    int end = y + 1;
+    while (y > lo && !dark(col[(size_t)y * (size_t)sh.sb]))
+        --y;
+    if (y <= lo || end - (y + 1) > R(16))
+        return;
+    sh.stretch_in = y, sh.stretch_edge = y + 1, sh.stretch_end = end;
+}
+
 static void load_status_art(const char* game_guest)
 {
+    sh.stretch_in = -1; /* (sh starts zeroed: row 0 would be a box) */
     each_game_rez(game_guest, pict_from);
     int w = 0, h = 0;
     uint32_t* px = g_pict ? pict_decode(g_pict, g_pict_n, &w, &h) : NULL;
@@ -518,7 +560,9 @@ static void load_status_art(const char* game_guest)
         }
     free(px);
     sh.strip_h = shh, sh.have_strip = 1;
-    rt_log("[shell] PICT %d (the status bar): %d x %d\n", sh.status_pict, w, h);
+    find_stretch();
+    rt_log("[shell] PICT %d (the status bar): %d x %d%s\n", sh.status_pict, w, h,
+        sh.stretch_in >= 0 ? ", its last box stretched on taller screens" : "");
 }
 
 static void load_look(const char* game_guest)
@@ -743,6 +787,40 @@ static void button(int id, int x, int y, int w, int h, const char* label, int re
 /* In status-bar coordinates (ïntf 128, at ui_scale 1): its radar box (8,8)-(184,184) and the cargo
  * box's bottom (552); the gap between the nav and weapon boxes (286..300), a plain metal band. */
 static int panel_w(void);
+/* A screen taller than the status bar's art: the game leaves black below it. The art's bottom
+ * pattern again there, as the side panel has it (only where the game drew nothing). */
+static void status_below(int sbx, int h)
+{
+    if (sh.stretch_in >= 0 && h > sh.strip_h && sbx >= 0 && sbx + sh.sb <= sh.cw)
+    {
+        /* the last box down to the screen's bottom: over the art's own edge, then where the game
+         * drew nothing */
+        int en = sh.stretch_end - sh.stretch_edge;
+        for (int y = sh.stretch_edge; y < h; ++y)
+        {
+            int sy = y >= h - en ? sh.stretch_edge + (y - (h - en)) : sh.stretch_in;
+            uint32_t* o = &sh.cv[(size_t)y * (size_t)sh.cw + (size_t)sbx];
+            const uint32_t* in = &sh.strip[(size_t)sy * (size_t)sh.sb];
+            for (int x = 0; x < sh.sb; ++x)
+                if (y < sh.strip_h || !(o[x] & 0xFFFFFF))
+                    o[x] = in[x];
+        }
+        return;
+    }
+    int b = R(552), span = sh.strip_h - b > R(200) ? R(200) : sh.strip_h - b;
+    if (!sh.have_strip || h <= sh.strip_h || span < R(48) || sbx < 0 || sbx + sh.sb > sh.cw)
+        return;
+    for (int y = sh.strip_h; y < h; ++y)
+    {
+        int sy = sh.strip_h - span + (y - sh.strip_h) % span;
+        uint32_t* o = &sh.cv[(size_t)y * (size_t)sh.cw + (size_t)sbx];
+        const uint32_t* in = &sh.strip[(size_t)sy * (size_t)sh.sb];
+        for (int x = 0; x < sh.sb; ++x)
+            if (!(o[x] & 0xFFFFFF))
+                o[x] = in[x];
+    }
+}
+
 static void side_panel(int h)
 {
     int S = panel_w(); /* the strip's width (sh.sb) and the columns cut off the game's width */
@@ -750,6 +828,12 @@ static void side_panel(int h)
     int side0 = R(16), side_n = R(176) - R(16);
     if (b > h)
         b = h;
+    /* art whose last box stretches (find_stretch): the second screen goes down to its edge, at the
+     * screen's bottom */
+    int en = sh.stretch_in >= 0 && h > sh.strip_h ? sh.stretch_end - sh.stretch_edge : 0;
+    if (en)
+        b = h - en;
+    uint32_t inside = sh.have_strip && sh.strip_h > R(100) ? sh.strip[(size_t)R(100) * (size_t)sh.sb + (size_t)R(30)] : 0;
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < S; ++x)
         {
@@ -766,7 +850,7 @@ static void side_panel(int h)
             }
             if (in_screens && sx >= l && sx < r)
             {
-                *o = 0;
+                *o = inside; /* the art's own boxes' inside: black in Nova, dark green in EV Classic */
                 continue;
             }
             if (!sh.have_strip)
@@ -774,7 +858,7 @@ static void side_panel(int h)
                 *o = 0x202020;
                 continue;
             }
-            int sy = in_screens ? side0 + (y - t) % side_n : y;
+            int sy = in_screens ? side0 + (y - t) % side_n : en && y >= b ? sh.stretch_edge + (y - b) : y;
             if (sy >= sh.strip_h) /* a screen taller than the art: its bottom's pattern again, when it */
             {                      /* has one below the boxes; else black, as the game leaves it */
                 int span = sh.strip_h - b > R(200) ? R(200) : sh.strip_h - b;
@@ -853,7 +937,7 @@ static void modal_panel(void)
     int pw = sh.modal == M_CONTROLS ? R(460) : R(400);
     int rows = sh.modal == M_CONTROLS ? (N_CONTROLS + 1) / 2 : 3;
     int rh = sh.modal == M_CONTROLS ? R(20) : R(28);
-    int ph = R(48) + rows * rh + R(76);
+    int ph = R(48) + rows * rh + R(76) + (sh.modal == M_SETTINGS ? R(18) : 0);
     int px = (sh.cw - pw) / 2, py = (sh.ch - ph) / 2;
     frame(px, py, pw, ph, 4);
     wid_add(W_MODAL, px, py, pw, ph);
@@ -869,11 +953,13 @@ static void modal_panel(void)
         checkbox_row(W_OPT_FULL, ix, y, iw, rh - R(2), "Full screen", "Alt+Enter, Cmd+F", full);
         y += rh;
         checkbox_row(W_OPT_SIDE, ix, y, iw, rh - R(2), "Side panel in space",
-            sh.set_side != sh.side_at_start ? "from the next start" : NULL, sh.set_side);
+            sh.set_side != sh.side_at_start ? "from the next start"
+            : sh.set_side && !sh.side ? "the screen is too narrow" : NULL, sh.set_side);
         y += rh;
         checkbox_row(W_OPT_SOUND, ix, y, iw, rh - R(2), "Sound effects", NULL, !sh.set_mute);
         y += rh;
         text_center(s, px, y + R(6), pw, R(16), "Nova's own preferences: Set Prefs, on the main menu.", sh.dim);
+        text_center(s, px, y + R(24), pw, R(16), "Zoom: in the launcher, before you play.", sh.dim);
     }
     else
     {
@@ -1545,10 +1631,13 @@ static void compose(void)
     int m = R(8), bh = R(24);
     if (sh.screen == SCR_PLAY)
     {
-        if (sh.side)
-            side_panel(h);
-        /* Settings and Controls: over the status bar's art, at its bottom */
         int sbx = fx + w - sh.sb, bw = (sh.sb - 3 * m) / 2;
+        if (sh.side)
+        {
+            side_panel(h);
+            status_below(sbx, h);
+        }
+        /* Settings and Controls: over the status bar's art, at its bottom */
         button(W_SETTINGS, sbx + m, h - m - bh, bw, bh, "Settings", 0);
         button(W_CONTROLS, sbx + 2 * m + bw, h - m - bh, bw, bh, "Controls", 0);
     }
@@ -1579,6 +1668,7 @@ static void run_modal(void)
         return;
     sh.in_modal = 1;
     k32_clock_stop(1);
+    user32_shell_cursor(1);
     rt_log("[shell] %s: the game waits\n", sh.modal == M_CONTROLS ? "Controls" : sh.modal == M_PLUGINS ? "Plug-ins" : "Settings");
     while (sh.modal)
     {
@@ -1590,6 +1680,7 @@ static void run_modal(void)
     }
     k32_clock_stop(0);
     sh.in_modal = 0;
+    user32_shell_cursor(sh.hover != W_NONE); /* over the button that opened it, or not */
     rt_log("[shell] closed: the game goes on\n");
 }
 
@@ -1685,7 +1776,9 @@ static int shell_mouse(int what, int x, int y, int button_no)
             if (sh.lw && !sh.in_modal)
                 show(); /* the hover drawn now, should the game not draw for a while */
         }
-        return sh.modal || id || in_side_panel(x);
+        int fx = frame_x(), mine = sh.modal || id || in_side_panel(x);
+        user32_shell_cursor(mine || (sh.lw && (x < fx || x >= fx + sh.lw)));
+        return mine;
     }
     if (what == 1)
     {
@@ -1797,6 +1890,10 @@ void shell_present(const uint32_t* px, int w, int h)
         run_modal();
 }
 
+/* the player switched between full screen and a window (Cmd+F, Settings): the next start opens the
+ * same way, and the launcher's Display shows it */
+static void shell_display(int full) { json_save_bool("window", !full); }
+
 /* --- start ------------------------------------------------------------------------------------------ */
 static float read_ui_scale(const char* game_guest)
 {
@@ -1834,7 +1931,6 @@ void shell_init(const char* game_guest, int argc, char** argv)
     ed_setup(game_guest);
     sh.ui = read_ui_scale(game_guest);
     game_guest = g_files_guest; /* the game's data: a TC's own */
-    sh.sb = R(194);
     /* settings.json: in the player's folder, else beside the game's (EVN_SETTINGS: another file) */
     char gd[1024];
     if (getenv("EVN_SETTINGS"))
@@ -1856,8 +1952,46 @@ void shell_init(const char* game_guest, int argc, char** argv)
     char* set = read_file(sh.settings, NULL);
     sh.set_side = json_bool(set, "side_panel", 1);
     sh.set_mute = json_bool(set, "mute", 0);
+    /* the launcher's Display choices: a window or full screen, and the zoom */
+    float z = json_num(set, "zoom", 0.0f);
+    user32_set_windowed(json_bool(set, "window", 0));
     free(set);
     sh.side_at_start = sh.set_side;
+    /* The zoom: the screen's pixels to one of the game's. Auto (0, the default) is the screen's own
+     * density, so the game is the size everything else on the screen is: on a 4K screen that looks
+     * like 1920 x 1080 it's given 1920 x 1080, every pixel of it drawn as 2 x 2 of the screen's,
+     * sharp. 1 gives it every pixel (3840 x 2160), so it shows more of space, everything at half the
+     * size; 2 or 3 enlarge it on a screen that has no density of its own. The game is kept at least
+     * 1024 x 768, its menus' size. CE's ui_scale (ddraw.ini) can't stand in for a zoom: it enlarges
+     * the dialogs, the status bar and every font, but not the main menu's art, which its text then
+     * overlaps. EVN_ZOOM sets the zoom (a test run's); EVN_SCREEN gives the game that size, at the
+     * screen's own density. EVN_UI_SCALE sets ui_scale. */
+    const char* ze = getenv("EVN_ZOOM");
+    if (ze && *ze)
+        z = (float)atof(ze);
+    if (z < 1.0f || z > 8.0f || getenv("EVN_SCREEN"))
+        z = 0.0f;
+    user32_set_zoom(z);
+    uint32_t gw, gh, ghz;
+    user32_desktop_mode(&gw, &gh, &ghz);
+    sh.zoom = user32_zoom();
+    if (sh.zoom > 1.0f && gw && gh && (gw < 1024 || gh < 768))
+    {
+        float k = fmaxf(1024.0f / (float)gw, 768.0f / (float)gh);
+        sh.zoom = fmaxf(1.0f, sh.zoom / k);
+        user32_set_zoom(sh.zoom);
+    }
+    float ui_file = sh.ui;
+    const char* us = getenv("EVN_UI_SCALE");
+    if (us && atof(us) >= 0.5)
+        sh.ui = (float)atof(us);
+    if (sh.ui != ui_file)
+    {
+        char v[32];
+        snprintf(v, sizeof v, "%.2f", (double)sh.ui);
+        evn_ini_override("EV Nova", "ui_scale", v);
+    }
+    sh.sb = R(194);
     const char* env = getenv("EVN_SIDE_PANEL");
     int want = env && *env ? *env != '0' : sh.set_side;
     uint32_t sw, shh;
@@ -1868,13 +2002,15 @@ void shell_init(const char* game_guest, int argc, char** argv)
         sh.side = sh.sb;
         user32_reserve_width(sh.side);
     }
-    rt_log("[shell] screen %u x %u, ui_scale %.2f: %s\n", sw, shh, (double)sh.ui,
+    rt_log("[shell] screen %u x %u at zoom %.2f%s, %s, ui_scale %.2f: %s\n", sw, shh, (double)sh.zoom,
+        z > 0.0f ? "" : " (the screen's own)", user32_is_windowed() ? "a window" : "full screen", (double)sh.ui,
         sh.side ? "a side panel in space" : want ? "too narrow for the side panel" : "no side panel");
     load_look(game_guest);
     if (sh.side)
         load_status_art(game_guest);
     wave_mute(sh.set_mute);
     user32_canvas_mouse = shell_mouse;
+    user32_on_display = shell_display;
     sh.prev_key = user32_key_hook;
     user32_key_hook = shell_key;
     user32_input_held = shell_held;

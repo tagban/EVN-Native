@@ -59,7 +59,6 @@ void rt_add_module(const RtModule* m, uint32_t runtime_base);
 #define rt_image_pol1_src_len (*xi_game->image_pol1_src_len)
 #define rt_image_oep (*xi_game->image_oep)
 #define rt_image_reloc_rva (*xi_game->image_reloc_rva)
-#define rt_module_ffxi (*xi_game->ffxi)
 #endif
 /* The translation at a runtime guest address, in FFXiMain or any added module. */
 GuestFn rt_lookup_any(uint32_t runtime_addr);

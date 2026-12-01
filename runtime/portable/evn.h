@@ -15,6 +15,11 @@ size_t msvcrt_format(char* out, size_t n, uint32_t fmt, uint32_t args);
 /* evn_misc.c: the rest of KERNEL32 (GetPrivateProfile* for ddraw.ini), ADVAPI32, SHELL32, COMCTL32,
  * comdlg32, cnc-ddraw's DDIsWindowed, and WSOCK32 (no network). */
 void evn_misc_init(void);
+/* An INI value the runtime gives instead of the file's (the shell's: ui_scale on a high-resolution
+ * screen); NULL value removes it. evn_ini_get: what the game would read (the override, else the
+ * file at the guest path, else NULL), into out. */
+void evn_ini_override(const char* section, const char* key, const char* value);
+int evn_ini_get(const char* file, const char* section, const char* key, char* out, size_t n);
 
 /* quicktime.c: QuickTime.qts (theQuickTimeDispatcher and its selectors). */
 void quicktime_init(void);
@@ -29,6 +34,10 @@ int png_write(const char* path, const uint32_t* px, int w, int h);
 
 /* wave.c: WINMM's waveOut on an SDL3 audio stream (EVN_NOAUDIO=1: silent, at the real rate). */
 void wave_init(void);
+/* dsound.c: DirectSound (DirectSoundCreate and its buffers), which CE prefers to waveOut;
+ * EVN_DSOUND=0 leaves it out. dsound_mute: the player's mute, as wave_mute. */
+void dsound_init(void);
+void dsound_mute(int on);
 /* the player's mute (the shell's Settings), over the game's own volume */
 void wave_mute(int on);
 

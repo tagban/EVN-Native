@@ -1,7 +1,8 @@
 /* GDI+ (gdiplus.dll), the part Community Edition uses to scale: a bitmap over pixels in memory
  * (GdipCreateBitmapFromScan0), a Graphics on another such bitmap, and GdipDrawImageRectRectI from
- * one to the other with an interpolation mode. Nearest-neighbour or bilinear; 16 bits (555, 565),
- * 24 and 32 bits.
+ * one to the other with an interpolation mode. Nearest-neighbour or bilinear; 16 bits (555, 565,
+ * and 1555 with a bit of alpha, as CE's button ends have), 24 and 32 bits (with or without alpha).
+ * An image with alpha is blended over what it is drawn on (filtered premultiplied, as GDI+ does).
  *
  * Images and graphics are handles here (the game only passes them back). */
 #include <math.h>
@@ -30,7 +31,10 @@ typedef struct GpObj
     int owned;      /* bmp.bits is ours */
     int image;      /* a graphics: the image it draws on */
     int interp, pixel_offset;
+    int alpha;      /* an image: ALPHA_* */
 } GpObj;
+
+enum { ALPHA_NONE, ALPHA_1555, ALPHA_ARGB, ALPHA_PARGB };
 
 static GpObj g_gp[MAX_OBJ];
 
@@ -52,11 +56,13 @@ static uint32_t gp_new(int graphics)
     return 0;
 }
 
-/* PixelFormat values: bits per pixel in bits 8..15 */
-static int format_bits(uint32_t pf, uint32_t masks[3])
+/* PixelFormat values: bits per pixel in bits 8..15; *alpha the kind of alpha it has */
+static int format_bits(uint32_t pf, uint32_t masks[3], int* alpha)
 {
+    *alpha = pf == 0x00061007 ? ALPHA_1555 : pf == 0x0026200A ? ALPHA_ARGB : pf == 0x000E200B ? ALPHA_PARGB : ALPHA_NONE;
     switch (pf)
     {
+    case 0x00061007:                                                                      /* 16bppARGB1555 */
     case 0x00021005: masks[0] = 0x7C00, masks[1] = 0x03E0, masks[2] = 0x001F; return 16; /* 16bppRGB555 */
     case 0x00021006: masks[0] = 0xF800, masks[1] = 0x07E0, masks[2] = 0x001F; return 16; /* 16bppRGB565 */
     case 0x00021808: masks[0] = 0xFF0000, masks[1] = 0xFF00, masks[2] = 0xFF; return 24;   /* 24bppRGB */
@@ -102,7 +108,8 @@ static void sh_GdipCreateBitmapFromScan0(Guest* g)
 {
     int32_t w = (int32_t)ARG(0), h = (int32_t)ARG(1), stride = (int32_t)ARG(2);
     uint32_t masks[3] = { 0 };
-    int bpp = format_bits(ARG(3), masks);
+    int alpha;
+    int bpp = format_bits(ARG(3), masks, &alpha);
     if (!bpp || w <= 0 || h <= 0 || !ARG(5))
     {
         rt_log("[gdiplus] CreateBitmapFromScan0 %d x %d, format %08x: not supported\n", w, h, ARG(3));
@@ -113,6 +120,7 @@ static void sh_GdipCreateBitmapFromScan0(Guest* g)
         RET(OutOfMemory, 6);
     GpObj* o = &g_gp[hb - HANDLE_BASE];
     GBitmap* b = &o->bmp;
+    o->alpha = alpha;
     b->w = w, b->h = h, b->bpp = bpp, b->dib = 1;
     memcpy(b->masks, masks, sizeof b->masks);
     if (ARG(4))
@@ -142,6 +150,7 @@ static void sh_GdipCloneImage(Guest* g)
         RET(OutOfMemory, 2);
     GpObj* o = &g_gp[hb - HANDLE_BASE];
     o->bmp = s->bmp;
+    o->alpha = s->alpha;
     o->bmp.bottom_up = 0;
     o->bmp.stride = ((s->bmp.w * s->bmp.bpp / 8) + 3) & ~3;
     o->bmp.bits = gheap_alloc((uint32_t)(o->bmp.stride * o->bmp.h), 0);
@@ -201,8 +210,18 @@ static void sh_GdipSetPixelOffsetMode(Guest* g)
     RET(o ? Ok : InvalidParameter, 2);
 }
 
-/* one row of a bitmap as 0x00RRGGBB */
-static void read_row(const GBitmap* b, int32_t y, int32_t x0, int32_t n, uint32_t* out)
+static inline uint32_t premultiply(uint32_t v)
+{
+    uint32_t a = v >> 24;
+    if (a == 255)
+        return v;
+    uint32_t rb = ((v & 0xFF00FF) * a + 0x800080) >> 8 & 0xFF00FF;
+    uint32_t gg = ((v & 0x00FF00) * a + 0x008000) >> 8 & 0x00FF00;
+    return (a << 24) | rb | gg;
+}
+
+/* one row of a bitmap as 0xAARRGGBB, premultiplied (alpha 255 for an image without it) */
+static void read_row(const GBitmap* b, int alpha, int32_t y, int32_t x0, int32_t n, uint32_t* out)
 {
     const unsigned char* p = GUEST_PTR(b->bits + (uint32_t)((b->bottom_up ? b->h - 1 - y : y) * b->stride));
     if (b->bpp == 32)
@@ -210,7 +229,7 @@ static void read_row(const GBitmap* b, int32_t y, int32_t x0, int32_t n, uint32_
         {
             uint32_t v;
             memcpy(&v, p + 4 * (x0 + i), 4);
-            out[i] = v & 0xFFFFFF;
+            out[i] = alpha == ALPHA_PARGB ? v : alpha == ALPHA_ARGB ? premultiply(v) : v | 0xFF000000u;
         }
     else if (b->bpp == 24)
         for (int32_t i = 0; i < n; ++i)
@@ -228,7 +247,31 @@ static void read_row(const GBitmap* b, int32_t y, int32_t x0, int32_t n, uint32_
             uint32_t v = (uint32_t)p[2 * (x0 + i)] | ((uint32_t)p[2 * (x0 + i) + 1] << 8);
             uint32_t r = (v >> 10) & 31, gg = (v >> 5) & 31, bb = v & 31;
             out[i] = (((r << 3) | (r >> 2)) << 16) | (((gg << 3) | (gg >> 2)) << 8) | ((bb << 3) | (bb >> 2));
+            out[i] = alpha != ALPHA_1555 || (v & 0x8000) ? out[i] | 0xFF000000u : 0; /* a clear pixel */
         }
+    if (b->bpp == 24 || (b->bpp == 16 && b->masks[1] == 0x07E0))
+        for (int32_t i = 0; i < n; ++i)
+            out[i] |= 0xFF000000u;
+}
+
+/* the destination's pixel as 0x00RRGGBB */
+static uint32_t read_px(const GBitmap* b, const unsigned char* row, int32_t x)
+{
+    uint32_t v;
+    if (b->bpp == 32)
+        memcpy(&v, row + 4 * x, 4);
+    else if (b->bpp == 24)
+        v = ((uint32_t)row[3 * x + 2] << 16) | ((uint32_t)row[3 * x + 1] << 8) | row[3 * x];
+    else
+    {
+        uint32_t w = (uint32_t)row[2 * x] | ((uint32_t)row[2 * x + 1] << 8), r, gg, bb;
+        if (b->masks[1] == 0x07E0)
+            r = (w >> 11) & 31, gg = (w >> 5) & 63, bb = w & 31, gg = (gg << 2) | (gg >> 4);
+        else
+            r = (w >> 10) & 31, gg = (w >> 5) & 31, bb = w & 31, gg = (gg << 3) | (gg >> 2);
+        v = (((r << 3) | (r >> 2)) << 16) | (gg << 8) | ((bb << 3) | (bb >> 2));
+    }
+    return v & 0xFFFFFF;
 }
 
 static void write_px(GBitmap* b, unsigned char* row, int32_t x, uint32_t rgb)
@@ -251,11 +294,20 @@ static void write_px(GBitmap* b, unsigned char* row, int32_t x, uint32_t rgb)
     }
 }
 
-static inline uint32_t lerp_rgb(uint32_t a, uint32_t b, uint32_t f) /* f in 0..256 */
+static inline uint32_t lerp_argb(uint32_t a, uint32_t b, uint32_t f) /* f in 0..256 */
 {
     uint32_t rb = (((a & 0xFF00FF) * (256 - f) + (b & 0xFF00FF) * f) >> 8) & 0xFF00FF;
-    uint32_t gg = (((a & 0x00FF00) * (256 - f) + (b & 0x00FF00) * f) >> 8) & 0x00FF00;
-    return rb | gg;
+    uint32_t ag = (((a >> 8) & 0xFF00FF) * (256 - f) + ((b >> 8) & 0xFF00FF) * f) & 0xFF00FF00;
+    return ag | rb;
+}
+
+/* a premultiplied pixel over an opaque one */
+static inline uint32_t over(uint32_t src, uint32_t dst)
+{
+    uint32_t k = 255 - (src >> 24);
+    uint32_t rb = ((dst & 0xFF00FF) * k + 0x800080) >> 8 & 0xFF00FF;
+    uint32_t gg = ((dst & 0x00FF00) * k + 0x008000) >> 8 & 0x00FF00;
+    return ((src & 0xFFFFFF) + (rb | gg)) & 0xFFFFFF;
 }
 
 /* GdipDrawImageRectRectI(graphics, image, dx, dy, dw, dh, sx, sy, sw, sh, unit, attributes,
@@ -320,14 +372,14 @@ static void sh_GdipDrawImageRectRectI(Guest* g)
             }
             else
             {
-                read_row(s, sy + ya, sx, sw, row_a);
+                read_row(s, im->alpha, sy + ya, sx, sw, row_a);
                 cached_a = ya;
             }
             row_a[sw] = row_a[sw - 1];
         }
         if (wy && cached_b != yb)
         {
-            read_row(s, sy + yb, sx, sw, row_b);
+            read_row(s, im->alpha, sy + yb, sx, sw, row_b);
             row_b[sw] = row_b[sw - 1];
             cached_b = yb;
         }
@@ -336,13 +388,15 @@ static void sh_GdipDrawImageRectRectI(Guest* g)
         {
             int32_t xa = cx[i] >> 8;
             uint32_t wx = (uint32_t)(cx[i] & 0xFF);
-            uint32_t v = wx ? lerp_rgb(row_a[xa], row_a[xa + 1], wx) : row_a[xa];
+            uint32_t v = wx ? lerp_argb(row_a[xa], row_a[xa + 1], wx) : row_a[xa];
             if (wy)
             {
-                uint32_t v2 = wx ? lerp_rgb(row_b[xa], row_b[xa + 1], wx) : row_b[xa];
-                v = lerp_rgb(v, v2, wy);
+                uint32_t v2 = wx ? lerp_argb(row_b[xa], row_b[xa + 1], wx) : row_b[xa];
+                v = lerp_argb(v, v2, wy);
             }
-            write_px(d, out, x0 + i, v);
+            if (v >> 24 == 0)
+                continue; /* clear: what is under it stays */
+            write_px(d, out, x0 + i, v >> 24 == 255 ? v & 0xFFFFFF : over(v, read_px(d, out, x0 + i)));
         }
     }
     free(cx);

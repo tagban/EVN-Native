@@ -1,0 +1,11 @@
+{
+  "about": "Instruction patches for EV Nova CE r4 (EV_Nova.exe), applied before translation (ev-recomp --patches). Addresses and bytes are for that exact exe; the recompiler refuses a patch whose 'expect' bytes aren't there.",
+  "patches": [
+    {
+      "va": "0x48c19b",
+      "expect": "83c205",
+      "bytes": "83c20a",
+      "why": "title flames: a new frame every 10 ticks (6 a second) instead of every 5 (12), the owner's choice (2026-12-01)"
+    }
+  ]
+}

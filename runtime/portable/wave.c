@@ -354,6 +354,7 @@ void wave_init(void) { thunk_register(WAVE); }
 void wave_mute(int on)
 {
     music_mute(on);
+    dsound_mute(on);
     if (!g_lock)
     {
         g_mute = on;

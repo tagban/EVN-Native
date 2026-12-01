@@ -9,6 +9,7 @@
  * the main thread, which is where GameStart runs FFXiMain's window code). Messages posted from
  * other guest threads go through a per-thread queue. */
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -130,6 +131,8 @@ static struct
     SDL_Renderer* r;
     SDL_Texture* tex;
     int tw, th;      /* the texture's size */
+    int ow, oh;      /* the window's pixels it was last drawn into */
+    SDL_Texture* scaled; /* the texture whose scale mode was set for them */
     uint32_t* px;    /* the last frame, 0x00RRGGBB */
     int w, h;
     size_t cap;
@@ -561,19 +564,26 @@ static uint32_t mouse_keys(void)
     return (g_keys[1] ? 1u : 0) | (g_keys[2] ? 2u : 0) | (g_keys[4] ? 0x10u : 0) | (g_keys[0x10] ? 4u : 0) | (g_keys[0x11] ? 8u : 0);
 }
 
-/* EVN_WINDOWED=1: a full-screen game is shown in a window instead (within 90% of the desktop, at
- * the game's shape, resizable), and the game is not told: it keeps its mode and its window at 0,0.
- * For working on the game without it taking over the screen. */
+/* A window (the player's choice, in the launcher: user32_set_windowed; EVN_WINDOWED=0 or 1 over it):
+ * a full-screen game is shown in a window instead (within 90% of the desktop, at the game's shape,
+ * resizable), and the game is not told: it keeps its mode and its window at 0,0. Cmd+F or Alt+Enter
+ * still puts it full screen. */
+static int g_windowed = -1;
+
+void user32_set_windowed(int on)
+{
+    const char* s = getenv("EVN_WINDOWED");
+    g_windowed = s && *s ? *s != '0' : on != 0;
+}
+
 static int windowed(void)
 {
-    static int v = -1;
-    if (v < 0)
-    {
-        const char* s = getenv("EVN_WINDOWED");
-        v = s && *s && *s != '0';
-    }
-    return v;
+    if (g_windowed < 0)
+        user32_set_windowed(0);
+    return g_windowed;
 }
+
+int user32_is_windowed(void) { return windowed(); }
 
 /* EVN_INPUT=<file>: scripted input (below). Such a run leaves the player's screen alone: its window
  * does not take the focus, the game is kept active without it, and the real mouse and keyboard are
@@ -595,6 +605,7 @@ static const char* script_path(void)
  * device, and what it draws is stretched to the window (the mouse mapped back, the scene's and the
  * interface's shape following the window's). */
 static volatile int g_display_request = -1; /* 0 a window, 1 full screen, 2 the other one */
+void (*user32_on_display)(int full);
 
 void user32_request_display(int mode) { g_display_request = mode; }
 
@@ -619,6 +630,24 @@ static void note_shown(Wnd* w)
 
 static void make_resizable(Wnd* w, int on);
 static void host_desktop(uint32_t* w, uint32_t* h, uint32_t* hz);
+/* The zoom (user32_set_zoom): the screen's pixels to one of the game's. 0, the default, is the
+ * screen's own density: the game is given the screen's points (1920 x 1080 on a 4K screen that looks
+ * like 1920 x 1080), drawn enlarged, the size everything else on the screen is; 1 gives the game
+ * every pixel (3840 x 2160 there), everything at half the size. */
+static float g_zoom;
+
+static float zoom(void) { return g_zoom > 0.0f ? g_zoom : user32_display_density(); }
+
+/* the game's pixels as SDL's window units (points): the same at the screen's own density; at a zoom
+ * of 1 on a Retina screen, a window the game makes 3644 wide is 1822 points (else the window is
+ * twice the screen, and drawn at twice the scale) */
+static float points_per_px(void) { return zoom() / user32_display_density(); }
+
+static int to_points(int px)
+{
+    float k = points_per_px();
+    return k == 1.0f ? px : (int)lroundf((float)px * k);
+}
 
 /* a window with a frame, at the game's shape: the game's size, within 90% of the desktop (a window
  * the size of the desktop is no window), resizable, centered */
@@ -630,7 +659,8 @@ static void fit_window(Wnd* w)
     uint32_t dw, dh, hz;
     host_desktop(&dw, &dh, &hz);
     int cw = w->w + (w == main_wnd() ? canvas_extra() : 0), ch = w->h; /* the canvas */
-    float k = 1.0f;
+    float k = points_per_px();
+    cw = (int)((float)cw * k), ch = (int)((float)ch * k), k = 1.0f;
     if (cw > (int)(dw * 0.9f))
         k = (float)dw * 0.9f / (float)cw;
     if (ch * k > dh * 0.9f)
@@ -661,6 +691,9 @@ static void apply_display_request(void)
     note_shown(w);
     g_pres.dirty = g_pres.px != NULL; /* drawn again at the new size */
     rt_log("[recomp] display: %s\n", full ? "full screen" : "a window");
+    g_windowed = !full; /* the game's size changing again keeps to it */
+    if (user32_on_display)
+        user32_on_display(full);
 }
 
 /* --- the presenter -------------------------------------------------------------------------------- */
@@ -708,6 +741,18 @@ static void pres_draw(void)
         }
         g_pres.tw = g_pres.w, g_pres.th = g_pres.h;
         SDL_SetRenderLogicalPresentation(g_pres.r, g_pres.w, g_pres.h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    }
+    /* enlarged (the game's 1920 on a Retina screen's 3840, say): sharp pixels, as on the game's own
+     * screen, not smoothed; shrunk (a small window): smoothed */
+    int ow = 0, oh = 0;
+    SDL_GetCurrentRenderOutputSize(g_pres.r, &ow, &oh);
+    if (ow != g_pres.ow || oh != g_pres.oh || g_pres.tex != g_pres.scaled)
+    {
+        int up = ow >= g_pres.w && oh >= g_pres.h;
+        SDL_SetTextureScaleMode(g_pres.tex, up ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
+        g_pres.ow = ow, g_pres.oh = oh, g_pres.scaled = g_pres.tex;
+        rt_log("[present] %d x %d drawn into %d x %d pixels (%s)\n", g_pres.w, g_pres.h, ow, oh,
+               ow == g_pres.w && oh == g_pres.h ? "one to one" : up ? "enlarged, sharp" : "shrunk, smoothed");
     }
     SDL_UpdateTexture(g_pres.tex, NULL, g_pres.px, g_pres.w * 4);
     SDL_SetRenderDrawColor(g_pres.r, 0, 0, 0, 255);
@@ -1301,7 +1346,10 @@ static void make_resizable(Wnd* w, int on)
     SDL_SetWindowResizable(w->sdl, on);
     int cw = w->w + (w == main_wnd() ? canvas_extra() : 0); /* the canvas's width */
     float a = on && w->h > 0 ? (float)cw / (float)w->h : 0.0f;
-    SDL_SetWindowAspectRatio(w->sdl, a, a);
+    /* not while full screen: SDL (3.4) puts a full-screen window back at its windowed size when its
+     * aspect ratio is set, so the picture filled only the game's part of the screen, or less */
+    if (!(SDL_GetWindowFlags(w->sdl) & SDL_WINDOW_FULLSCREEN))
+        SDL_SetWindowAspectRatio(w->sdl, a, a);
 }
 
 /* the window the game made, at the size the player last gave it (within the desktop) */
@@ -1347,11 +1395,26 @@ static void apply_frame(Wnd* w)
     /* a macOS Space is only for a window with a frame: full screen hides it anyway */
     int spaces = SDL_GetHintBoolean(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, false);
     SDL_SetWindowBordered(w->sdl, !popup || (full && spaces));
+    if (full)
+        make_resizable(w, 0); /* before full screen (make_resizable) */
     SDL_SetWindowFullscreenMode(w->sdl, NULL);
-    SDL_SetWindowFullscreen(w->sdl, full);
-    make_resizable(w, !popup && !full);
+    int fs_ok = SDL_SetWindowFullscreen(w->sdl, full);
+    if (!full)
+        make_resizable(w, !popup);
     if (!popup && !full)
         restore_size(w);
+    if (getenv("EVN_TRACE_WINDOW"))
+    {
+        int pw = 0, ph = 0, qw = 0, qh = 0;
+        if (full)
+            SDL_SyncWindow(w->sdl);
+        SDL_GetWindowSize(w->sdl, &pw, &ph);
+        SDL_GetWindowSizeInPixels(w->sdl, &qw, &qh);
+        rt_log("[window] %d x %d%s%s (the screen %u x %u): %s%s%s; now %d x %d points, %d x %d pixels, flags %llx%s\n",
+               w->w, w->h, popup ? ", a popup" : "", w->fullscreen ? ", full screen asked" : "", dw, dh,
+               full ? "full screen" : "a window", fs_ok ? "" : ", refused: ", fs_ok ? "" : SDL_GetError(), pw, ph,
+               qw, qh, (unsigned long long)SDL_GetWindowFlags(w->sdl), SDL_IsMainThread() ? "" : " (not the main thread)");
+    }
 #endif
 }
 
@@ -1409,16 +1472,18 @@ static void sh_CreateWindowExA(Guest* g)
         w->sdl = g_adopt;
         g_adopt = NULL;
         SDL_SetWindowTitle(w->sdl, ARG(2) ? ARGS(2) : "");
-        SDL_SetWindowSize(w->sdl, w->w, w->h);
+        SDL_SetWindowSize(w->sdl, to_points(w->w), to_points(w->h));
     }
     else
     {
-        SDL_WindowFlags flags = SDL_WINDOW_HIDDEN | gfx_window_flags(); /* what the graphics back end draws with */
+        /* the screen's own pixels always: without high resolution the game's picture is enlarged to
+         * them here, sharply (pres_draw), rather than by the system, which blurs it */
+        SDL_WindowFlags flags = SDL_WINDOW_HIDDEN | gfx_window_flags() | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 #if defined(_WIN32)
         if (popup)
             flags |= SDL_WINDOW_BORDERLESS;
 #endif
-        w->sdl = SDL_CreateWindow(ARG(2) ? ARGS(2) : "", w->w, w->h, flags);
+        w->sdl = SDL_CreateWindow(ARG(2) ? ARGS(2) : "", to_points(w->w), to_points(w->h), flags);
     }
     apply_frame(w);
     if (!w->sdl)
@@ -1669,17 +1734,29 @@ static void sh_LoadCursorA(Guest* g) { RET(0x00030001u, 2); }
 static void sh_LoadCursorFromFileA(Guest* g) { RET(0x00030002u, 1); }
 static void sh_SetCursor(Guest* g) { uint32_t old = g_cursor; g_cursor = ARG(0); RET(old, 1); }
 
+static int g_cursor_shell; /* the pointer is over the shell's own (user32_shell_cursor) */
+
+static void apply_cursor(void)
+{
+    if (!g_sdl_up)
+        return;
+    if (g_cursor_count >= 0 || g_cursor_shell)
+        SDL_ShowCursor();
+    else
+        SDL_HideCursor();
+}
+
 static void sh_ShowCursor(Guest* g)
 {
     g_cursor_count += ARG(0) ? 1 : -1;
-    if (g_sdl_up)
-    {
-        if (g_cursor_count >= 0)
-            SDL_ShowCursor();
-        else
-            SDL_HideCursor();
-    }
+    apply_cursor();
     RET((uint32_t)g_cursor_count, 1);
+}
+
+void user32_shell_cursor(int on)
+{
+    if (on != g_cursor_shell)
+        g_cursor_shell = on, apply_cursor();
 }
 
 /* The low-level keyboard hook (it keeps the Windows key from leaving the game): never called here. */
@@ -2165,8 +2242,8 @@ static void move_window(Wnd* w, int32_t x, int32_t y, int32_t cx, int32_t cy)
     }
     else if (w->sdl && (moved || sized))
     {
-        SDL_SetWindowPosition(w->sdl, w->x, w->y);
-        SDL_SetWindowSize(w->sdl, w->w, w->h);
+        SDL_SetWindowPosition(w->sdl, to_points(w->x), to_points(w->y));
+        SDL_SetWindowSize(w->sdl, to_points(w->w), to_points(w->h));
         apply_frame(w);
     }
     if (moved)
@@ -2877,6 +2954,7 @@ void user32_client_origin(uint32_t hwnd, int32_t* x, int32_t* y)
 }
 
 /* the real desktop, for sizing our windows */
+/* the desktop in points (the window's units) */
 static void host_desktop(uint32_t* w, uint32_t* h, uint32_t* hz)
 {
     *w = 1920, *h = 1080, *hz = 60;
@@ -2890,11 +2968,26 @@ static void host_desktop(uint32_t* w, uint32_t* h, uint32_t* hz)
     }
 }
 
+
+float user32_display_density(void)
+{
+    sdl_up();
+    const SDL_DisplayMode* dm = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+    return dm && dm->pixel_density > 1.0f ? dm->pixel_density : 1.0f;
+}
+
+void user32_set_zoom(float z) { g_zoom = z; }
+
+float user32_zoom(void) { return zoom(); }
+
 /* The screen as the game sees it: the desktop, or EVN_SCREEN=<w>x<h> (the game picks its mode from
  * the screen's size, so a test run that clicks at fixed points sets it). */
 void user32_desktop_mode(uint32_t* w, uint32_t* h, uint32_t* hz)
 {
     host_desktop(w, h, hz);
+    float k = user32_display_density() / zoom(); /* points to the game's pixels */
+    if (k != 1.0f)
+        *w = (uint32_t)lroundf((float)*w * k), *h = (uint32_t)lroundf((float)*h * k);
     const char* s = getenv("EVN_SCREEN");
     unsigned sw, sh;
     if (s && sscanf(s, "%ux%u", &sw, &sh) == 2 && sw >= 640 && sh >= 480)

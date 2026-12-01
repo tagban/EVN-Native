@@ -147,10 +147,23 @@ void plat_yield(void)
 }
 
 /* --- waiting on an address ------------------------------------------------------------------------ */
+#if defined(__APPLE__)
+/* Before macOS 14.4 (os_sync_wait_on_address): the kernel's ulock calls, which libc++'s
+ * std::atomic wait uses on those systems too. The app runs from macOS 11. */
+extern int __ulock_wait(uint32_t operation, void* addr, uint64_t value, uint32_t timeout_us);
+extern int __ulock_wake(uint32_t operation, void* addr, uint64_t wake_value);
+#define EV_UL_COMPARE_AND_WAIT 1u
+#define EV_ULF_WAKE_ALL 0x100u
+#define EV_ULF_NO_ERRNO 0x01000000u
+#endif
+
 void plat_wait32(volatile uint32_t* addr, uint32_t expected)
 {
 #if defined(__APPLE__)
-    os_sync_wait_on_address((void*)addr, expected, 4, OS_SYNC_WAIT_ON_ADDRESS_NONE);
+    if (__builtin_available(macOS 14.4, *))
+        os_sync_wait_on_address((void*)addr, expected, 4, OS_SYNC_WAIT_ON_ADDRESS_NONE);
+    else
+        __ulock_wait(EV_UL_COMPARE_AND_WAIT | EV_ULF_NO_ERRNO, (void*)addr, expected, 0);
 #else
     syscall(SYS_futex, addr, FUTEX_WAIT_PRIVATE, expected, NULL, NULL, 0);
 #endif
@@ -164,8 +177,11 @@ void plat_wait32_ms(volatile uint32_t* addr, uint32_t expected, uint32_t ms)
         return;
     }
 #if defined(__APPLE__)
-    os_sync_wait_on_address_with_timeout((void*)addr, expected, 4, OS_SYNC_WAIT_ON_ADDRESS_NONE, OS_CLOCK_MACH_ABSOLUTE_TIME,
-        (uint64_t)ms * 1000000u);
+    if (__builtin_available(macOS 14.4, *))
+        os_sync_wait_on_address_with_timeout((void*)addr, expected, 4, OS_SYNC_WAIT_ON_ADDRESS_NONE,
+            OS_CLOCK_MACH_ABSOLUTE_TIME, (uint64_t)ms * 1000000u);
+    else
+        __ulock_wait(EV_UL_COMPARE_AND_WAIT | EV_ULF_NO_ERRNO, (void*)addr, expected, ms ? ms * 1000u : 1u);
 #else
     struct timespec t = { (time_t)(ms / 1000), (long)(ms % 1000) * 1000000L };
     syscall(SYS_futex, addr, FUTEX_WAIT_PRIVATE, expected, &t, NULL, 0);
@@ -175,7 +191,10 @@ void plat_wait32_ms(volatile uint32_t* addr, uint32_t expected, uint32_t ms)
 void plat_wake_all32(volatile uint32_t* addr)
 {
 #if defined(__APPLE__)
-    os_sync_wake_by_address_all((void*)addr, 4, OS_SYNC_WAKE_BY_ADDRESS_NONE);
+    if (__builtin_available(macOS 14.4, *))
+        os_sync_wake_by_address_all((void*)addr, 4, OS_SYNC_WAKE_BY_ADDRESS_NONE);
+    else
+        __ulock_wake(EV_UL_COMPARE_AND_WAIT | EV_ULF_WAKE_ALL | EV_ULF_NO_ERRNO, (void*)addr, 0);
 #else
     syscall(SYS_futex, addr, FUTEX_WAKE_PRIVATE, 0x7FFFFFFF, NULL, NULL, 0);
 #endif

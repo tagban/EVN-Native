@@ -1,0 +1,14 @@
+{
+  "about": "The builds of EV Nova.exe the launcher can make the game from, by the exe's SHA-256: each with its metadata, its instruction patches and its hooks (the recompiler's --meta, --patches, --hooks). A build that isn't here keeps the last one playable; a launcher update adds it once discovery has run on it.",
+  "builds": [
+    {
+      "label": "ce-r4",
+      "name": "EV Nova Community Edition r4",
+      "exe": "EV Nova.exe",
+      "sha256": "4fd5d9b4b98a0ea8ae479a582e0c353f30d75cb86816d1435cedaf591ceaef32",
+      "meta": "EV_Nova.ce-r4.meta.json",
+      "patches": "EV_Nova.ce-r4.patches.json",
+      "hooks": []
+    }
+  ]
+}

@@ -51,6 +51,22 @@ void user32_pump_once(void);
 int user32_is_fullscreen(void);
 /* a key (an SDL scancode) pressed for the game, let go 100 ms later */
 void user32_tap_key(int scancode);
+/* the system's cursor shown while the pointer is over what the shell draws (its buttons, the side
+ * panel, the margins, a panel), where the game's own cursor is covered or not drawn; 0: as the game
+ * has it (ShowCursor) */
+void user32_shell_cursor(int on);
+/* pixels to a point on the main display (2 on a Retina screen, 1 elsewhere) */
+float user32_display_density(void);
+/* the zoom, set before the game asks the screen's size: the screen's pixels to one of the game's
+ * (0: the screen's own density, so the game is given the screen's points; 1: every pixel). Windows
+ * always draw at the screen's pixels, the game's picture enlarged to them. */
+void user32_set_zoom(float z);
+float user32_zoom(void);
+/* a full-screen game shown in a window instead (the launcher's Display choice) */
+void user32_set_windowed(int on);
+int user32_is_windowed(void);
+/* told when the player switches between full screen and a window (Cmd+F, Settings) */
+extern void (*user32_on_display)(int full);
 void user32_desktop_mode(uint32_t* w, uint32_t* h, uint32_t* hz);
 /* --ui-aspect: the game's screen-space draws (its interface) keep width / height = aspect, centered
  * in a wider window, and the mouse is mapped to match. 0 (the default) is off. */

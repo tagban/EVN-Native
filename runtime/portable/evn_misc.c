@@ -230,8 +230,57 @@ static void sh_VirtualQuery(Guest* g)
 }
 
 /* --- GetPrivateProfile*: INI files (CE's ddraw.ini) -------------------------------------------- */
-/* The value of key in [section] of the INI at guest path file, into out; 0 if absent. */
+#define MAX_OVERRIDE 8
+static struct
+{
+    char section[64], key[64], value[64];
+} g_ini_over[MAX_OVERRIDE];
+
+void evn_ini_override(const char* section, const char* key, const char* value)
+{
+    int free_at = -1;
+    for (int i = 0; i < MAX_OVERRIDE; ++i)
+    {
+        if (g_ini_over[i].key[0] && !strcasecmp(g_ini_over[i].section, section) && !strcasecmp(g_ini_over[i].key, key))
+        {
+            if (value)
+                snprintf(g_ini_over[i].value, sizeof g_ini_over[i].value, "%s", value);
+            else
+                g_ini_over[i].key[0] = 0;
+            return;
+        }
+        if (!g_ini_over[i].key[0] && free_at < 0)
+            free_at = i;
+    }
+    if (value && free_at >= 0)
+    {
+        snprintf(g_ini_over[free_at].section, sizeof g_ini_over[free_at].section, "%s", section);
+        snprintf(g_ini_over[free_at].key, sizeof g_ini_over[free_at].key, "%s", key);
+        snprintf(g_ini_over[free_at].value, sizeof g_ini_over[free_at].value, "%s", value);
+    }
+}
+
+static int ini_file_get(const char* file, const char* section, const char* key, char* out, size_t n);
+
+/* The value of key in [section] of the INI at guest path file (or the runtime's own), into out; 0 if
+ * absent. */
 static int ini_get(const char* file, const char* section, const char* key, char* out, size_t n)
+{
+    for (int i = 0; i < MAX_OVERRIDE; ++i)
+        if (g_ini_over[i].key[0] && !strcasecmp(g_ini_over[i].section, section) && !strcasecmp(g_ini_over[i].key, key))
+        {
+            snprintf(out, n, "%s", g_ini_over[i].value);
+            return 1;
+        }
+    return ini_file_get(file, section, key, out, n);
+}
+
+int evn_ini_get(const char* file, const char* section, const char* key, char* out, size_t n)
+{
+    return ini_get(file, section, key, out, n);
+}
+
+static int ini_file_get(const char* file, const char* section, const char* key, char* out, size_t n)
 {
     char guest[1024], host[1400];
     if (!strchr(file, '\\') && !strchr(file, '/'))

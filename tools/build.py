@@ -28,10 +28,15 @@ RT_FLAGS = ['-std=c11', '-g', '-O1', '-Wall', '-DRT_GUEST_WINDOW', '-fno-strict-
             '-I', 'runtime/portable', '-I', 'third_party/stb', '-I', SDL + '/include']
 RUNTIME = ['runtime/runtime.c'] + ['runtime/portable/%s.c' % f for f in (
     'plat_posix', 'gwin', 'gthread', 'thunk', 'pe', 'k32', 'k32_io', 'k32_misc', 'kobj', 'vfs', 'vfile', 'inflate', 'reg', 'user32',
-    'input', 'overlay_none', 'gfx_null', 'msvcrt', 'evn_misc', 'quicktime', 'gdi32', 'fonts', 'gdi_text', 'ddraw', 'present', 'wave', 'gdiplus', 'shell', 'music')]
+    'input', 'overlay_none', 'gfx_null', 'msvcrt', 'evn_misc', 'quicktime', 'gdi32', 'fonts', 'gdi_text', 'ddraw', 'present', 'wave', 'dsound', 'gdiplus', 'shell', 'music')]
 LIBS = ['-L' + SDL + '/lib', '-lSDL3', '-Wl,-rpath,' + SDL + '/lib', '-lm', '-lpthread']
 if sys.platform == 'darwin':
     LIBS += ['-framework', 'AudioToolbox', '-framework', 'CoreFoundation']  # music.c's decoder
+    LIBS += ['-framework', 'AVFoundation', '-framework', 'CoreMedia', '-framework', 'CoreVideo',
+             '-framework', 'Foundation']  # movie_mac.m's
+    RUNTIME.append('runtime/portable/movie_mac.m')
+else:
+    RUNTIME.append('runtime/portable/movie_none.c')
 # No RT_GUEST_FIXED_BASE: the translation reads rt_guest_base, and this macOS ignores mmap's address
 # hint for a reservation this size (it answers 0x7000000000 whatever is asked).
 if sys.platform.startswith('linux'):
@@ -166,13 +171,77 @@ def vfs_test(args):
     raise SystemExit(run(['build/vfs_test', 'build/vfs_test_files'] + ([cs] if cs else [])))
 
 
+MACOS_MIN = '11.0'  # the oldest macOS the app runs on (SDL3's own floor is 10.13)
+
+
+def host(args):
+    """The launcher's game host (ev-host): the runtime and boot.c built with XI_SPLIT, no translation
+    in it; it loads the game module the launcher makes (runtime/xi_game.h). --arch: one or more of
+    arm64, x86_64 (more than one: a Universal binary, lipo'd). --sdl-framework: link SDL3.framework
+    from that folder (what the app bundles) instead of Homebrew's libSDL3."""
+    archs = (args.arch or os.uname().machine).split(',')
+    outs = []
+    for arch in archs:
+        i = RT_FLAGS.index(SDL + '/include')  # the -I before it goes too: SDL's headers come below
+        flags = RT_FLAGS[:i - 1] + RT_FLAGS[i + 1:]
+        libs = [l for l in LIBS if not l.startswith(('-L' + SDL, '-Wl,-rpath,' + SDL)) and l != '-lSDL3']
+        if args.sdl_framework:
+            fw = os.path.abspath(args.sdl_framework)
+            flags += ['-F', fw]
+            libs += ['-F', fw, '-framework', 'SDL3', '-Wl,-rpath,@executable_path/../Frameworks']
+        else:
+            flags += ['-I', SDL + '/include']
+            libs += ['-L' + SDL + '/lib', '-lSDL3', '-Wl,-rpath,' + SDL + '/lib']
+        flags += ['-DXI_SPLIT', '-arch', arch]
+        if sys.platform == 'darwin':
+            flags += ['-mmacosx-version-min=' + MACOS_MIN]
+        objdir = 'build/obj/host-' + arch
+        flags_changed(objdir, flags)
+        objs = compile_stale(RUNTIME + ['runtime/portable/xi_load.c', 'tests/boot.c'], objdir, flags, 6,
+                             ('runtime', 'runtime/portable'))
+        out = 'build/ev-host-' + arch
+        link = ['clang', '-arch', arch, '-o', out] + objs + libs
+        if sys.platform == 'darwin':
+            link += ['-mmacosx-version-min=' + MACOS_MIN]
+        if run(link):
+            raise SystemExit('link failed')
+        outs.append(out)
+    if len(outs) > 1:
+        if run(['lipo', '-create', '-output', 'build/ev-host'] + outs):
+            raise SystemExit('lipo failed')
+    else:
+        import shutil
+        shutil.copy(os.path.join(ROOT, outs[0]), os.path.join(ROOT, 'build/ev-host'))
+    print('built build/ev-host (%s)' % ', '.join(archs))
+
+
+def module(args):
+    """The game module for this machine (build/ev_game.dylib), as the launcher makes it on a
+    player's machine but from build/gen's objects (the boot test's), plus runtime/xi_module.c."""
+    flags_changed('build/gen', GEN_FLAGS)
+    objs = compile_stale(generated(), 'build/gen', GEN_FLAGS, GEN_JOBS)
+    build_name = 'ce-r4'
+    mod_flags = GEN_FLAGS + ['-fvisibility=hidden', '-DXI_GAME_BUILD="%s"' % build_name]
+    flags_changed('build/obj/module', mod_flags)
+    objs += compile_stale(['runtime/xi_module.c'], 'build/obj/module', mod_flags, 1, ('runtime',))
+    ext = 'dylib' if sys.platform == 'darwin' else 'so'
+    out = 'build/ev_game.' + ext
+    link = ['clang', '-o', out] + objs + ['-lm']
+    link[1:1] = ['-dynamiclib', '-Wl,-install_name,@rpath/ev_game.dylib'] if sys.platform == 'darwin' else ['-shared']
+    if run(link):
+        raise SystemExit('link failed')
+    print('built ' + out)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('target', choices=['boot', 'fonts-test', 'vfs-test'])
+    ap.add_argument('target', choices=['boot', 'fonts-test', 'vfs-test', 'host', 'module'])
     ap.add_argument('--game')
     ap.add_argument('--run', action='store_true')
+    ap.add_argument('--arch', help='host: arm64, x86_64, or both (comma-separated: Universal)')
+    ap.add_argument('--sdl-framework', help='host: the folder holding SDL3.framework (the app bundles it)')
     args = ap.parse_args()
-    {'boot': boot, 'fonts-test': fonts_test, 'vfs-test': vfs_test}[args.target](args)
+    {'boot': boot, 'fonts-test': fonts_test, 'vfs-test': vfs_test, 'host': host, 'module': module}[args.target](args)
 
 
 if __name__ == '__main__':

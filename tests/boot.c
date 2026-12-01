@@ -14,6 +14,8 @@
  * EVN_NOAUDIO=1    sound effects in silence (wave.c)
  * EVN_SHOT=<dir>   frames as PNG files, every EVN_SHOT_EVERY-th (present.c)
  * EVN_MAC_FONTS=1  CE's Geneva.ttf and Charcoal.ttf instead of the built-in fonts (fonts.c)
+ * EVN_MODULE=<p>   built with XI_SPLIT (the launcher's host, ev-host): the game module to load
+ *                  (runtime/xi_game.h), else ev_game.dylib beside the program
  */
 #include <execinfo.h>
 #include <pthread.h>
@@ -35,6 +37,9 @@
 #include "vfs.h"
 #include "evn.h"
 #include "gdi.h"
+#ifdef XI_SPLIT
+#include "xi_game.h"
+#endif
 
 #define GAME_DIR "C:\\EV Nova"
 #define EXE_NAME "EV Nova.exe"
@@ -103,11 +108,39 @@ int main(int argc, char** argv)
     char exe[1024];
     snprintf(exe, sizeof exe, "%s%c" EXE_NAME, argv[1], plat_path_sep);
 
+#ifdef XI_SPLIT
+    /* the host without the game: the game module the launcher made (EVN_MODULE), else one beside
+     * the program */
+    char mod[1024], err[1200];
+    if (getenv("EVN_MODULE") && *getenv("EVN_MODULE"))
+        snprintf(mod, sizeof mod, "%s", getenv("EVN_MODULE"));
+    else
+    {
+        snprintf(mod, sizeof mod, "%s", argv[0]);
+        char* slash = strrchr(mod, '/');
+        snprintf(slash ? slash + 1 : mod, sizeof mod - (size_t)(slash ? slash + 1 - mod : 0), "ev_game.%s",
+#ifdef __APPLE__
+            "dylib"
+#else
+            "so"
+#endif
+        );
+    }
+    if (!xi_game_load(mod, err, sizeof err))
+    {
+        printf("cannot load the game: %s\n", err);
+        return 1;
+    }
+    printf("game module %s (build %s)\n", mod, xi_game->build);
+#endif
     if (!gwin_init())
     {
         printf("cannot reserve the guest window\n");
         return 1;
     }
+#ifdef XI_SPLIT
+    xi_game_bind();
+#endif
     printf("guest window at %p\n", (void*)rt_guest_base);
     gt_init();
     vfs_mount(GAME_DIR, argv[1]);
@@ -139,6 +172,7 @@ int main(int argc, char** argv)
     gdi_init(GAME_DIR);
     ddraw_init();
     wave_init();
+    dsound_init();
     gdiplus_init();
     vfs_init(GAME_DIR);
     reg_init(NULL, 0, NULL);

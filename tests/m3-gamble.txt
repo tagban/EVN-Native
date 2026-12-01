@@ -1,0 +1,36 @@
+# M3 check: the bar's Gamble, a GRN race on the Holovid. Scripted input (EVN_INPUT) at a 1024 x 768
+# screen, after m3-nova.txt's landing with the pilot tests/m2-new-pilot.txt makes. The racer picked
+# costs 1,000 credits, the race movie ("Race 1.mov" to "Race 4.mov", MPEG-4, decoded by movie.h)
+# plays in the middle of the screen for about 4.5 s, and the result follows ("... wins", with the
+# winnings). From generated/run, with a copy of that pilot's home:
+#
+#   rm -rf ../home-bar && cp -R ../home-m3 ../home-bar
+#   EVN_SEED=1 EVN_HOME=../home-bar EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/m3-gamble.txt ../../build/boot "EV Nova"
+#
+# The log names the movie ("[qt] NewMovieFromFile ... Race N.mov: 768 x 384, 4.5 s") and the
+# GWorld the game draws it into. In the bar, two offers come first (No to each); a goodbye may
+# follow the second, or not, by the threads' timing: the click on its Okay lands on the bar's
+# picture when it doesn't come. Checked 2026-12-01 (Race 1 and Race 2 played, 4,000 credits won).
+
+1000 click 512 384
+16000 click 622 438           # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++4000 key l                   # landing clearance
++200 key a 6000               # approach it
++6200 key l                   # land
++9000 click 454 453           # No: the old captain's offer
++1500 click 456 390           # No: the courier's offer
++1500 click 486 381           # Okay
++1500 click 278 469           # Bar
++3000 click 457 391           # No: Samantha's offer
++1500 click 457 521           # No: Charengo's offer
++1500 click 512 385           # Okay: Charengo's goodbye, when it comes
++1500 click 585 428           # Gamble
++2000 shot gm1-racers.png     # "You're tuned to GRN Galaxy Racing Network"
++200 click 338 405            # the blue racer
++3000 shot gm2-race.png       # the race movie
++5000 shot gm3-result.png     # the result
++200 quit

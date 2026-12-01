@@ -46,15 +46,22 @@ static int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
 static uint16_t le16(const uint8_t* p) { return (uint16_t)(p[0] | p[1] << 8); }
 static uint32_t le32(const uint8_t* p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 
+/* a zip by its name: .zip, or a plug-in's own extension, each a zip under another name (docs/PLAN.md,
+ * *One extension per game*): .evn (EV Nova), .evo (EV Override), .ev (Escape Velocity) */
 static int ends_zip(const char* s, size_t len)
 {
-    static const char Z[] = ".zip";
-    if (len < 5)
-        return 0;
-    for (int i = 0; i < 4; ++i)
-        if (lower((unsigned char)s[len - 4 + i]) != Z[i])
-            return 0;
-    return 1;
+    static const char* const Z[] = { ".zip", ".evn", ".evo", ".ev" };
+    for (unsigned k = 0; k < sizeof Z / sizeof Z[0]; ++k)
+    {
+        size_t n = strlen(Z[k]), i;
+        if (len <= n)
+            continue;
+        for (i = 0; i < n && lower((unsigned char)s[len - n + i]) == Z[k][i]; ++i)
+            ;
+        if (i == n)
+            return 1;
+    }
+    return 0;
 }
 
 /* code page 437 (a zip's names unless it says UTF-8), 0x80-0xFF */
