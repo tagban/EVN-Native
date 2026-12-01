@@ -5,9 +5,11 @@ The mockups load their fonts from third_party/fonts and their sprites from gener
 paths into this repository. This copies everything into one folder that works on its own:
 
     generated/site-upload/
-        index.html archive.html item.html library-doc.html site.css site.js
+        index.html archive.html item.html library-doc.html submit.html key.html
+        site.css site.js keys.js
         fonts/   the open fonts and their licences
-        art/     the game's sprites (run extract_art.py first)
+        art/     the game's sprites, the TCs' scenes and their Sillycon font (run extract_art.py first)
+        art/pics/  the sample items' own pictures (<id>-<sha256 first 12>.png) and pictures.js
         .htaccess, robots.txt   keep the preview out of search engines
 
 generated/ is gitignored, so the game's art still never enters git.
@@ -16,6 +18,7 @@ generated/ is gitignored, so the game's art still never enters git.
     python3 site/design/bundle.py
 """
 import glob
+import hashlib
 import os
 import shutil
 import sys
@@ -46,25 +49,44 @@ AddCharset utf-8 .css .js
   ExpiresByType image/png "access plus 30 days"
   ExpiresByType font/ttf "access plus 1 year"
 </IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\\.(html|css|js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
 """
 ROBOTS = "User-agent: *\nDisallow: /\n"
+# Pages, the stylesheet and the scripts are checked with the host on every visit, and each page asks
+# for site.css, site.js and keys.js by their content (site.css?v=<hash>), so a browser can never
+# pair a new page with an old stylesheet or script it kept from an earlier upload.
+VERSIONED = ['site.css', 'site.js', 'keys.js']
 
 
 def main():
     art = sorted(glob.glob(os.path.join(ART, 'ship-*.png')) + glob.glob(os.path.join(ART, 'planet-*.png'))
-                 + glob.glob(os.path.join(ART, 'station-*.png')))
+                 + glob.glob(os.path.join(ART, 'station-*.png')) + glob.glob(os.path.join(ART, 'scene-*.png'))
+                 + glob.glob(os.path.join(ART, 'Sillycon.ttf')))
     if not art:
         sys.exit('No sprites in generated/site-art. Run: python3 site/design/extract_art.py')
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(os.path.join(OUT, 'fonts'))
-    os.makedirs(os.path.join(OUT, 'art'))
+    os.makedirs(os.path.join(OUT, 'art', 'pics'))
+    stamp = {}
+    for name in VERSIONED:
+        with open(os.path.join(MOCKUP, name), 'rb') as f:
+            stamp[name] = hashlib.sha256(f.read()).hexdigest()[:10]
     for path in sorted(glob.glob(os.path.join(MOCKUP, '*'))):
         name = os.path.basename(path)
         with open(path, encoding='utf-8') as f:
             text = f.read()
         for old, new in REWRITES:
             text = text.replace(old, new)
+        if name.endswith('.html'):
+            for v in VERSIONED:
+                for attr in ('href', 'src'):
+                    text = text.replace('%s="%s"' % (attr, v), '%s="%s?v=%s"' % (attr, v, stamp[v]))
         if '../../../' in text:
             sys.exit('%s still points outside its folder' % name)
         with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f:
@@ -73,6 +95,9 @@ def main():
         shutil.copy2(os.path.join(FONTS, name), os.path.join(OUT, 'fonts', name))
     for path in art:
         shutil.copy2(path, os.path.join(OUT, 'art', os.path.basename(path)))
+    # Plug-ins' own pictures load from the site itself, not from R2 (spec: "Each plug-in's own picture").
+    for path in sorted(glob.glob(os.path.join(ART, 'pics', '*.png')) + glob.glob(os.path.join(ART, 'pics', 'pictures.js'))):
+        shutil.copy2(path, os.path.join(OUT, 'art', 'pics', os.path.basename(path)))
     with open(os.path.join(OUT, '.htaccess'), 'w') as f:
         f.write(HTACCESS)
     with open(os.path.join(OUT, 'robots.txt'), 'w') as f:

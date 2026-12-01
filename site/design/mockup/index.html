@@ -44,6 +44,47 @@
   .news time { font: 11px/1.6 var(--f-mono); color: var(--accent); grid-row: 1 / 3; }
   .news h3 { font-size: 14px; }
   .news p { margin: 0; font-size: 13px; color: #cfcfd4; }
+  .ms .bar .name a { color: var(--accent); }
+
+  /* the porting tracker */
+  .pt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .pt-bars { padding: 16px 18px 18px; display: grid; gap: 18px; align-content: start; border-right: 1px solid var(--grid); }
+  .pt-sample { margin: 0; font-size: 12px; color: var(--ported); border: 1px solid #4a3600; background: #0d0900; padding: 8px 12px; }
+  .pt-sample[hidden] { display: none; }
+  #pt-rows { display: grid; gap: 20px; }
+  .pt-row { display: grid; gap: 7px; }
+  .pt-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .pt-head .game { font: 13px var(--f-head); letter-spacing: .08em; text-transform: uppercase; }
+  .pt-head .game::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; background: var(--accent); box-shadow: 0 0 6px var(--accent); vertical-align: 1px; }
+  .pt-head .to { font: 11.5px var(--f-mono); color: var(--text-dim); }
+  .pt-head .v { margin-left: auto; font: 12px var(--f-mono); color: var(--text); }
+  .pt-head .v small { color: var(--text-dim); font-size: 11px; }
+  .pt .track { height: 13px; border: 1px solid var(--grid); background: #000; padding: 1px; display: flex; }
+  .pt .seg { height: 100%; min-width: 0; }
+  .pt .seg.tested { background: linear-gradient(90deg, #8a8a8a, #fff); }
+  .pt .seg.converted { background: linear-gradient(90deg, #4c5c6f, #a6a6a6); }
+  .pt .seg.ported { background: linear-gradient(90deg, #6b4a00, var(--ported)); }
+  .pt .seg.failed { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .pt-counts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--text-dim); }
+  .pt-counts b { color: var(--text); font-weight: normal; font-family: var(--f-mono); }
+  .pt-counts .k::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0; border: 1px solid var(--grid); }
+  .pt-counts .k.tested::before { background: #fff; }
+  .pt-counts .k.converted::before { background: #a6a6a6; }
+  .pt-counts .k.ported::before { background: var(--ported); }
+  .pt-counts .k.failed::before { background: var(--red); }
+  .pt-counts .k.todo::before { background: #000; }
+  .pt-counts .aside { flex-basis: 100%; font-size: 11px; color: var(--text-mute); }
+  .pt-key { font-size: 11.5px; color: var(--text-mute); border-top: 1px solid #1d1d22; padding-top: 12px; }
+  .pt-left { padding: 14px 18px 18px; }
+  .pt-left h3 { font-size: 12px; letter-spacing: .14em; color: var(--text-dim); margin: 0 0 8px; }
+  .pt-left ul { list-style: none; margin: 0; padding: 0; }
+  .pt-left li { padding: 8px 0; border-top: 1px solid #1d1d22; font-size: 12.5px; display: grid; gap: 2px; }
+  .pt-left li:first-child { border-top: 0; }
+  .pt-left .file { color: var(--text); overflow-wrap: anywhere; }
+  .pt-left .file::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; background: var(--accent); vertical-align: 1px; }
+  .pt-left .why { color: var(--text-dim); font-size: 12px; }
+  .pt-left .none { color: var(--text-dim); font-size: 12.5px; }
+  .pt-left details summary { cursor: pointer; color: var(--accent); font-size: 12px; padding-top: 8px; }
   .games { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
   .game { text-decoration: none; display: block; }
   .game .in { padding: 0; }
@@ -57,6 +98,18 @@
   .thanks div { padding: 12px 0; border-bottom: 1px solid #1d1d22; }
   .thanks b { font: 14px var(--f-head); text-transform: uppercase; letter-spacing: .05em; display: block; }
   .thanks span { font-size: 12.5px; color: var(--text-dim); }
+  .thanks b a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--accent-dim); }
+  .thanks b a:hover { color: var(--accent); }
+  .makers-head { padding: 14px 18px 4px; }
+  .makers-head h3 { font: 13px var(--f-head); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin: 0 0 4px; }
+  .makers-head p { font-size: 12.5px; color: var(--text-dim); margin: 0; }
+  .makers { list-style: none; margin: 0; padding: 4px 18px 18px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 18px; counter-reset: m; }
+  .makers li { counter-increment: m; border-bottom: 1px solid #1d1d22; }
+  .makers a { display: block; padding: 10px 0 10px 26px; position: relative; text-decoration: none; color: var(--text); }
+  .makers a::before { content: counter(m); position: absolute; left: 0; top: 11px; font: 11px var(--f-mono, monospace); color: var(--accent-dim); }
+  .makers b { font: 13px var(--f-head); text-transform: uppercase; letter-spacing: .04em; display: block; }
+  .makers span { font-size: 12px; color: var(--text-dim); }
+  .makers a:hover b { color: var(--accent); }
   .row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
   .row-h a { font-size: 12px; color: var(--text-dim); }
 
@@ -70,11 +123,15 @@
     .port-btns { grid-column: 1; grid-row: 3; padding: 8px 12px 16px; background: none; }
     .port-btns .where, .port-btns .rule { display: none; }
     .two, .plats, .games, .thanks { grid-template-columns: 1fr; }
+    .makers { grid-template-columns: 1fr; }
     .games { grid-template-columns: 1fr 1fr; gap: 10px; }
     .game .viewport { height: 96px; }
     .plat { border-right: 0; border-bottom: 1px solid var(--grid); }
     .news li { grid-template-columns: 1fr; }
     .news time { grid-row: auto; }
+    .pt { grid-template-columns: 1fr; }
+    .pt-bars { border-right: 0; border-bottom: 1px solid var(--grid); padding: 14px 14px 16px; }
+    .pt-left { padding: 12px 14px 16px; }
   }
 </style>
 </head>
@@ -161,6 +218,7 @@
   <div class="frame" id="news"><div class="in">
     <div class="plate"><span class="led"></span><h2>News</h2><a class="dim" href="#" style="font-size:12px">All news</a></div>
     <ul class="news">
+      <li><time datetime="2026-12-01">2026-12-01</time><h3>M3 done; M4 and M5 under way</h3><p>Nova plays as normal, so M3 is done. Opening a Mac pilot moves to M5, with the other Mac files. The macOS launcher is built, signed and notarized, with updates next; it isn’t released yet. Nova’s whole add-on archive is converted, and EV and EV Override plug-ins are being ported for their TCs: the <a href="#porting">porting tracker</a> shows how far.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>M3: Nova plays</h3><p>Landing, the spaceport, trading, outfitting, hyperspace and combat all work in a window, and EV Classic and EV Override run as TCs. Still to come: the movies, opening Mac pilots, and music on Windows and Linux.</p></li>
       <li><time datetime="2026-11-30">2026-11-30</time><h3>M2: the game in a window</h3><p>A new pilot, typed names, the intro and the first flight, with mouse and keyboard, at Nova's own frame rate.</p></li>
       <li><time datetime="2026-11-30">2026-11-30</time><h3>M1: the game boots to the main menu</h3><p>The whole of EV Nova CE r4, translated to C, starts up with no window, loads its data and draws the main menu with its animation, at 20 to 30 frames a second.</p></li>
@@ -173,9 +231,26 @@
       <div class="bar"><span class="lbl">M0</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Discovery: the whole exe translates and compiles</span></div>
       <div class="bar"><span class="lbl">M1</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Boot: reaches the main menu, headless</span></div>
       <div class="bar"><span class="lbl">M2</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">First frame in a window, mouse and keyboard</span></div>
-      <div class="bar"><span class="lbl">M3</span><span class="track"><span class="fill next" style="width:70%;display:block"></span></span><span class="v">now</span><span class="name">Playable: flying, landing, missions, sound, movies, TCs</span></div>
-      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill" style="width:0;display:block"></span></span><span class="v mute">later</span><span class="name">The macOS launcher, signed and notarized</span></div>
-      <div class="bar"><span class="lbl">M5</span><span class="track"><span class="fill" style="width:0;display:block"></span></span><span class="v mute">later</span><span class="name">Plug-ins: the archive converted, posted in the Archive</span></div>
+      <div class="bar"><span class="lbl">M3</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Playable: flying, landing, missions, sound, movies, TCs</span></div>
+      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill next" style="width:80%;display:block"></span></span><span class="v">now</span><span class="name">The macOS launcher: built, signed and notarized; updates next</span></div>
+      <div class="bar"><span class="lbl">M5</span><span class="track"><span class="fill next" style="width:50%;display:block"></span></span><span class="v">now</span><span class="name">Plug-ins: Nova’s archive converted; EV and EV Override plug-ins being ported for their TCs. <a href="#porting">The porting tracker</a></span></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="wrap section" id="porting">
+  <div class="frame"><div class="in">
+    <div class="plate"><span class="led"></span><h2>Porting plug-ins</h2><span class="dim" id="pt-when">Milestone M5: each game’s archive, made to work with Nova’s engine</span></div>
+    <div class="pt">
+      <div class="pt-bars">
+        <p class="pt-sample" id="pt-sample">Sample numbers. The real ones show here once the converter publishes its porting list.</p>
+        <div id="pt-rows"></div>
+        <div class="pt-key"><b>Tested</b>: played and checked in EVN-Native. <b>Converted</b> or <b>ported</b>: made, waiting to be played. <b>Failed</b>: needs work by hand. Skipped files have nothing to port (guides, utilities); missing ones aren’t in the archive.</div>
+      </div>
+      <div class="pt-left">
+        <h3>What’s left</h3>
+        <div id="pt-left"></div>
+      </div>
     </div>
   </div></div>
 </section>
@@ -188,11 +263,11 @@
       <div class="txt"><h3>EV Nova</h3><div class="count">1,204</div><p>plug-ins, cheats, guides, utilities</p></div>
     </div></div></a>
     <a class="game" data-game="evo" href="archive.html#evo"><div class="frame thin"><div class="in">
-      <div class="viewport"><div class="stars"></div><i data-ship="manta" data-f="320" data-s="2"></i></div>
+      <div class="viewport"><div class="stars"></div><i data-ship="evo-voinian-dreadnought" data-f="320"></i></div>
       <div class="txt"><h3>EV Override</h3><div class="count">235</div><p>on Nova, as EV Override for Nova</p></div>
     </div></div></a>
     <a class="game" data-game="ev" href="archive.html#ev"><div class="frame thin"><div class="in">
-      <div class="viewport"><div class="stars"></div><i data-ship="lightning" data-f="60" data-s="2"></i></div>
+      <div class="viewport"><div class="stars"></div><i data-ship="ev-confederate-cruiser" data-f="60" data-s="1.3"></i></div>
       <div class="txt"><h3>Escape Velocity</h3><div class="count">523</div><p>on Nova, as EV Classic for Nova</p></div>
     </div></div></a>
     <a class="game" data-game="tc" href="archive.html#tc"><div class="frame thin"><div class="in">
@@ -204,15 +279,35 @@
 
 <section class="wrap section" id="credits">
   <div class="frame"><div class="in">
-    <div class="plate"><span class="led"></span><h2>With thanks</h2><button class="btn" data-hail>Hail Captain Hector</button></div>
+    <div class="plate"><span class="led"></span><h2>With thanks</h2><button class="btn" data-hail>Hail Cap’n Hector</button></div>
     <div class="thanks">
-      <div><b>Matt Burch</b><span>wrote Escape Velocity</span></div>
+      <div><b>Matt Burch</b><span>wrote Escape Velocity, and EV Nova's engine</span></div>
+      <div><b>ATMOS</b><span>a group of students who made EV Nova's scenario, art and sound, and helped bring it to Windows</span></div>
       <div><b>Andrew Welch</b><span>founded Ambrosia Software, which published the EV games</span></div>
-      <div><b>ATMOS</b><span>made EV Nova</span></div>
-      <div><b>andrews05 and FunkyFr3sh</b><span>EV Nova Community Edition, which this project translates</span></div>
-      <div><b>Guy</b><span>EV Classic for Nova and EV Override for Nova</span></div>
+      <div><b><a href="archive.html?by=Peter%20Cartwright">Peter Cartwright</a></b><span>designed EV Override</span></div>
+      <div><b><a href="archive.html?by=Andrew%20Simmonds">Andrew Simmonds (andrews05)</a></b><span>EV Nova Community Edition, which this project translates: any screen size, and TCs played from .nplay files. And EV Classic and EV Override for Nova</span></div>
+      <div><b>FunkyFr3sh</b><span>EV Nova CE's build and patch tools, and switching between a window and full screen</span></div>
+      <div><b>SeverianVoid</b><span>raised EV Nova CE's memory from 1 GB to 2 GB</span></div>
+      <div><b>Throstur</b><span>fixed an off-by-one in EV Nova CE's ship stats display</span></div>
+      <div><b>G33K</b><span>WINE Nova, EV Nova under Wine</span></div>
       <div><b>Every plug-in author</b><span>1,962 files, from 1996 on</span></div>
     </div>
+    <div class="makers-head">
+      <h3>Downloaded most on Ambrosia</h3>
+      <p>Every maker whose add-ons were downloaded 30,000 times or more, counting the add-ons whose description names them.</p>
+    </div>
+    <ol class="makers">
+      <li><a href="archive.html?by=AnubisTTP"><b>AnubisTTP</b><span>Polycon EV · 190,372</span></a></li>
+      <li><a href="archive.html?by=David%20Arthur"><b>David Arthur</b><span>MissionComputer · 124,665</span></a></li>
+      <li><a href="archive.html?by=MacDevil"><b>MacDevil</b><span>Unity · 71,348</span></a></li>
+      <li><a href="archive.html?by=Saaci%20Plank"><b>Saaci Plank</b><span>Mission Selector · 70,017</span></a></li>
+      <li><a href="archive.html?by=Mr.%20Guru"><b>Mr. Guru</b><span>1 Million · 50,179</span></a></li>
+      <li><a href="archive.html?by=Peter%20%22Pace%22%20Craddock"><b>Peter “Pace” Craddock</b><span>ARPIA · 42,240</span></a></li>
+      <li><a href="archive.html?by=Qaanol"><b>Qaanol</b><span>Qaanol's Plug-ins · 40,799</span></a></li>
+      <li><a href="archive.html?by=zapp"><b>zapp</b><span>Battlestar Galactica · 39,823</span></a></li>
+      <li><a href="archive.html?by=Eternal%20Light%20Studios"><b>Eternal Light Studios</b><span>SAE · 38,508</span></a></li>
+      <li><a href="archive.html?by=Denier-of-Soup"><b>Denier-of-Soup</b><span>NovaTech · 36,410</span></a></li>
+    </ol>
   </div></div>
 </section>
 </main>
@@ -224,13 +319,66 @@
       <p>The home of EVN-Native, an open-source project (MIT). Not affiliated with or endorsed by ATMOS or Ambrosia Software. EV Nova, its art and its names belong to their owners.</p>
       <p>Every plug-in belongs to its author. Ours are converted copies, with the original and its readme kept. To have one taken down, write to <span class="mono">takedown@evedit.net</span>.</p>
     </div>
-    <div><h3>Project</h3><a href="#download">Launcher</a><a href="#news">News</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#">The plan</a></div>
-    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="library-doc.html">Library</a><a href="#">index.json</a><a href="#">Mirror on archive.org</a></div>
+    <div><h3>Project</h3><a href="#download">Launcher</a><a href="#news">News</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#">The plan</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="library-doc.html">Library</a><a href="#">index.json</a><a href="#">Mirror on archive.org</a></div>
     <div><h3>Make plug-ins</h3><a href="#">Plug-in format</a><a href="#">Nova's resource types</a><a href="#">EV Edit (later)</a></div>
   </div>
 </footer>
 </div>
 <div class="mock-note">Mockup · ships and planets are EV Nova’s own sprites; progress as of 2026-12-01</div>
 <script src="site.js"></script>
+<script>
+// The porting tracker (spec: "The porting tracker"): archive/porting.json, which the converter
+// writes beside index.json. Each archive's counts add up to its files. Until it's published
+// (PORTING.live in site.js), a sample, marked as one.
+const SAMPLE_PORTING = { format: 1, updated: '', archives: [
+  { game: 'EV Nova', target: 'evn', files: 1845, converted: 1612, ported: 0, tested: 131, missing: 22, failed: 14, skipped: 66, todo: 0 },
+  { game: 'Escape Velocity', target: 'ev', files: 640, converted: 0, ported: 183, tested: 9, missing: 31, failed: 7, skipped: 58, todo: 352 },
+  { game: 'EV Override', target: 'evo', files: 410, converted: 0, ported: 96, tested: 4, missing: 12, failed: 5, skipped: 41, todo: 252 },
+], failed: [
+  { game: 'EV Nova', file: 'Sample Plug-in.sit', why: 'A StuffIt 5 archive the unpacker can’t open.' },
+  { game: 'EV Nova', file: 'Sample Ships 2.hqx', why: 'Its resource fork is missing from the BinHex file.' },
+  { game: 'Escape Velocity', file: 'Sample Missions.sit', why: 'A mission bit past what EV Classic for Nova sets aside.' },
+  { game: 'EV Override', file: 'Sample Outfits.sit', why: 'Its outfits use an EV Override mod type with no Nova match yet.' },
+] };
+const PT_GAME = {
+  evn: { name: 'EV Nova plug-ins', to: '.evn' },
+  ev: { name: 'EV plug-ins', to: '.ev, for EV Classic for Nova' },
+  evo: { name: 'EV Override plug-ins', to: '.evo, for EV Override for Nova' },
+};
+const ptEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ptNum = n => (+n || 0).toLocaleString('en-US');
+function porting(data, sample) {
+  document.getElementById('pt-sample').hidden = !sample;
+  const target = a => a.target || ({ 'EV Nova': 'evn', 'Escape Velocity': 'ev', 'EV Override': 'evo' }[a.game]) || 'tc';
+  document.getElementById('pt-rows').innerHTML = (data.archives || []).map(a => {
+    const g = PT_GAME[target(a)] || { name: a.game + ' plug-ins', to: '' };
+    // skipped and missing have nothing to port: the bar is the rest
+    const total = a.files - (a.skipped || 0) - (a.missing || 0);
+    const done = (a.converted || 0) + (a.ported || 0) + (a.tested || 0);
+    const pc = n => total > 0 ? (100 * n / total).toFixed(2) + '%' : '0';
+    const segs = ['tested', 'converted', 'ported', 'failed'].filter(k => a[k] > 0)
+      .map(k => `<span class="seg ${k}" style="width:${pc(a[k])}" title="${ptNum(a[k])} ${k}"></span>`).join('');
+    const counts = ['tested', 'converted', 'ported', 'failed'].filter(k => a[k] > 0 || k === 'tested' || k === 'failed')
+      .map(k => `<span class="k ${k}"><b>${ptNum(a[k])}</b> ${k}</span>`).join('') + `<span class="k todo"><b>${ptNum(a.todo)}</b> to do</span>`;
+    const aside = [a.skipped ? `${ptNum(a.skipped)} skipped` : '', a.missing ? `${ptNum(a.missing)} missing` : ''].filter(Boolean).join(', ');
+    return `<div class="pt-row" data-game="${target(a)}">
+      <div class="pt-head"><span class="game">${ptEsc(g.name)}</span><span class="to">→ ${ptEsc(g.to)}</span>
+        <span class="v">${ptNum(done)} <small>of ${ptNum(total)} · ${total > 0 ? Math.floor(100 * done / total) : 0}%</small></span></div>
+      <div class="track" role="img" aria-label="${ptEsc(g.name)}: ${ptNum(done)} of ${ptNum(total)} done, ${ptNum(a.tested)} tested, ${ptNum(a.failed)} failed">${segs}</div>
+      <div class="pt-counts">${counts}${aside ? `<span class="aside">Also ${aside} of ${ptNum(a.files)} files.</span>` : ''}</div>
+    </div>`;
+  }).join('');
+  const failed = data.failed || [];
+  const item = f => `<li data-game="${target(f)}"><span class="file">${ptEsc(f.file)}</span><span class="why">${ptEsc(PT_GAME[target(f)] ? PT_GAME[target(f)].name.replace(' plug-ins', '') + ': ' : '')}${ptEsc(f.why)}</span></li>`;
+  document.getElementById('pt-left').innerHTML = !failed.length ? '<p class="none">Nothing has failed.</p>'
+    : `<ul>${failed.slice(0, 8).map(item).join('')}</ul>` + (failed.length > 8
+      ? `<details><summary>${ptNum(failed.length - 8)} more</summary><ul>${failed.slice(8).map(item).join('')}</ul></details>` : '');
+  if (!sample && data.updated) document.getElementById('pt-when').textContent = 'Milestone M5 · updated ' + String(data.updated).slice(0, 10);
+}
+porting(SAMPLE_PORTING, true);
+if (PORTING.live) fetch(PORTING.url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+  .then(d => { if (d && d.format === 1 && Array.isArray(d.archives)) porting(d, false); }).catch(() => {});
+</script>
 </body>
 </html>

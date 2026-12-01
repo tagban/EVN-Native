@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submit a plug-in · evedit.net</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="page" id="page" data-game="evn">
+
+<header class="console"><div class="wrap">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-word">EVEDIT<small>.NET</small></span><span class="brand-sub">the home of EVN-Native</span></span></a>
+  <nav class="nav" aria-label="Site">
+    <a href="index.html">Home</a>
+    <a href="archive.html" aria-current="page">Archive</a>
+    <a href="library-doc.html">Library</a>
+    <a href="#">Docs</a>
+    <a href="#" class="mute">EV Edit<span class="soon">later</span></a>
+  </nav>
+  <a class="btn red get" href="index.html#download">Get the launcher</a>
+  <button class="btn menu-btn" aria-expanded="false">Menu</button>
+  <div class="menu-panel">
+    <a class="btn block" href="index.html">Home</a><a class="btn block" href="archive.html">Archive</a><a class="btn block" href="library-doc.html">Library</a><a class="btn block" href="#">Docs</a><a class="btn block red" href="index.html#download">Get the launcher</a>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">evedit.net</a><span aria-hidden="true">›</span><a href="archive.html">Archive</a><span aria-hidden="true">›</span><span>Submit a plug-in</span></nav>
+  <div class="sub-head">
+    <h1>Submit a plug-in</h1>
+    <p class="lede">Made something for EV Nova, EV Override or Escape Velocity? Send it in. Players try it in the launcher, and when four of them give it a thumbs up it joins the archive within minutes, after the Ambrosia collection, credited to you.</p>
+  </div>
+  <p class="note-mock" id="mock-note" hidden>Mockup: nothing leaves this browser yet. Submissions open when evedit.net’s service is set up; until then, what you send here is kept in this browser so you can see how it works.</p>
+
+  <div class="sub-layout">
+    <section class="frame"><div class="in">
+      <div class="plate"><span class="led"></span><h2>What you’re sending</h2></div>
+      <form class="sub" id="form" novalidate>
+        <div class="sec">
+          <h3>The file</h3>
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept=".evn,.evo,.ev,.rez,.zip,.hqx,.bin" aria-describedby="file-hint">
+            <span id="drop-text"><span class="big">Drop the file here</span><br><span class="dim">or click to choose it</span></span>
+          </label>
+          <div class="hint" id="file-hint">One file, up to 100 MB: <span class="mono">.evn</span>, <span class="mono">.evo</span>, <span class="mono">.ev</span>, a Windows <span class="mono">.rez</span>, a <span class="mono">.zip</span>, BinHex (<span class="mono">.hqx</span>) or MacBinary (<span class="mono">.bin</span>). Several files? Zip them together. A StuffIt (<span class="mono">.sit</span>) file: unpack it and zip what’s inside.</div>
+          <div class="file-err" id="file-err" role="alert"></div>
+        </div>
+
+        <div class="sec">
+          <h3>About it</h3>
+          <div class="row2">
+            <label class="fld"><span>Name <b>*</b></span><input class="f" id="name" maxlength="80" required autocomplete="off"></label>
+            <label class="fld"><span>Version</span><input class="f" id="version" maxlength="20" placeholder="1.0" autocomplete="off"></label>
+          </div>
+          <div class="row2">
+            <label class="fld"><span>Game <b>*</b></span>
+              <select class="f" id="game">
+                <option value="EV Nova" data-g="evn">EV Nova</option>
+                <option value="EV Override" data-g="evo">EV Override (on EV Override for Nova)</option>
+                <option value="Escape Velocity" data-g="ev">Escape Velocity (on EV Classic for Nova)</option>
+                <option value="tc" data-g="tc">Another total conversion…</option>
+              </select></label>
+            <label class="fld"><span>Category <b>*</b></span>
+              <select class="f" id="category">
+                <option value="Plugins">Plug-ins</option>
+                <option value="Cheats">Cheats</option>
+                <option value="Guides">Guides</option>
+                <option value="Misc">Misc</option>
+              </select></label>
+          </div>
+          <label class="fld" id="tc-row" hidden><span>Which TC? <b>*</b></span><input class="f" id="tc" maxlength="60" placeholder="Its name, as players know it" autocomplete="off"></label>
+          <label class="fld"><span>Description</span><textarea class="f" id="description" maxlength="2000" rows="5" placeholder="What it adds or changes, and anything players should know first"></textarea><span class="count" id="desc-count">0 / 2,000</span></label>
+          <label class="fld"><span>A new version of</span><input class="f" id="updates" placeholder="Optional: its archive number or address, e.g. 1891" autocomplete="off">
+            <span class="hint">Only if it replaces something already in the archive. If it’s yours, it replaces the old version at once. If it’s someone else’s, it waits for players’ votes like any other; say in the description that they agreed. Made it years ago, under another name? <a href="key.html">Ask for a key</a> to claim it.</span></label>
+        </div>
+
+        <div class="sec">
+          <h3>Credits</h3>
+          <label class="fld"><span>Made by</span><input class="f" id="by" maxlength="120" placeholder="As the archive should credit it; your nickname if left empty" autocomplete="off"></label>
+          <div class="fld"><span>Borrowed from others</span>
+            <span class="hint">Graphics, sounds or anything else that isn’t yours: what it is, where it came from and who made it. The archive credits them on the page.</span>
+            <div class="credit-rows" id="credits"></div>
+            <button type="button" class="btn add-credit" id="add-credit">Add a line</button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h3>You</h3>
+          <label class="fld"><span>Nickname <b>*</b></span><input class="f" id="nickname" maxlength="32" autocomplete="nickname">
+            <span class="hint" id="nick-hint">How the archive names who sent it in. The first browser to use a nickname keeps it.</span></label>
+          <label class="tick"><input type="checkbox" id="rights"><span>I made this, or its makers let me share it. It may be shared free on evedit.net and converted for EVN-Native.</span></label>
+          <div class="bot" id="bot">The bot check goes here (Cloudflare Turnstile: no puzzle, it just watches for bots).</div>
+          <div class="said" id="said" role="status" aria-live="polite" hidden></div>
+          <div class="send">
+            <button type="submit" class="btn red big" id="send">Send it in</button>
+            <div class="progress" id="progress" hidden><div class="track"><div class="fill" id="fill"></div></div><div class="lbl" id="plbl"></div></div>
+          </div>
+        </div>
+      </form>
+    </div></section>
+
+    <div class="sub-side">
+      <section class="frame thin"><div class="in">
+        <div class="plate"><span class="led"></span><h2>What happens next</h2></div>
+        <ol class="steps">
+          <li>It’s checked as it arrives.<span class="hint">That it’s a kind of file the launcher reads, that it holds no programs, and that it isn’t in the archive already.</span></li>
+          <li>Players try it in the launcher.<span class="hint">With <i>Review plug-ins not yet published</i> on, the launcher lists it, converts it, and shows what it changes and what it overlaps. Players play it, then give it a thumbs up or down.</span></li>
+          <li>Four thumbs up, and it’s in the archive within minutes.<span class="hint">Marked New, credited to you and to anyone you borrowed from. Two thumbs down hold it for the owner. Every thumbs-down note shows here, so you know what to fix.</span></li>
+          <li>New versions of your own go out at once.<span class="hint">Name the one it replaces under <i>A new version of</i>.</span></li>
+        </ol>
+      </div></section>
+
+      <section class="frame thin"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Your submissions</h2></div>
+        <ul class="mine" id="mine"><li class="none">Nothing sent from this browser yet.</li></ul>
+      </div></section>
+
+      <section class="frame thin"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Your key</h2></div>
+        <div class="keybox">
+          <div class="who" id="key-who">No key yet. This browser makes one when you first send something.</div>
+          <div class="hint">No account: your browser keeps a key that proves it’s you, so only you can send new versions of your plug-ins. Save it to keep it safe, to use another browser, or to publish from EV Edit as the same author. Lost it? <a href="key.html">Ask for a key</a>.</div>
+          <div class="btns">
+            <button type="button" class="btn" id="save-key" disabled>Save your key</button>
+            <label class="btn" for="load-key" tabindex="0" id="load-key-btn">Use a saved key</label><input type="file" id="load-key" accept=".json,application/json">
+          </div>
+        </div>
+      </div></section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <h3>Sending a plug-in</h3>
+      <p>What you send stays yours. evedit.net shares it free, converted for EVN-Native and beside your original file, and takes it down when you ask: write to <span class="mono">takedown@evedit.net</span>.</p>
+    </div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="#">index.json</a></div>
+    <div><h3>Make plug-ins</h3><a href="#">Plug-in format</a><a href="#">Nova's resource types</a><a href="#">EV Edit (later)</a></div>
+    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
+  </div>
+</footer>
+</div>
+<div class="mock-note">Mockup · evedit.net’s service isn’t set up yet; nothing is sent</div>
+<script src="site.js"></script>
+<script src="keys.js"></script>
+<script>
+// The submit page (spec: "Submitting a plug-in"). With the service live (API.live, site.js) it signs
+// each request with this browser's key (keys.js) and sends to api.evedit.net; until then it keeps
+// what you send in this browser.
+const MAX = 100 * 1024 * 1024;
+const EXT = /\.(evn|evo|ev|rez|zip|hqx|bin)$/i;
+const MAC_ARCHIVE = /\.(sit|sitx|sea|cpt|dmg)(\.hqx|\.bin)?$/i;
+const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+$('mock-note').hidden = API.live;
+if (API.live) document.querySelector('.mock-note').style.display = 'none';
+
+/* ---------- your key ---------- */
+watchKey(() => {
+  $('key-who').innerHTML = KEY ? (KEY.nickname ? `This browser sends as <b>${esc(KEY.nickname)}</b>.` : 'This browser has a key, not yet used.')
+    : 'No key yet. This browser makes one when you first send something.';
+  $('save-key').disabled = !KEY;
+  if (KEY && KEY.nickname) { $('nickname').value = KEY.nickname; $('nickname').readOnly = true; $('nick-hint').textContent = 'Your nickname goes with your key. To send as someone else, use their saved key.'; }
+  else $('nickname').readOnly = false;
+});
+$('save-key').addEventListener('click', saveKeyFile);
+$('load-key-btn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('load-key').click(); } });
+$('load-key').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { if (await useKeyFile(f)) { say('good', `Using the saved key${KEY.nickname ? ' for ' + esc(KEY.nickname) : ''}.`); refresh(); } }
+  catch (err) { say('bad', esc(err.message)); }
+});
+
+// The file goes up with progress, which fetch can't report.
+function put(path, file, sha256, onProgress) {
+  return signed('PUT', path, { sha256 }).then(({ headers }) => new Promise((ok, no) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', API.base + path);
+    for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v);
+    x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
+    x.onload = () => { let out = {}; try { out = JSON.parse(x.responseText); } catch (e) {} ok({ status: x.status, out }); };
+    x.onerror = () => no(new Error('The upload stopped. Check the connection and send it again.'));
+    x.send(file);
+  }));
+}
+
+/* ---------- the mockup's stand-in: kept in this browser ---------- */
+const MOCK = 'evedit-mock-submissions';
+const SAMPLES = [
+  { id: 's1', name: 'Pirate Patrols', version: '1.1', status: 'waiting', votes: { up: 2, down: 1, needed: 4 },
+    notes: ['The patrol mission never ends if you land first.'], sample: true },
+  { id: 's2', name: 'Kestrel Refit', version: '1.2', status: 'published', item: 'red-wing', votes: { up: 4, down: 0, needed: 4 }, notes: [], sample: true },
+  { id: 's3', name: 'Bounty Board', version: '0.9', status: 'held', votes: { up: 1, down: 2, needed: 4 },
+    notes: ['It changes 40 of Nova’s missions and doesn’t say so.', 'My Federation storyline broke after installing it.'], sample: true },
+  { id: 's4', name: 'Shuttle Pack.sit', status: 'refused', reason: 'It’s a StuffIt, Compact Pro or disk image file. Unpack it and zip what’s inside.', sample: true },
+];
+function mockList() { try { return JSON.parse(localStorage.getItem(MOCK)) || []; } catch (e) { return []; } }
+function mockSave(l) { try { localStorage.setItem(MOCK, JSON.stringify(l)); } catch (e) {} }
+
+/* ---------- your submissions ---------- */
+const WORD = { uploading: 'Sending', waiting: 'Waiting', held: 'Held', published: 'Published', rejected: 'Rejected', refused: 'Refused', withdrawn: 'Taken back', expired: 'Not finished' };
+function thumbs(s) {
+  const v = s.votes;
+  if (!v) return '';
+  if (s.status === 'waiting') return `<div class="thumbs"><b>${v.up} of ${v.needed}</b> thumbs up${v.down ? `, ${v.down} down` : ''}. Players try it in the launcher.</div>`;
+  if (s.status === 'held') return `<div class="thumbs"><b>${v.down} thumbs down</b>: held for the owner, who’ll publish it or write to you here. A player can take their thumbs down back.</div>`;
+  return '';
+}
+async function refresh() {
+  let list = [];
+  if (!API.live) list = [...mockList(), ...SAMPLES];
+  else if (KEY) {
+    try { const out = await api('GET', '/v1/submissions'); list = out.submissions; await setNickname(out.nickname); }
+    catch (e) { $('mine').innerHTML = `<li class="none">${esc(e.message)}</li>`; return; }
+  }
+  $('mine').innerHTML = list.length ? list.map(s => `
+    <li>
+      <div class="top"><span class="nm">${esc(s.name)}${s.version ? ` <small>${esc(s.version)}</small>` : ''}</span><span class="status ${s.status}">${WORD[s.status] || s.status}</span></div>
+      ${thumbs(s)}
+      ${s.reason ? `<div class="why">${esc(s.reason)}</div>` : ''}
+      ${(s.status === 'published' ? [] : s.notes || []).map(n => `<div class="why"><b>A player:</b> ${esc(n)}</div>`).join('')}
+      ${s.note ? `<div class="why"><b>The owner:</b> ${esc(s.note)}</div>` : ''}
+      <div class="acts">${s.status === 'published' && s.item ? `<a href="archive.html?item=${encodeURIComponent(s.item)}">See it in the archive</a>` : ''}
+        ${['waiting', 'held', 'uploading'].includes(s.status) ? `<button type="button" data-withdraw="${esc(s.id)}">Take it back</button>` : ''}
+        ${s.sample ? '<span class="sample">sample</span>' : ''}</div>
+    </li>`).join('') : '<li class="none">Nothing sent from this browser yet.</li>';
+}
+$('mine').addEventListener('click', async e => {
+  const b = e.target.closest('[data-withdraw]'); if (!b) return;
+  if (!confirm('Take it back? It leaves the queue and its file is deleted.')) return;
+  if (!API.live) { mockSave(mockList().map(s => s.id === b.dataset.withdraw ? { ...s, status: 'withdrawn', votes: null } : s)); return refresh(); }
+  try { await api('DELETE', '/v1/submissions/' + b.dataset.withdraw); } catch (err) { say('bad', esc(err.message)); }
+  refresh();
+});
+
+/* ---------- the form ---------- */
+let FILE = null, SHA = null;
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('over')));
+drop.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); });
+$('file').addEventListener('change', e => e.target.files[0] && pick(e.target.files[0]));
+async function pick(f) {
+  FILE = null; SHA = null;
+  $('file-err').textContent = '';
+  if (MAC_ARCHIVE.test(f.name)) return fileErr('That’s a StuffIt, Compact Pro or disk image file. Unpack it and zip what’s inside.');
+  if (!EXT.test(f.name)) return fileErr('Send an .evn, .evo, .ev, .rez, .zip, .hqx or .bin file.');
+  if (f.size > MAX) return fileErr('A file can be up to 100 MB. For a bigger TC, ask the owner.');
+  if (!f.size) return fileErr('That file is empty.');
+  $('drop-text').innerHTML = `<span class="picked"><b>${esc(f.name)}</b> · ${size(f.size)}<br><span class="mono">reading it…</span></span>`;
+  const sha = hexOf(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()));
+  FILE = f; SHA = sha;
+  $('drop-text').innerHTML = `<span class="picked"><b>${esc(f.name)}</b> · ${size(f.size)}<br><span class="mono">SHA-256 ${sha.slice(0, 12)}…</span><br><span class="dim">Click or drop to change it</span></span>`;
+  if (!$('name').value) $('name').value = f.name.replace(/\.(evn|evo|ev|rez|zip|hqx|bin)$/i, '').replace(/[_]+/g, ' ').replace(/\.(sit|zip)$/i, '').trim().slice(0, 80);
+}
+function fileErr(t) { $('file-err').textContent = t; $('drop-text').innerHTML = '<span class="big">Drop the file here</span><br><span class="dim">or click to choose it</span>'; }
+
+$('game').addEventListener('change', e => {
+  const g = e.target.selectedOptions[0].dataset.g;
+  $('page').dataset.game = g; $('tc-row').hidden = g !== 'tc';
+});
+$('description').addEventListener('input', e => {
+  const n = e.target.value.length; $('desc-count').textContent = `${n.toLocaleString()} / 2,000`; $('desc-count').classList.toggle('over', n > 2000);
+});
+function creditRow(c = {}) {
+  const row = document.createElement('div');
+  row.className = 'row3';
+  row.innerHTML = `<label class="fld"><span>What</span><input class="f" data-k="what" maxlength="120" placeholder="Shield sprites" value="${esc(c.what || '')}"></label>
+    <label class="fld"><span>From</span><input class="f" data-k="from" maxlength="120" placeholder="A plug-in, or a site" value="${esc(c.from || '')}"></label>
+    <label class="fld"><span>By</span><input class="f" data-k="by" maxlength="120" placeholder="Who made it" value="${esc(c.by || '')}"></label>
+    <button type="button" class="btn rm" aria-label="Remove this line">✕</button>`;
+  row.querySelector('.rm').addEventListener('click', () => { row.remove(); $('add-credit').disabled = false; });
+  $('credits').append(row);
+  $('add-credit').disabled = $('credits').children.length >= 20;
+}
+$('add-credit').addEventListener('click', () => { creditRow(); $('credits').lastElementChild.querySelector('input').focus(); });
+creditRow();
+
+// "1891", "red-cube", or an address with ?id= or ?item=
+function itemId(v) {
+  v = v.trim(); if (!v) return null;
+  const m = v.match(/[?&](?:id|item)=([^&#]+)/);
+  const id = (m ? decodeURIComponent(m[1]) : v).toLowerCase();
+  return ID.test(id) ? id : undefined;
+}
+
+const bot = botCheck($('bot'));
+function progress(frac, text) {
+  $('progress').hidden = frac === null;
+  if (frac !== null) { $('fill').style.width = Math.round(frac * 100) + '%'; $('plbl').textContent = text; }
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  say();
+  document.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+  const bad = (el, msg) => { if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } say('bad', msg); };
+  if (!FILE) return bad($('file'), 'Choose the file to send.');
+  const name = $('name').value.trim();
+  if (!name) return bad($('name'), 'Give it a name.');
+  const tc = $('game').value === 'tc';
+  if (tc && !$('tc').value.trim()) return bad($('tc'), 'Say which TC it’s for.');
+  const updates = itemId($('updates').value);
+  if (updates === undefined) return bad($('updates'), 'That isn’t an archive number or address.');
+  const nickname = $('nickname').value.trim();
+  if (!NICK.test(nickname)) return bad($('nickname'), 'A nickname is 2 to 32 letters, digits, spaces, dots, dashes or underscores.');
+  if ($('description').value.length > 2000) return bad($('description'), 'The description is over 2,000 characters.');
+  if (!$('rights').checked) return bad($('rights'), 'Tick the box to say you may share it.');
+  const fields = {
+    name, version: $('version').value.trim(), game: tc ? $('tc').value.trim() : $('game').value,
+    category: $('category').value, description: $('description').value, by: $('by').value.trim(),
+    credits: [...$('credits').children].map(r => Object.fromEntries([...r.querySelectorAll('[data-k]')].map(i => [i.dataset.k, i.value.trim()])))
+      .filter(c => c.what || c.from || c.by),
+    updates, nickname, rights: true, turnstile: bot.token() || undefined,
+    file: { name: FILE.name, size: FILE.size, sha256: SHA },
+  };
+  $('send').disabled = true;
+  try {
+    if (!KEY) await makeKey();
+    if (!API.live) {
+      progress(1, 'Kept in this browser (mockup).');
+      mockSave([{ id: 'm' + Date.now(), name, version: fields.version, status: 'waiting', votes: { up: 0, down: 0, needed: 4 }, notes: [] }, ...mockList()]);
+      await setNickname(nickname);
+      say('good', '<b>Sent.</b> It’s waiting for players to try it. In this mockup it’s only kept in this browser.');
+    } else {
+      progress(0, 'Starting…');
+      const made = await api('POST', '/v1/submissions', { json: fields });
+      await setNickname(nickname);
+      const up = await put(made.upload, FILE, SHA, f => progress(f, `Sending ${size(FILE.size * f)} of ${size(FILE.size)}…`));
+      const s = up.out.submission, item = up.out.item;
+      if (up.status === 200 && s && s.status === 'published' && item) say('good', `<b>Published.</b> It’s a new version of your own, so it replaced the old one at once. <a href="archive.html?item=${encodeURIComponent(item.id)}">See it in the archive</a>.`);
+      else if (up.status === 200 && s && s.status === 'waiting') say('good', '<b>Sent.</b> It passed the checks and is waiting for players to try it. Its thumbs show here, under Your submissions.');
+      else say('bad', `<b>Not sent.</b> ${esc(s && s.reason || up.out.error || 'The upload failed.')}`);
+      bot.reset();
+    }
+    progress(null);
+    $('form').reset(); FILE = null; SHA = null; fileErr('');
+    $('credits').innerHTML = ''; creditRow(); $('desc-count').textContent = '0 / 2,000'; $('tc-row').hidden = true; $('page').dataset.game = 'evn';
+    keyWatchers.forEach(fn => fn());
+  } catch (err) {
+    progress(null);
+    const item = err.out && err.out.item;
+    say('bad', esc(err.message) + (item ? ` <a href="archive.html?item=${encodeURIComponent(item)}">See it</a>.` : ''));
+    bot.reset();
+  } finally {
+    $('send').disabled = false;
+    refresh();
+  }
+});
+
+loadKey().then(refresh);
+</script>
+</body>
+</html>

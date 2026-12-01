@@ -1,0 +1,41 @@
+# api.evedit.net: ratings and plug-in submissions (site/design/spec.md, "Ratings" and "Submitting a
+# plug-in"). Set up once, by the owner:
+#
+#   npx wrangler login
+#   npx wrangler d1 create evedit-api                (put the database_id it prints below)
+#   npx wrangler d1 execute evedit-api --remote --file site/api/schema.sql
+#   npx wrangler r2 bucket create evedit-pending     (private: give it no public address)
+#   npx wrangler secret put NETWORK_KEY --config site/api/wrangler.toml
+#                                                    (type a long random string; keep it, never share it)
+#   npx wrangler secret put TURNSTILE_SECRET --config site/api/wrangler.toml
+#                                                    (from Cloudflare's Turnstile page, for evedit.net;
+#                                                     its site key goes in site.js)
+#   set OWNER_KEY below to the public key your launcher shows as your key (the owner's first key;
+#   it always carries the nickname Tagban, and links any others)
+#   npx wrangler deploy --config site/api/wrangler.toml
+#
+# The uploader must have put archive/ids.txt and archive/sha256.txt in the bucket first: ratings
+# accept only those ids (and published ones), and submissions already in the archive are turned away.
+
+name = "evedit-api"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+routes = [{ pattern = "api.evedit.net", custom_domain = true }]
+
+[vars]
+ORIGINS = "https://evedit.net,https://www.evedit.net"
+OWNER_KEY = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "evedit-api"
+database_id = "REPLACE_WITH_THE_ID_FROM_d1_create"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "evedit"
+
+[[r2_buckets]]
+binding = "PENDING"
+bucket_name = "evedit-pending"

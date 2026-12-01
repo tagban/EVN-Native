@@ -14,6 +14,10 @@
   .yard .ring::before { left: 50%; top: -4px; width: 1px; height: 8px; }
   .yard .ring::after { top: 50%; left: -4px; height: 1px; width: 8px; }
   .yard .hull { position: relative; }
+  .yard .own { position: relative; filter: drop-shadow(0 6px 20px rgba(0,0,0,.85)); }
+  .yard .own.sharp { image-rendering: pixelated; }
+  .yard.has-own .hull, .yard.has-own .turn { display: none; }
+  .yard:not(.has-own) .own { display: none; }
   .yard .cap { position: absolute; left: 16px; bottom: 12px; font-size: 11px; color: var(--text-dim); }
   .yard .turn { position: absolute; right: 12px; bottom: 8px; display: flex; gap: 0; }
   .yard .turn .btn { min-height: 26px; padding: 0 12px; font-size: 11px; }
@@ -95,12 +99,14 @@
   <nav class="crumbs" aria-label="Breadcrumb"><a href="archive.html">Archive</a><span aria-hidden="true">›</span><a href="archive.html#evn">EV Nova</a><span aria-hidden="true">›</span><a href="archive.html">Plug-ins</a><span aria-hidden="true">›</span><span>PlugPack V18</span></nav>
 
   <section class="hero frame"><div class="in">
-    <div class="viewport yard">
+    <div class="viewport yard has-own" id="yard">
       <div class="stars"></div>
       <img class="planet" data-art="planet-d" alt="">
       <div class="ring" aria-hidden="true"></div>
+      <!-- index.json's picture for this item; without one, the yard shows the turning game sprite -->
+      <img class="own" id="own" alt="">
       <i class="hull spin" id="hull" data-ship="starbridge" data-s="3" role="img" aria-label="A Starbridge, turning"></i>
-      <span class="cap">From the plug-in's own graphics</span>
+      <span class="cap" id="cap">The plug-in's own picture</span>
       <div class="turn"><button class="btn" id="pause">Pause</button></div>
     </div>
     <div class="info">
@@ -117,6 +123,7 @@
         <a class="btn block" href="#">Open in launcher</a>
         <a class="btn block stack" href="#" title="1891_PlugPackV18.zip, as Ambrosia served it">Original file <span class="sub">.zip · 14 MB</span></a>
       </div>
+      <div class="rate" data-rate="1891" data-avg="4.4" data-count="12"></div>
       <p class="fine">The <span class="mono">.evn</span> file is a zip. Renamed to <span class="mono">.zip</span>, its <span class="mono">.rez</span> files work in CE on Windows too. The original file is exactly what Ambrosia served, for classic Mac OS and old Windows; the launcher and the game only list the <span class="mono">.evn</span>.</p>
     </div>
   </div></section>
@@ -218,15 +225,27 @@
 <footer class="foot">
   <div class="wrap">
     <div><h3>evedit.net</h3><p>Not affiliated with or endorsed by ATMOS or Ambrosia Software. Plug-ins belong to their authors.</p></div>
-    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="#">index.json</a></div>
-    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a></div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="#">index.json</a></div>
+    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
     <div><h3>Make plug-ins</h3><a href="#">Plug-in format</a></div>
   </div>
 </footer>
 </div>
 <div class="mock-note">Mockup · description and Ambrosia data are real; files, hashes and conflicts are samples</div>
+<script src="../../../generated/site-art/pics/pictures.js"></script>
 <script src="site.js"></script>
 <script>
+  // The plug-in's own picture, sized like the archive's; if it fails to load, the turning sprite comes back.
+  const own = document.getElementById('own'), yard = document.getElementById('yard'), pic = PICTURES['1891'];
+  function noOwn() { yard.classList.remove('has-own'); document.getElementById('cap').textContent = 'No picture of its own: a ship from the game'; }
+  own.addEventListener('error', noOwn);
+  if (pic) {
+    const fit = fitPic(pic.width, pic.height, 240, 220, 4);
+    own.width = fit.w; own.height = fit.h; own.classList.toggle('sharp', fit.sharp);
+    own.alt = 'PlugPack V18’s own ' + (PICTURE_OF[pic.of] || 'picture');
+    own.src = picURL('1891', pic);
+    document.getElementById('cap').textContent = 'The plug-in’s own ' + (PICTURE_OF[pic.of] || 'picture');
+  } else noOwn();
   const hull = document.getElementById('hull');
   document.getElementById('pause').addEventListener('click', e => {
     const paused = hull.style.animationPlayState === 'paused';

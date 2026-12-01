@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask for a key · evedit.net</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="page" id="page" data-game="evn">
+
+<header class="console"><div class="wrap">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-word">EVEDIT<small>.NET</small></span><span class="brand-sub">the home of EVN-Native</span></span></a>
+  <nav class="nav" aria-label="Site">
+    <a href="index.html">Home</a>
+    <a href="archive.html" aria-current="page">Archive</a>
+    <a href="library-doc.html">Library</a>
+    <a href="#">Docs</a>
+    <a href="#" class="mute">EV Edit<span class="soon">later</span></a>
+  </nav>
+  <a class="btn red get" href="index.html#download">Get the launcher</a>
+  <button class="btn menu-btn" aria-expanded="false">Menu</button>
+  <div class="menu-panel">
+    <a class="btn block" href="index.html">Home</a><a class="btn block" href="archive.html">Archive</a><a class="btn block" href="library-doc.html">Library</a><a class="btn block" href="#">Docs</a><a class="btn block red" href="index.html#download">Get the launcher</a>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">evedit.net</a><span aria-hidden="true">›</span><a href="archive.html">Archive</a><span aria-hidden="true">›</span><a href="submit.html">Submit a plug-in</a><span aria-hidden="true">›</span><span>Ask for a key</span></nav>
+  <div class="sub-head">
+    <h1>Ask for a key</h1>
+    <p class="lede">Your key is what lets you send new versions of your plug-ins. Lost it, on a new computer with no old key to bring over, or made plug-ins that are in the archive already? Ask the owner, who checks it’s you and gives this browser a key for your nickname.</p>
+  </div>
+  <p class="note-mock" id="mock-note" hidden>Mockup: nothing leaves this browser yet. Requests open when evedit.net’s service is set up; until then, what you send here is kept in this browser so you can see how it works.</p>
+
+  <div class="sub-layout">
+    <section class="frame"><div class="in">
+      <div class="plate"><span class="led"></span><h2>Your request</h2></div>
+      <form class="sub" id="form" novalidate>
+        <div class="sec">
+          <h3>What for</h3>
+          <div class="choices" role="radiogroup" aria-label="What for">
+            <label class="choice"><input type="radio" name="kind" value="lost" checked><span>I lost my key, or I’m on a new computer<span class="hint">Your plug-ins are on evedit.net under a nickname, and the browser or EV Edit that sent them is gone. Next time, save your key from the submit page.</span></span></label>
+            <label class="choice"><input type="radio" name="kind" value="claim"><span>Plug-ins in the archive are mine<span class="hint">You made them, perhaps in the Ambrosia years, and want to send new versions.</span></span></label>
+            <label class="choice"><input type="radio" name="kind" value="other"><span>Something else<span class="hint">Anything the owner should look at about your nickname or your plug-ins.</span></span></label>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h3>You</h3>
+          <div class="row2">
+            <label class="fld"><span>Nickname <b>*</b></span><input class="f" id="nickname" maxlength="32" autocomplete="nickname">
+              <span class="hint" id="nick-hint">The nickname you have, or the one you want.</span></label>
+            <label class="fld"><span>E-mail address <b>*</b></span><input class="f" id="email" type="email" maxlength="254" autocomplete="email">
+              <span class="hint">So the owner can write to you if they need to know more.</span></label>
+          </div>
+          <div class="private"><b>Your address is private.</b> Only the owner sees it, and only to check you’re the author. It’s never published, on this site, in the archive or anywhere else. Ask the owner and it’s deleted.</div>
+        </div>
+
+        <div class="sec">
+          <h3>Your plug-ins</h3>
+          <label class="fld" id="items-row"><span>Which plug-ins <b id="items-star" hidden>*</b></span><textarea class="f" id="items" rows="3" placeholder="Their archive numbers or addresses, one a line: 1891, or evedit.net/archive.html?item=1891"></textarea>
+            <span class="hint" id="items-hint">The ones you made. Optional when your key is lost.</span></label>
+          <label class="fld"><span>How the owner can tell it’s you</span><textarea class="f" id="proof" maxlength="2000" rows="5" placeholder="A readme that names you, your old site, the e-mail address in the readme, or something only the author would have"></textarea><span class="count" id="proof-count">0 / 2,000</span></label>
+        </div>
+
+        <div class="sec">
+          <div class="bot" id="bot">The bot check goes here (Cloudflare Turnstile: no puzzle, it just watches for bots).</div>
+          <div class="said" id="said" role="status" aria-live="polite" hidden></div>
+          <div class="send"><button type="submit" class="btn red big" id="send">Send the request</button></div>
+        </div>
+      </form>
+    </div></section>
+
+    <div class="sub-side">
+      <section class="frame thin"><div class="in">
+        <div class="plate"><span class="led"></span><h2>What happens next</h2></div>
+        <ol class="steps">
+          <li>The owner reads it.<span class="hint">They may write to you at that address, to check it’s you.</span></li>
+          <li>Granted, this browser’s key is yours.<span class="hint">It sends as your nickname, and the plug-ins named become yours: new versions you send go out at once. Save the key from the submit page to keep it.</span></li>
+          <li>Or the owner says why not, here.<span class="hint">The address is deleted from the request once it’s decided. It’s kept with your nickname only when it’s granted, to check later requests against.</span></li>
+        </ol>
+      </div></section>
+
+      <section class="frame thin"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Your requests</h2></div>
+        <ul class="mine" id="mine"><li class="none">Nothing asked from this browser yet.</li></ul>
+      </div></section>
+
+      <section class="frame thin"><div class="in">
+        <div class="plate"><span class="led"></span><h2>This browser’s key</h2></div>
+        <div class="keybox">
+          <div class="who" id="key-who">No key yet. This browser makes one when you send the request.</div>
+          <div class="hint">The request carries this browser’s key, and granting it gives that key your nickname. Nothing is sent to you by mail. To ask from EV Edit’s key instead, load its saved key on the <a href="submit.html">submit page</a> first.</div>
+        </div>
+      </div></section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <h3>Sending a plug-in</h3>
+      <p>What you send stays yours. evedit.net shares it free, converted for EVN-Native and beside your original file, and takes it down when you ask: write to <span class="mono">takedown@evedit.net</span>.</p>
+    </div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="#">index.json</a></div>
+    <div><h3>Make plug-ins</h3><a href="#">Plug-in format</a><a href="#">Nova's resource types</a><a href="#">EV Edit (later)</a></div>
+    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
+  </div>
+</footer>
+</div>
+<div class="mock-note">Mockup · evedit.net’s service isn’t set up yet; nothing is sent</div>
+<script src="site.js"></script>
+<script src="keys.js"></script>
+<script>
+// Asking the owner for a key (spec: "Asking for a key"). With the service live (API.live, site.js)
+// it signs the request with this browser's key (keys.js), so granting it gives that key the
+// nickname; until then it keeps what you send in this browser, without the address.
+$('mock-note').hidden = API.live;
+if (API.live) document.querySelector('.mock-note').style.display = 'none';
+const KIND = { lost: 'Lost key', claim: 'Claiming plug-ins', other: 'Something else' };
+const WORD = { open: 'Waiting', granted: 'Granted', declined: 'Declined' };
+const EMAIL = /^[^\s@<>()",;:]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+const kind = () => document.querySelector('input[name=kind]:checked').value;
+
+watchKey(() => {
+  $('key-who').innerHTML = KEY ? (KEY.nickname ? `This browser sends as <b>${esc(KEY.nickname)}</b>.` : 'This browser has a key, with no nickname yet.')
+    : 'No key yet. This browser makes one when you send the request.';
+  if (KEY && KEY.nickname) { $('nickname').value = KEY.nickname; $('nickname').readOnly = true; $('nick-hint').textContent = 'This browser’s key has it already.'; }
+});
+
+function sayKind() {
+  const claim = kind() === 'claim';
+  $('items-star').hidden = !claim;
+  $('items-hint').textContent = claim ? 'The ones you made.' : 'Optional: any that are yours.';
+}
+document.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', sayKind));
+sayKind();
+$('proof').addEventListener('input', e => {
+  const n = e.target.value.length; $('proof-count').textContent = `${n.toLocaleString()} / 2,000`; $('proof-count').classList.toggle('over', n > 2000);
+});
+
+// "1891", "red-cube", or an address with ?id= or ?item=, one a line or with commas
+function items(v) {
+  const out = [];
+  for (let s of v.split(/[\n,]+/)) {
+    s = s.trim(); if (!s) continue;
+    const m = s.match(/[?&](?:id|item)=([^&#\s]+)/);
+    const id = (m ? decodeURIComponent(m[1]) : s).toLowerCase();
+    if (!ID.test(id)) return { bad: s };
+    if (!out.includes(id)) out.push(id);
+  }
+  return { ids: out };
+}
+
+/* ---------- the mockup's stand-in ---------- */
+const MOCK = 'evedit-mock-key-requests';
+const SAMPLES = [
+  { id: 's1', nickname: 'Old Author', kind: 'claim', items: ['1891'], status: 'granted', note: 'Welcome back. The readme’s address matched.', sample: true },
+];
+function mockList() { try { return JSON.parse(localStorage.getItem(MOCK)) || []; } catch (e) { return []; } }
+function mockSave(l) { try { localStorage.setItem(MOCK, JSON.stringify(l)); } catch (e) {} }
+
+async function refresh() {
+  let list = [];
+  if (!API.live) list = [...mockList(), ...SAMPLES];
+  else if (KEY) {
+    try { const out = await api('GET', '/v1/key-requests'); list = out.requests; await setNickname(out.nickname); }
+    catch (e) { $('mine').innerHTML = `<li class="none">${esc(e.message)}</li>`; return; }
+  }
+  $('mine').innerHTML = list.length ? list.map(q => `
+    <li>
+      <div class="top"><span class="nm">${esc(q.nickname)} <small>${KIND[q.kind] || ''}</small></span><span class="status ${q.status}">${WORD[q.status] || q.status}</span></div>
+      ${q.items.length ? `<div class="why">${q.items.map(i => `<a href="archive.html?item=${encodeURIComponent(i)}">${esc(i)}</a>`).join(', ')}</div>` : ''}
+      ${q.status === 'open' ? '<div class="why">The owner hasn’t answered yet.</div>' : ''}
+      ${q.status === 'granted' ? `<div class="why">This browser sends as ${esc(q.nickname)}. <a href="submit.html">Send a plug-in</a>, and save your key there.</div>` : ''}
+      ${q.note ? `<div class="why"><b>The owner:</b> ${esc(q.note)}</div>` : ''}
+      ${q.sample ? '<div class="acts"><span class="sample">sample</span></div>' : ''}
+    </li>`).join('') : '<li class="none">Nothing asked from this browser yet.</li>';
+}
+
+const bot = botCheck($('bot'));
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  say();
+  document.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+  const bad = (el, msg) => { if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } say('bad', msg); };
+  const nickname = $('nickname').value.trim();
+  if (!NICK.test(nickname)) return bad($('nickname'), 'A nickname is 2 to 32 letters, digits, spaces, dots, dashes or underscores.');
+  const email = $('email').value.trim();
+  if (!EMAIL.test(email)) return bad($('email'), 'Give an e-mail address the owner can write to.');
+  const it = items($('items').value);
+  if (it.bad) return bad($('items'), `“${esc(it.bad)}” isn’t an archive number or address.`);
+  if (kind() === 'claim' && !it.ids.length) return bad($('items'), 'Say which plug-ins are yours.');
+  if (it.ids.length > 50) return bad($('items'), 'Up to 50 plug-ins in one request.');
+  if ($('proof').value.length > 2000) return bad($('proof'), 'That’s over 2,000 characters.');
+  $('send').disabled = true;
+  try {
+    if (!KEY) await makeKey();
+    if (!API.live) {
+      // the mockup keeps no address
+      mockSave([{ id: 'm' + Date.now(), nickname, kind: kind(), items: it.ids, status: 'open' }, ...mockList()]);
+      say('good', '<b>Sent.</b> The owner will look at it. In this mockup it’s only kept in this browser, and the address isn’t kept at all.');
+    } else {
+      await api('POST', '/v1/key-requests', { json: { nickname, email, kind: kind(), items: it.ids, proof: $('proof').value, turnstile: bot.token() || undefined } });
+      say('good', '<b>Sent.</b> The owner will look at it, and may write to you. The answer shows here, under Your requests.');
+    }
+    $('form').reset(); sayKind(); $('proof-count').textContent = '0 / 2,000';
+    keyWatchers.forEach(fn => fn());
+  } catch (err) {
+    say('bad', esc(err.message));
+  } finally {
+    bot.reset();
+    $('send').disabled = false;
+    refresh();
+  }
+});
+
+loadKey().then(refresh);
+</script>
+</body>
+</html>
