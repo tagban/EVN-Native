@@ -163,8 +163,19 @@ The owner asked for this on 2026-12-01. Each item's page offers both its file an
   the archive's detail panel. It appears under ours as "Original file", with its format and size.
   The format comes from the file's extension, or from its contents when it has none (one EVO file is
   MacBinary with no extension, so it shows as `.bin`). The download keeps Ambrosia's file name.
-- **Guides and utilities** have no file of ours. For utilities, the original is the only download.
-  Guides are read in the library, and their original sits beside it.
+- **Guides and utilities** usually have no file of ours. For utilities, the original is the only
+  download. Guides are read in the library, and their original sits beside it.
+- **Guides and utilities that hold game data** do get ours too (the owner decided on 2026-12-01).
+  Game data means any of Nova's 23 data types, the `TYPES` in
+  [tools/nova_types.py](../../tools/nova_types.py), such as `chär`, `shïp`, `spöb`, `sÿst`, `cölr`,
+  `shän` and `spïn`. A tool's own interface (`DITL`, `DLOG`, `MENU`), editor templates (`TMPL`) and
+  bare pictures don't count.
+  - In Nova's collection, 10 qualify: Char Pick, EV-Nova Guide, redhypergate, WinNova Resolution
+    Patcher, AbsoluteMinimum, AddShips, PaintOutfitTutorial, SAE Development Package, ShpBits and
+    TutorialsInS.
+  - SpacePort (2257) has a few `bööm` resources, but they belong to the porting tool itself, so it
+    stays original-only.
+  - These items keep their category, and the launcher's Archive lists them with it.
 - **Missing items** still offer their original when it holds anything. For example, a StuffIt
   archive our converter can't open may still open on an old Mac. The original isn't offered when
   there's nothing in it. The 2026-12-01 survey of the owner's archive found three kinds:
@@ -173,6 +184,14 @@ The owner asked for this on 2026-12-01. Each item's page offers both its file an
     lost its resource fork (6), and ARPIA2's 83-byte redirect page (1)
   - zips holding only empty files, like Dësc Fixer's
   The converter decides which originals are offered, and says so by leaving out `source.path`.
+- **An original that's a folder rather than one file** is offered as a zip we make. That's the
+  case for the 3 Colosseum items, which have no Ambrosia number. The zip is stored, not
+  compressed, so every file inside is byte for byte what's in the folder. `.DS_Store` is left out.
+  Their files are already MacBinary, RTF, PNG and MP3, so nothing is lost. The zip has its files in
+  sorted order with their own dates in UTC, so building it twice, on any machine, gives the same
+  SHA-256. `source.zipped`
+  is true for these, and the button says "Original files, zipped here" instead of claiming
+  Ambrosia's bytes.
 
 ## Where the files live
 
@@ -183,12 +202,21 @@ copies of `index.json` keep working.
 
 | Address under `files.evedit.net` | What |
 | --- | --- |
-| `archive/<game>/<item id>/<first 12 hex digits of SHA-256>/<file name>` | each item's file and its original, side by side; `<game>` is `evn`, `evo` or `ev`, and the item id is its Ambrosia number (items published from EV Edit later get ids of their own) |
+| `archive/<game>/<item id>/<first 12 hex digits of SHA-256>/<file name>` | each item's file and its original, side by side; `<game>` is `evn`, `evo` or `ev`, and `<item id>` is the item's `id` (below) |
 | `mirror/<id>/<first 12 hex digits of SHA-256>/<file name>` | the game and TCs, as on download.escape-velocity.games, for when that site is down ([tools/mirror.py](../../tools/mirror.py)) |
 | `mirror/mirror.json` | the list of those, also at `evedit.net/archive/mirror.json` |
 
-- In addresses, characters other than letters, digits, `.`, `-` and `_` become `_`. The download is
-  still saved under the real name.
+- **An item's `id`** is a string, and it never changes once the item is posted:
+  - its Ambrosia add-on number, as digits (`"1891"`)
+  - for an item with no number, a slug of its name: lowercase ASCII letters and digits, with each run
+    of anything else turned into one `-` (`"red-cube"`, `"colosseum-1-2-part-1"`). A slug must
+    have a letter in it, so it can't clash with a number: a name with no letters gets `item-` in
+    front. If two items' slugs match, the later one gets `-2`.
+  - Items published from EV Edit later get slugs the same way.
+  - The 2026-12-01 conversion found 10 items with no number: 7 in Nova's Misc folder and the 3
+    Colosseum folders.
+- In addresses, each character other than ASCII letters, digits, `.`, `-` and `_` becomes one `_`
+  (`Dësc` becomes `D_sc`). The download is still saved under the real name.
 - Files are cached for a year, because an address never changes its bytes. `index.json` and
   `mirror.json` are checked on every fetch.
 - **Size,** measured on 2026-12-01: the originals come to 1.71 GB in 2,020 files. That's 1.40 GB

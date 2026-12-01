@@ -26,7 +26,8 @@ each item's file and its original side by side (site/design/spec.md, "Where the 
     python3 tools/mirror.py           check the local copies against the original site, write
                                       generated/mirror/mirror.json, list what --upload would send
     python3 tools/mirror.py --upload  send the files and mirror.json to R2, then mirror.json to
-                                      DreamHost (ssh host "evedit" in ~/.ssh/config)
+                                      DreamHost (ssh host "evedit" in ~/.ssh/config); add --r2-only
+                                      to leave DreamHost for later
     python3 tools/mirror.py --verify  download each file from the mirror and check its SHA-256,
                                       and check both published copies of mirror.json
 
@@ -34,7 +35,8 @@ each item's file and its original side by side (site/design/spec.md, "Where the 
 R2 API token; nothing here stores a key:
 
     brew install rclone
-    rclone config     (new remote "evedit-r2", storage "s3", provider "Cloudflare")
+    rclone config     (new remote "evedit", storage "s3", provider "Cloudflare", region "auto",
+                       the endpoint Cloudflare shows with the token)
 """
 import argparse
 import hashlib
@@ -52,7 +54,7 @@ OUT = os.path.join(ROOT, 'generated', 'mirror')
 PRIMARY = 'https://download.escape-velocity.games/'
 FILES_URL = 'https://files.evedit.net/'
 SITE_URL = 'https://evedit.net/archive/mirror.json'
-REMOTE = 'evedit-r2:evedit-files'
+REMOTE = 'evedit:evedit'  # rclone remote 'evedit', bucket 'evedit'
 SSH_HOST = 'evedit'
 SITE_DIR = 'evedit.net/archive'
 
@@ -131,7 +133,7 @@ def run(cmd):
     subprocess.run(cmd, check=True)
 
 
-def upload(uploads, manifest, remote, ssh_host):
+def upload(uploads, manifest, remote, ssh_host, site=True):
     if not shutil.which('rclone'):
         sys.exit('rclone is not installed. Run: brew install rclone, then rclone config (see the top of this file).')
     remotes = subprocess.run(['rclone', 'listremotes'], capture_output=True, text=True).stdout.split()
@@ -142,11 +144,14 @@ def upload(uploads, manifest, remote, ssh_host):
              '--header-upload', FOREVER])
     run(['rclone', 'copyto', manifest, '%s/mirror/mirror.json' % remote, '--s3-no-check-bucket',
          '--header-upload', FRESH])
+    if not site:
+        print('DreamHost skipped (--r2-only): run --upload again once ssh %s works' % ssh_host)
+        return
     run(['ssh', ssh_host, 'mkdir -p ' + SITE_DIR])
     run(['scp', '-q', manifest, '%s:%s/mirror.json' % (ssh_host, SITE_DIR)])
 
 
-def verify(entries, manifest, files_url):
+def verify(entries, manifest, files_url, site=True):
     bad = 0
     for e in entries:
         url = e['urls'][-1]
@@ -161,7 +166,7 @@ def verify(entries, manifest, files_url):
         bad += not ok
     with open(manifest, 'rb') as f:
         local = f.read()
-    for url in (SITE_URL, files_url + 'mirror/mirror.json'):
+    for url in ((SITE_URL,) if site else ()) + (files_url + 'mirror/mirror.json',):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=20) as r:
                 ok = r.read() == local
@@ -177,6 +182,7 @@ def verify(entries, manifest, files_url):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--upload', action='store_true', help='send the files and mirror.json to R2 and DreamHost')
+    ap.add_argument('--r2-only', action='store_true', help='leave out the copy of mirror.json on DreamHost (with --upload or --verify)')
     ap.add_argument('--verify', action='store_true', help='download from the mirror and check every SHA-256')
     ap.add_argument('--remote', default=REMOTE, help='rclone remote and bucket (default %(default)s)')
     ap.add_argument('--files-url', default=FILES_URL, help='the bucket\'s public address (default %(default)s)')
@@ -191,12 +197,12 @@ def main():
     print('wrote %s' % os.path.relpath(manifest, ROOT))
 
     if args.upload:
-        upload(uploads, manifest, args.remote, args.ssh_host)
+        upload(uploads, manifest, args.remote, args.ssh_host, site=not args.r2_only)
     elif not args.verify:
         print('nothing sent; --upload sends %d files and mirror.json to %s, and mirror.json to %s:%s/'
               % (len(uploads), args.remote, args.ssh_host, SITE_DIR))
     if args.verify:
-        sys.exit(1 if verify(entries, manifest, files_url) else 0)
+        sys.exit(1 if verify(entries, manifest, files_url, site=not args.r2_only) else 0)
 
 
 if __name__ == '__main__':
