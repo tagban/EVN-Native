@@ -453,10 +453,17 @@ back, and every resource must come back the same.
   What it found about the archive's files is in [plugin-format.md](plugin-format.md), sections 4
   to 6.
 - **EV and EV Override listed (2026-12-01):** 758 downloads (EV Override 237, EV 521), 540 of them
-  plug-ins marked `needs-port`, with their originals and pictures offered.
+  plug-ins, with their originals and pictures offered.
+- **EV and EV Override ported (2026-12-01):** our own porter (`crates/evfiles/src/port.rs`,
+  [plugin-format.md](plugin-format.md) section 8) rewrites their records in Nova's layout for *EV
+  Override for Nova* and *EV Classic for Nova* 1.1.6, as those TCs' makers did, and turns their
+  sprite sheets into `rlëD`. 535 became `.evo` (126) and `.ev` (409) files, status `ported`, 310 MB
+  in all; the other 5 held nothing Nova uses (dialogs, templates, code). Records that replace the
+  TCs' own agree with the TCs' in more than 99% of their words for every type but weapons (98%),
+  where the TCs' makers tuned values by hand. Nova's 1,195 items came out byte for byte the same.
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
-  archives; port EV and EV Override plug-ins (`.ev`, `.evo`) with our own porter; the boot check
-  on each converted file.
+  archives; the boot check on each converted and ported file; disaster news (`crön` events, as
+  the TCs made them).
 
 **EV Edit** ([evedit.net](https://evedit.net), after M5). A plug-in editor for Windows, macOS and
 Linux:

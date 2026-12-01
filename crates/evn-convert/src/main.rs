@@ -10,27 +10,30 @@
 //!
 //! `--evo` and `--ev` are EV Override's and Escape Velocity's folders of downloads, laid out the
 //! same way; `--evo-files` and `--ev-files` the `Nova Files` of *EV Override for Nova* and *EV
-//! Classic for Nova*, the games EVN-Native plays them with. Their plug-ins are listed as
-//! `needs-port`: originals offered, with a picture, but no file of ours until they're ported.
+//! Classic for Nova*, the games EVN-Native plays them with. Their plug-ins are ported onto the
+//! Nova engine for that TC (`evfiles::port`) and become `.evo` and `.ev` files, status `ported`;
+//! without the TC's files they're listed as `needs-port`, originals offered with a picture.
 //!
 //! `<downloads>` holds one folder per category (`Plugins`, `Cheats`, `Guides`, `Utilities`,
 //! `Misc`), as Ambrosia's archive is laid out. Each file or folder in them is one item. Each item
 //! that holds a Nova plug-in becomes `<output>/<category>/<name>.evn`, except a utility (kept as it
 //! was) or a guide without game data; every item gets an entry in `<output>/index.json`, with its
-//! status. See docs/plugin-format.md section 6.
+//! status, and `<output>/porting.json` counts them for evedit.net's tracker. See
+//! docs/plugin-format.md section 6.
 //!
 //! The downloads are only read. StuffIt and the like are unpacked by `unar` into a scratch folder
 //! inside `<output>`, which is removed afterwards. Nothing from a download is run.
 
 mod ambrosia;
 mod picture;
+mod porting;
 mod unar;
 
 use evfiles::evn::{self, Converted, Entry as EvnEntry, PluginJson, Source};
 use evfiles::plugin::{Game, What, classify, stand_in};
 use evfiles::sniff::sniff;
 use evfiles::unpack::{Leaf, Unopened, Unpacker};
-use evfiles::{MacFile, OsType, ResourceFile, nova, rez, sha256_hex};
+use evfiles::{MacFile, OsType, ResourceFile, nova, port, rez, sha256_hex};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -58,11 +61,13 @@ struct Args {
     explain: Vec<PathBuf>,
     /// Where `--explain` lets unar unpack (a new folder under `generated/`).
     work: Option<PathBuf>,
+    /// `--porting <output>`: make that output's `porting.json` again from its `index.json`.
+    porting: Option<PathBuf>,
 }
 
 fn usage() -> ! {
     eprintln!(
-        "usage: evn-convert <downloads> <output> [--index <saved index page>] [--nova-files <dir>]\n                   [--evo <downloads> [--evo-index <page>] [--evo-files <dir>]] [--ev <downloads> [--ev-index <page>] [--ev-files <dir>]]\n                   [--unar <path> | --no-unar] [--only <text>] [--keep-unported <dir>]\n       evn-convert --explain <file>... [--work <dir>]   (what a download unpacks to, and what each file is;\n                                   unar unpacks StuffIt and the like into <dir>, a new folder under generated/)"
+        "usage: evn-convert <downloads> <output> [--index <saved index page>] [--nova-files <dir>]\n                   [--evo <downloads> [--evo-index <page>] [--evo-files <dir>]] [--ev <downloads> [--ev-index <page>] [--ev-files <dir>]]\n                   [--unar <path> | --no-unar] [--only <text>] [--keep-unported <dir>]\n       evn-convert --explain <file>... [--work <dir>]   (what a download unpacks to, and what each file is;\n                                   unar unpacks StuffIt and the like into <dir>, a new folder under generated/)\n       evn-convert --porting <output>   (its porting.json again, from its index.json)"
     );
     std::process::exit(2)
 }
@@ -86,6 +91,7 @@ fn parse_args() -> Args {
         only: None,
         explain: Vec::new(),
         work: None,
+        porting: None,
     };
     let mut explain = false;
     let mut it = std::env::args().skip(1);
@@ -105,6 +111,10 @@ fn parse_args() -> Args {
             "--no-unar" => a.no_unar = true,
             "--only" => a.only = Some(val()),
             "--work" => a.work = Some(val().into()),
+            "--porting" => {
+                a.porting = Some(val().into());
+                return a;
+            }
             "--explain" => explain = true,
             "-h" | "--help" => usage(),
             s if s.starts_with("--") => usage(),
@@ -839,6 +849,8 @@ struct Ctx {
     nova: Option<picture::Base>,
     /// Every game's own resources, for items filed with another game's add-ons.
     bases: HashMap<Game, picture::Base>,
+    /// EV Override's and EV's TCs, which their plug-ins are ported for.
+    ports: HashMap<Game, port::Base>,
     keep_unported: Option<PathBuf>,
     unar: Option<unar::Unar>,
     used_names: HashSet<String>,
@@ -1257,7 +1269,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
     }
     for x in &other_game {
         item.notes.push(format!(
-            "{x}; not converted (EV and EV Override plug-ins are ported later)"
+            "{x}; not converted (EV and EV Override plug-ins are ported from their own archives)"
         ));
     }
     for x in &broken {
@@ -1302,15 +1314,13 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         };
         return (item, shapes);
     }
-    // EV and EV Override: listed, with a picture, but no file of ours until they're ported.
+    // EV and EV Override: ported onto the Nova engine for their TC, when its files were given;
+    // else listed, with a picture, but no file of ours.
     let category = d.category.as_str();
+    let mut ported = false;
     if ctx.game != Game::Nova {
         if AS_IS.contains(&category) || PAGES.contains(&category) {
             return (item, shapes);
-        }
-        item.status = "needs-port";
-        if plugs.is_empty() {
-            item.notes.push("movies or music only; no resources".into());
         }
         plugs.sort_by_key(|p| p.path.to_lowercase());
         if let Some(dir) = &ctx.keep_unported {
@@ -1325,18 +1335,48 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
                 }
             }
         }
-        for p in &plugs {
-            for r in &p.resources.resources {
-                *item.resources.entry(r.kind.text()).or_default() += 1;
-            }
-        }
+        // Its picture, from the plug-in as it was (by its own game's numbering).
         let loaded = plugs.iter().flat_map(|p| p.resources.resources.iter());
         if let Some(p) =
             picture::pick_classic(game, loaded, ctx.bases.get(&game), &item.source.sha256)
         {
             set_picture(&mut item, ctx, game, p);
         }
-        return (item, shapes);
+        let Some(base) = ctx.ports.get(&game) else {
+            item.status = "needs-port";
+            if plugs.is_empty() {
+                item.notes.push("movies or music only; no resources".into());
+            }
+            for p in &plugs {
+                for r in &p.resources.resources {
+                    *item.resources.entry(r.kind.text()).or_default() += 1;
+                }
+            }
+            return (item, shapes);
+        };
+        let files: Vec<ResourceFile> = plugs.iter().map(|p| p.resources.clone()).collect();
+        let out = port::port(game, &files, base);
+        for n in out.notes {
+            item.notes.push(format!("ported: {n}"));
+        }
+        for (p, f) in plugs.iter_mut().zip(out.files) {
+            p.resources = f;
+            p.original = None;
+        }
+        plugs.retain(|p| {
+            if p.resources.resources.is_empty() {
+                item.notes.push(format!(
+                    "{}: nothing left once ported (Nova has no use for its resources); left out",
+                    p.path
+                ));
+            }
+            !p.resources.resources.is_empty()
+        });
+        if plugs.is_empty() && media.is_empty() {
+            item.status = "not-a-plugin";
+            return (item, shapes);
+        }
+        ported = true;
     }
     // No file of ours for a utility, or for a guide without game data.
     if AS_IS.contains(&category) {
@@ -1411,6 +1451,8 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
 
     let from = if plugs.is_empty() {
         "media"
+    } else if ported {
+        game_dir(game)
     } else if plugs.iter().any(|p| !p.from_rez) {
         "mac-resource-fork"
     } else {
@@ -1429,7 +1471,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
     for p in &plugs {
         for r in &p.resources.resources {
             *resources.entry(r.kind.text()).or_default() += 1;
-            if let Some(nova) = &ctx.nova {
+            if let Some(nova) = ctx.bases.get(&game) {
                 let side = if nova.contains_key(&(r.kind, r.id)) {
                     &mut changes.replaced
                 } else {
@@ -1440,16 +1482,17 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         }
     }
     item.resources = resources;
-    if ctx.nova.is_some() {
+    if ctx.bases.contains_key(&game) {
         item.changes = Some(changes);
     }
 
+    let status = if ported { "ported" } else { "converted" };
     let plugin = PluginJson {
         format: evn::FORMAT,
         name: item.name.clone(),
         version: None,
         author: item.author.clone(),
-        game: ctx.game.name().into(),
+        game: game.name().into(),
         game_min_version: None,
         category: d.category.clone(),
         tc: item.tc,
@@ -1462,7 +1505,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         converted: Some(Converted {
             from: from.into(),
             by: BY.into(),
-            status: "converted".into(),
+            status: status.into(),
             via: via.clone(),
         }),
     };
@@ -1470,7 +1513,8 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         Ok(b) => b,
         Err(e) => {
             item.status = "error";
-            item.notes.push(format!("writing the .evn failed: {e}"));
+            item.notes
+                .push(format!("writing the .{} failed: {e}", game_dir(game)));
             return (item, shapes);
         }
     };
@@ -1481,19 +1525,22 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         &order.iter().map(|&i| &plugs[i]).collect::<Vec<_>>(),
     ) {
         item.status = "error";
-        item.notes
-            .push(format!("the .evn didn't read back the same: {e}"));
+        item.notes.push(format!(
+            "the .{} didn't read back the same: {e}",
+            game_dir(game)
+        ));
         return (item, shapes);
     }
 
     let folder = windows_safe(&d.category);
-    let mut name = format!("{out_stem}.evn");
+    let ext = game_dir(game);
+    let mut name = format!("{out_stem}.{ext}");
     let mut n = 2;
     while !ctx
         .used_names
         .insert(format!("{folder}/{name}").to_lowercase())
     {
-        name = format!("{out_stem} {n}.evn");
+        name = format!("{out_stem} {n}.{ext}");
         n += 1;
     }
     let out_path = ctx.output.join(&folder).join(&name);
@@ -1505,7 +1552,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
             .push(format!("can't write {}: {e}", out_path.display()));
         return (item, shapes);
     }
-    item.status = "converted";
+    item.status = status;
     let sha = sha256_hex(&bytes);
     // Ours is offered, except for a TC played as its own game.
     match PLAYED_AS_GAMES.iter().find(|(id, _)| *id == item.id) {
@@ -1521,11 +1568,11 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
     item.size = Some(bytes.len());
     item.sha256 = Some(sha);
     // Its picture: one of its own ships, picked by its download's SHA-256 (the files in the order
-    // the game loads them).
+    // the game loads them). A ported plug-in has its own already.
     let loaded = order
         .iter()
         .flat_map(|&i| plugs[i].resources.resources.iter());
-    if let Some(p) = picture::pick(loaded, ctx.nova.as_ref(), &item.source.sha256) {
+    if !ported && let Some(p) = picture::pick(loaded, ctx.nova.as_ref(), &item.source.sha256) {
         set_picture(&mut item, ctx, game, p);
     }
     item.converted = Some(ItemConverted {
@@ -1537,7 +1584,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
 }
 
 /// The game an item in `archive`'s add-ons is for: another game when every plug-in with a Finder
-/// type names that one (Nova's archive is Nova's: its other games' plug-ins wait to be ported).
+/// type names that one (Nova's archive is Nova's: other games' plug-ins in it aren't ported).
 fn item_game(archive: Game, plugs: &[Plug]) -> Game {
     if archive == Game::Nova {
         return archive;
@@ -1621,6 +1668,23 @@ fn verify(bytes: &[u8], plugin: &PluginJson, plugs: &[&Plug]) -> Result<(), Stri
 }
 
 // ---------------------------------------------------------------------------------------------
+
+/// A TC's records, strings and sprites, for porting its game's plug-ins.
+fn load_port_base(dir: &Path) -> std::io::Result<port::Base> {
+    let mut base = port::Base::default();
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(dir)?
+        .map(|e| e.map(|e| e.path()))
+        .collect::<std::io::Result<_>>()?;
+    paths.sort();
+    for p in paths {
+        if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("rez")) {
+            let rf = rez::read(&std::fs::read(&p)?)
+                .map_err(|e| std::io::Error::other(format!("{}: {e}", p.display())))?;
+            base.add(&rf);
+        }
+    }
+    Ok(base)
+}
 
 fn load_nova_files(dir: &Path) -> std::io::Result<picture::Base> {
     let mut set = picture::Base::new();
@@ -1738,6 +1802,16 @@ fn explain(paths: &[PathBuf], unar: Option<PathBuf>, work: Option<&Path>) {
 
 fn main() {
     let args = parse_args();
+    if let Some(dir) = &args.porting {
+        match porting::rewrite(dir) {
+            Ok(p) => println!("{}", p.display()),
+            Err(e) => {
+                eprintln!("can't make porting.json: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if !args.explain.is_empty() {
         let unar = if args.no_unar {
             None
@@ -1768,6 +1842,7 @@ fn main() {
         index: ambrosia::Index::empty(),
         nova: None,
         bases: HashMap::new(),
+        ports: HashMap::new(),
         keep_unported: args.keep_unported.clone(),
         unar: unar.map(|p| unar::Unar::new(p, work.clone())),
         used_names: HashSet::new(),
@@ -1797,6 +1872,13 @@ fn main() {
                 std::process::exit(1)
             });
             ctx.bases.insert(*game, b);
+            if *game != Game::Nova {
+                let b = load_port_base(p).unwrap_or_else(|e| {
+                    eprintln!("can't read {}: {e}", p.display());
+                    std::process::exit(1)
+                });
+                ctx.ports.insert(*game, b);
+            }
         }
     }
     let mut summary = Summary::default();
@@ -1923,6 +2005,12 @@ fn main() {
     if let Err(e) = std::fs::write(&index_path, json) {
         eprintln!("can't write {}: {e}", index_path.display());
         std::process::exit(1);
+    }
+    // The tracker's counts, from the same index.
+    match serde_json::to_value(&index).map(|v| porting::write(&args.output, &v)) {
+        Ok(Ok(_)) => {}
+        Ok(Err(e)) => eprintln!("can't write porting.json: {e}"),
+        Err(e) => eprintln!("can't count porting.json: {e}"),
     }
 
     let s = &index.summary;
