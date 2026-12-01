@@ -231,6 +231,7 @@ footer .path { color: var(--dim); max-width: 520px; overflow: hidden; text-overf
 .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: 12px; }
 .link:hover { text-decoration: underline; }
 .version { color: #5f636c; }
+.update { color: #fff; background: var(--accent); padding: 2px 9px; border-radius: 9px; font-weight: 600; }
 
 /* --- evedit.net (evedit.js): waiting plug-ins, the Archive, the key, the owner's tools --- */
 .review-opt { display: flex; align-items: center; gap: 8px; margin: -2px 0 8px; font-size: 12px; color: var(--dim); cursor: pointer; }

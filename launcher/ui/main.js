@@ -245,6 +245,35 @@ $("task-cancel").onclick = async () => {
 $("open-plugins").onclick = () => invoke("open_folder", { which: "plugins" });
 $("open-pilots").onclick = () => invoke("open_folder", { which: "pilots" });
 $("open-log").onclick = () => invoke("open_folder", { which: "log" });
+
+// The launcher's own updates (update.rs): GitHub's latest release of EVN-Native, when it's newer than
+// this one, shows in the footer and opens its page. Checked as the window opens (GitHub at most every
+// 12 hours) and when the version is clicked.
+let release = null;
+function showUpdate(r) {
+  release = r || null;
+  $("update").hidden = !release;
+  if (release) {
+    $("update").textContent = `EV Nova ${release.version} is out: get it`;
+    $("update").title = release.name;
+  }
+}
+$("update").onclick = () => release && invoke("open_release", { url: release.url });
+$("version").onclick = async () => {
+  const v = $("version");
+  const was = `v${state ? state.version : ""}`;
+  v.textContent = "Checking…";
+  let said = "Up to date";
+  try {
+    showUpdate(await invoke("check_update", { force: true }));
+    if (release) said = was;
+  } catch (err) {
+    said = "Couldn't reach GitHub";
+  }
+  v.textContent = said;
+  setTimeout(() => (v.textContent = was), 2500);
+};
+invoke("check_update", { force: false }).then(showUpdate).catch(() => {});
 $("play-go").onclick = async () => {
   setError("play-error", "");
   try {

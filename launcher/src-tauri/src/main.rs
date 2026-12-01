@@ -16,6 +16,7 @@ mod evedit;
 mod fetch;
 mod game;
 mod setup;
+mod update;
 
 use serde::{Deserialize, Serialize};
 use setup::{Building, Env};
@@ -335,6 +336,24 @@ fn open_folder(app: AppHandle, which: String) -> Result<(), String> {
     setup::command("open").arg(&p).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// A newer launcher on GitHub's releases, or None (update.rs). `force` asks GitHub now; otherwise
+/// the answer is at most 12 hours old.
+#[tauri::command]
+async fn check_update(app: AppHandle, force: bool) -> Result<Option<update::Release>, String> {
+    let data = app.data_dir()?;
+    let current = app.package_info().version.to_string();
+    tauri::async_runtime::spawn_blocking(move || update::check(&data, &current, force)).await.map_err(|e| e.to_string())?
+}
+
+/// Opens a page of this project's releases in the browser (the new version's).
+#[tauri::command]
+fn open_release(url: String) -> Result<(), String> {
+    if !update::ours(&url) {
+        return Err("not one of EVN-Native's releases".into());
+    }
+    setup::command("open").arg(&url).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// The launcher's window shown (and in the Dock) or not, on the main thread.
 fn dock(app: &AppHandle, show: bool) {
     let h = app.clone();
@@ -526,6 +545,8 @@ fn main() {
             set_plugin,
             set_display,
             open_folder,
+            check_update,
+            open_release,
             evedit,
             play
         ])
