@@ -381,7 +381,8 @@ fn play(app: AppHandle, tasks: tauri::State<Tasks>) -> Result<(), String> {
     let (module, _) = setup::made_game(&app, &b.label).ok_or("Make the game first.")?;
     let edition = if cfg.edition.is_empty() { "EV Nova".to_string() } else { cfg.edition.clone() };
     let data = app.data_dir()?;
-    let mut child = game::start(&data, Path::new(&cfg.game_dir), &module, &edition)?;
+    let resources = app.path().resource_dir().ok();
+    let mut child = game::start(&data, resources.as_deref(), Path::new(&cfg.game_dir), &module, &edition)?;
     *tasks.running.lock().unwrap() = true;
     // the launcher steps aside: its window hidden and, on macOS, out of the Dock, so the game is
     // the one EV Nova there

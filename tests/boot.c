@@ -151,7 +151,13 @@ static void catch_crashes(void)
 int main(int argc, char** argv)
 {
     catch_crashes();
+#ifdef _WIN32
+    /* Windows' C library has no line buffering (_IOLBF buffers fully): unbuffered, so the log is
+     * whole however the game stops */
+    setvbuf(stdout, NULL, _IONBF, 0);
+#else
     setvbuf(stdout, NULL, _IOLBF, 0);
+#endif
     if (argc < 2)
     {
         printf("usage: boot <EV Nova folder>\n");

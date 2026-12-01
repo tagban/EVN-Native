@@ -97,16 +97,23 @@ name while it runs:
   package in `build/deps/` (not in git). The host's crash report on Windows is a vectored handler
   (a doomed guest thread ends there, as `SIGSEGV` does on POSIX) and an unhandled-exception filter.
   - **Checked under Wine** (Apple's Game Porting Toolkit, Wine 7.7, SDL's offscreen video): it
-    boots, draws the main menu at 60 frames a second, takes clicks, and quits cleanly
-    (`ExitProcess(0)`, exit 0). Wine's own server crashed after about 30 s in the longer runs;
-    that wasn't traced to the game, so a real Windows machine is the next check.
+    boots, draws the main menu at 60 frames a second, takes clicks and keys, enters the ship and
+    flies (Ryll, with its fight; the landing clearance answers), runs a minute and more, and quits
+    cleanly (`ExitProcess(0)`, exit 0). Under Wine and Rosetta it draws 46 frames a second in
+    space, so `m3-gamble.txt`'s timings don't fit it. The host's log is unbuffered on Windows,
+    whose C library has no line buffering. A real Windows machine is the next check.
   - The launcher builds for Windows (`cargo check --target x86_64-pc-windows-gnu`, with zig as its
     C compiler and `zig rc` for the icon): Explorer for folders, the browser for pages, `%APPDATA%`
     for its data, `USERPROFILE` for `EV Nova`, no console windows for the compiler and the game,
     and the computer's memory from PowerShell for how many files compile at once.
-  - Still to do: the installer and zip (Tauri's NSIS or MSI, with `ev-host.exe` and `SDL3.dll`
-    beside the launcher), music (dr_mp3: a download, ask first), movies (Media Foundation),
-    builds on GitHub Actions (ask first), and a test on real Windows.
+  - The launcher's Windows `.exe` cross-builds and links here too (`cargo zigbuild --target
+    x86_64-pc-windows-gnu`). `tauri.windows.conf.json` makes an NSIS installer (per user, no
+    administrator) with `ev-host.exe` and `SDL3.dll` beside the launcher; `tauri.linux.conf.json`
+    an AppImage and a `.deb`, with `ev-host` and `libSDL3.so.0` in its resources, where the
+    launcher now also looks for the host.
+  - Still to do: the installers themselves, built on Windows and Linux (a GitHub Actions workflow
+    is ready on the local branch `ci-desktop`, not pushed: ask first), music (dr_mp3: a download,
+    ask first), movies (Media Foundation), and a test on real Windows.
 
 ### 4. Linux
 

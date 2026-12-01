@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["appimage", "deb"],
+    "resources": {
+      "../../build/x86_64-linux-gnu/ev-host": "ev-host",
+      "../../build/x86_64-linux-gnu/libSDL3.so.0": "libSDL3.so.0"
+    }
+  }
+}
