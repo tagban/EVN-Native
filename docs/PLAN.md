@@ -136,7 +136,8 @@ so getting a fresh copy and rebuilding it costs little.
 **First run:**
 1. **Get the game.** Use an `EV Nova` folder the player already has, or download Community
    Edition (`download.escape-velocity.games/EV_Nova_Community_Edition.zip`, 88 MB). Either way,
-   `EV Nova.exe` must match a SHA-256 in `meta/`.
+   `EV Nova.exe` must match a SHA-256 in `meta/`. When the player has their own folder, its
+   plug-ins and pilots are copied into the player's folders, never moved (see *Plug-ins and TCs*).
 2. **Make the game.** Translate the exe (seconds), then compile the C into a module
    (`ev_game.dylib`, `.dll` or `.so`) with clang, or with zig if the machine has no compiler. The
    module goes in `<app data>/games/<build>/`. This is about 190 MB of C. Expect a minute or two,
@@ -157,6 +158,74 @@ so getting a fresh copy and rebuilding it costs little.
 
 **Offline:** after the first run, playing needs no connection. Update checks are a setting and
 can be turned off. Mobile builds have no launcher (see *5. iOS/iPadOS and Android*).
+
+## Plug-ins and TCs: the player's folders and the plug-in manager
+
+Plug-ins and total conversions are a large part of why people still play Nova. They have to keep
+working, and the launcher should make them easier to use than on Windows.
+
+**How the game finds them today** (CE's read-me and the Nova Bible):
+- The game loads `Nova Files`, `Nova Plug-ins` and `Pilots` from one data folder. That's normally
+  the `EV Nova` folder, but CE also takes a folder path as its first argument, or from a `.nplay`
+  file the player double-clicks. That's how TCs are played.
+  - With no `Nova Files` in that folder, it uses the main game's.
+  - With no `Nova Plug-ins`, it tries `Plug-ins` (the Mac name).
+- `Nova Files` loads first, then the plug-ins. A plug-in's resource replaces the same-numbered one
+  loaded before it, so load order decides conflicts.
+- Plug-ins can carry more than resources: shipyard movies (`.mov`) and, here, fonts.
+
+**The player's folders.** CE's download is the launcher's own copy: replaced on updates, never
+edited. Everything the player owns lives in folders of their own, by default `EV Nova` in
+Documents, where they're easy to find and back up:
+- `Plug-ins/` holds the plug-ins.
+- `TCs/` holds one folder per TC (its own `Nova Files`, `Nova Plug-ins`, `Pilots`).
+- `Pilots/` holds the main game's pilots.
+- Settings sit next to these.
+
+The launcher can point at another location (a synced folder, an old `EV Nova` folder).
+
+**The logical pointer: mounts.** The game always sees one Windows layout, `C:\EV Nova\` with
+`Nova Files`, `Nova Plug-ins` and `Pilots`, and the runtime's file layer (`vfs`) maps each part to
+a real folder when the game starts:
+- `C:\EV Nova` is CE's copy.
+- `C:\EV Nova\Nova Plug-ins` is a folder made of the enabled plug-ins only, each mounted from
+  wherever it sits.
+- `C:\EV Nova\Pilots` and the settings are the player's folders, so the game's writes land there.
+- A TC is mounted as its own folder and passed as the first argument, the way `.nplay` does it.
+  The game's own fallbacks do the rest.
+
+Everything that reads plug-ins sees the same set: the game, `fonts.c`, and later sounds and movies.
+Nothing needs copying or moving to switch plug-ins on or off.
+
+**The plug-in manager** (a launcher screen):
+- **List:** each plug-in with its name, size, date and kind (Windows `.rez`, Mac plug-in to
+  convert, TC, fonts or movies), and an on/off switch. Off only hides it from the mounted set; the
+  file stays where it is.
+- **Install:** drag in a file, folder or `.zip`, or choose one. A folder with its own `Nova Files`
+  goes to TCs. Mac plug-ins are converted on the way in (M5, replacing `Convert Plug-ins.exe`).
+  Archives are kept, unpacked.
+- **Order and conflicts:** show the load order and which plug-ins replace the same resources, by
+  reading each `.rez` resource map. Later, allow changing the order.
+- **Setups** (later): a named set, the main game or a TC plus the plug-ins switched on, each with
+  its own pilots. A pilot made with plug-ins can break without them.
+- **TCs:** listed on their own, each with Play, and `.nplay` files open in the launcher.
+
+**The other menus:** Play; Pilots (open the folder, back up); Settings: window or full screen,
+scaling, CE's Mac fonts (`EVN_MAC_FONTS`), sound, where the player's folders are, update checks;
+Updates.
+
+**To check during M3:**
+- Load order: our `FindFirstFile` lists a folder in the host's order. APFS isn't alphabetical, and
+  NTFS returns names sorted. Unless the game sorts plug-ins itself, sort listings as NTFS does, so
+  conflicts resolve as they do on Windows.
+- Folders inside `Nova Plug-ins`: the exe builds `Nova Plug-ins:%s%s` paths, which suggests it
+  descends into them. Confirm it.
+- What the game writes and where: preferences, pilots, `EVNova.ini`, the registry (CE registers
+  `.nplay` under `Software\Classes`).
+
+**Mobile:** the same menus, inside the app. Plug-ins come in through the Files app or the share
+sheet. Tauri 2 also builds for iOS and Android, so one launcher UI could serve every platform. On
+phones it would skip the build step and run the prebuilt game.
 
 ## Rights and distribution (decide before the first release)
 
@@ -290,7 +359,12 @@ To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too
 
 ## Decisions for you
 
-- The project's name, and whether its GitHub repository is private or public.
+- Decided: the project is EVN-Native, public on GitHub (`tagban/EVN-Native`), MIT-licensed.
+- Where the player's folders live by default: `Documents/EV Nova` (recommended) or the app's own
+  data folder.
+- Turning plug-ins off: hide them from the mounted set (recommended; files never move), or move
+  them to a `Disabled` folder (visible in Finder, but switching setups means moving files).
+- One launcher UI for desktop and mobile (Tauri 2), or a separate mobile shell.
 - Mobile releases (b): wait until permission is in writing. Desktop is decided: the launcher builds
   the game on the player's machine (a).
 - Contacting andrews05 and FunkyFr3sh about building on CE.
