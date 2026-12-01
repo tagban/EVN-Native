@@ -27,6 +27,8 @@ pub struct Unopened {
     pub kind: Kind,
     pub size: usize,
     pub why: String,
+    /// Left unopened only because no `unar` was there to open it (not because it failed).
+    pub needs_unar: bool,
 }
 
 #[derive(Debug, Default)]
@@ -154,6 +156,7 @@ impl<'a> Unpacker<'a> {
                 kind,
                 size,
                 why,
+                needs_unar: false,
             })
         };
         let mut kind = sniff(&file.name, &file.data);
@@ -171,6 +174,7 @@ impl<'a> Unpacker<'a> {
                             kind: Kind::Zip,
                             size,
                             why,
+                            needs_unar: false,
                         });
                     }
                     for e in z.files {
@@ -294,10 +298,13 @@ impl<'a> Unpacker<'a> {
                             self.walk(&join(dir, sub), f, with(k.label()), depth + 1, out);
                         }
                     }
-                    Ok(None) => unopened(out, k, file.data.len(), "needs unar".into()),
+                    Ok(None) => {
+                        unopened(out, k, file.data.len(), "needs unar".into());
+                        if let Some(u) = out.unopened.last_mut() {
+                            u.needs_unar = true;
+                        }
+                    }
                     Err(e) => {
-                        out.problems
-                            .push(format!("{path}: {} doesn't open: {e}", k.label()));
                         unopened(
                             out,
                             k,

@@ -86,21 +86,57 @@ impl External for Unar {
             .stdin(Stdio::null())
             .output();
         let result = match run {
-            Ok(o) if o.status.success() => read_tree(&out),
-            Ok(o) => Err(Error::Format(format!(
-                "unar exited with {}: {}",
-                o.status,
-                String::from_utf8_lossy(&o.stderr)
-                    .lines()
-                    .chain(String::from_utf8_lossy(&o.stdout).lines())
-                    .collect::<Vec<_>>()
-                    .join(" / ")
-            ))),
+            Ok(o) => {
+                let (stdout, stderr) = (
+                    String::from_utf8_lossy(&o.stdout),
+                    String::from_utf8_lossy(&o.stderr),
+                );
+                match read_tree(&out) {
+                    // unar can say it succeeded and leave nothing ("No files extracted.").
+                    Ok(files) if o.status.success() && files.is_empty() => {
+                        Err(Error::Format(failure(o.status.code(), &stdout, &stderr)))
+                    }
+                    Ok(files) if o.status.success() => Ok(files),
+                    Err(e) if o.status.success() => Err(e),
+                    _ => Err(Error::Format(failure(o.status.code(), &stdout, &stderr))),
+                }
+            }
             Err(e) => Err(Error::Io(e)),
         };
         let _ = std::fs::remove_dir_all(&dir);
         result.map(Some)
     }
+}
+
+/// Why unar failed, from what it printed: its own messages ("Archive parsing failed!", "Failed!
+/// (Wrong checksum)"), without its debug lines (which carry a time and process ID) or the line
+/// naming the work folder, so the same archive always gives the same words.
+fn failure(code: Option<i32>, stdout: &str, stderr: &str) -> String {
+    let lines: Vec<&str> = stdout
+        .lines()
+        .chain(stderr.lines())
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with("Extraction to directory") && !is_nslog(l))
+        .collect();
+    let status = match code {
+        Some(0) => "no files came out".to_string(),
+        Some(c) => format!("unar exited with status {c}"),
+        None => "unar was stopped".to_string(),
+    };
+    if lines.is_empty() {
+        status
+    } else {
+        format!("{}; {status}", lines.join(" / "))
+    }
+}
+
+/// An NSLog line: `2026-11-30 23:22:25.644 unar[32708:20893105] ...`.
+fn is_nslog(line: &str) -> bool {
+    let b = line.as_bytes();
+    b.len() > 24
+        && b[..4].iter().all(u8::is_ascii_digit)
+        && b[4] == b'-'
+        && b[..40.min(b.len())].windows(6).any(|w| w == b" unar[")
 }
 
 /// A folder's files, with `._` AppleDouble files merged into their companions.
@@ -157,4 +193,53 @@ pub fn read_tree(root: &Path) -> Result<Vec<(String, MacFile)>> {
     }
     files.sort_by(|a, b| a.0.cmp(&b.0));
     Ok(files)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use evfiles::OsType;
+
+    /// What `unar -forks hidden` leaves: each file's fork and Finder info in a `._` file beside it.
+    #[test]
+    fn read_tree_pairs_hidden_appledouble_files() {
+        let root = std::env::temp_dir().join(format!("evn-convert-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("Pack")).unwrap();
+        let plug = MacFile {
+            name: "Plug".into(),
+            file_type: OsType::parse("Npïf"),
+            creator: OsType::parse("Növä"),
+            data: vec![],
+            rsrc: vec![1, 2, 3],
+        };
+        std::fs::write(root.join("Pack/Plug"), b"").unwrap();
+        std::fs::write(root.join("Pack/._Plug"), applefile::write_double(&plug)).unwrap();
+        std::fs::write(root.join("Read Me"), b"hello").unwrap();
+        let files = read_tree(&root).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(files.len(), 2, "{files:?}");
+        assert_eq!(files[0].0, "Pack/Plug");
+        assert_eq!(files[0].1.rsrc, vec![1, 2, 3]);
+        assert_eq!(files[0].1.file_type, OsType::parse("Npïf"));
+        assert_eq!(files[1].0, "Read Me");
+        assert_eq!(safe_name("../x:y"), "_x_y");
+    }
+
+    #[test]
+    fn failures_read_the_same_every_time() {
+        let err = "2026-11-30 23:27:38.872 unar[34812:20893105] 10: Star Wa\n2026-11-30 23:27:38.872 unar[34812:20893105] unknown tag 13\n";
+        let out = "Archive parsing failed! (File is not fully supported.)\n";
+        assert_eq!(
+            failure(Some(1), out, err),
+            "Archive parsing failed! (File is not fully supported.); unar exited with status 1"
+        );
+        let out = "  Mark V v1.0b/Mark V  (1327323 B, rsrc)... Failed! (Wrong checksum)\nExtraction to directory \"/x/000001/out\" failed (1 file failed.)\n";
+        assert_eq!(
+            failure(Some(1), out, ""),
+            "Mark V v1.0b/Mark V  (1327323 B, rsrc)... Failed! (Wrong checksum); unar exited with status 1"
+        );
+        assert_eq!(failure(Some(2), "", ""), "unar exited with status 2");
+        assert_eq!(failure(Some(0), "", ""), "no files came out");
+    }
 }

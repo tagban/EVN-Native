@@ -410,18 +410,24 @@ back, and every resource must come back the same.
 - **First version: done (2026-11-30).** `crates/evfiles` and the batch converter `evn-convert`
   (`crates/evn-convert`), for EV Nova plug-ins. It reads CE's 21 `.rez` files (8,362 resources) and
   writes them back byte for byte, also by way of a Mac resource fork.
-- **The EV Nova archive, without `unar` yet:** 1,204 downloads. 385 became `.evn` files (578 MB:
-  592 `.rez` files, 88,084 resources, each read back and checked), 741 wait for `unar`, 23 are
-  missing (13 empty downloads, 9 with lost forks, 1 broken upload), 7 are split archives, and 48 hold
-  nothing for the game. Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with
-  AppleDouble forks, 69 another Mac archive (mostly MacBinary, which the converter opens), 7 lost
-  forks, 9 something else. The survey above counted by name; these come from the files' bytes.
+- **The EV Nova archive, with `unar` 1.10.7:** 1,204 downloads. 988 became `.evn` files (881 MB:
+  1,634 `.rez` files, 176,855 resources, each read back and checked, and checked again by a separate
+  reader); 603 of them came out of StuffIt and other archives `unar` opened. 48 didn't open: 20 disk
+  images (`unar` doesn't read them), 15 StuffIt X archives it can't read, 4 damaged StuffIt archives,
+  2 with a password, and 7 parts of split or broken zips. 23 are missing (13 empty downloads, 9 whose
+  plug-ins lost their forks, 1 broken upload), and 145 hold nothing for the game (guides, programs,
+  pictures, pilots). Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with AppleDouble
+  forks, 69 another Mac archive (mostly MacBinary, which the converter opens), 7 lost forks, 9
+  something else. The survey above counted by name; these come from the files' bytes.
 - **Run it:** `evn-convert /Volumes/Nope/EVN_Files generated/plugins --index "/Volumes/Nope/EVN
-  Addons.html" --nova-files "<EV Nova>/Nova Files"`. `--explain <file>` shows what one download
-  unpacks to. What it found about the archive's files is in [plugin-format.md](plugin-format.md),
-  sections 4 to 6.
-- **Next:** install `unar` and run again; EV and EV Override (`.ev`, `.evo`) after SpacePort's
-  rules; the boot check on each converted file.
+  Addons.html" --nova-files "<EV Nova>/Nova Files"`. StuffIt, Compact Pro, RAR and 7-Zip archives
+  need The Unarchiver's `unar` on the PATH (`brew install unar`); without it they're listed as
+  `needs-unar`. `--explain <file> --work generated/explain` shows what one download unpacks to.
+  What it found about the archive's files is in [plugin-format.md](plugin-format.md), sections 4
+  to 6.
+- **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
+  archives; EV and EV Override (`.ev`, `.evo`) after SpacePort's rules; the boot check on each
+  converted file.
 
 **EV Edit** ([evedit.net](https://evedit.net), after M5). A plug-in editor for Windows, macOS and
 Linux:

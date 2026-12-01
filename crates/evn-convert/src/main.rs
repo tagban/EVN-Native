@@ -36,11 +36,13 @@ struct Args {
     no_unar: bool,
     only: Option<String>,
     explain: Vec<PathBuf>,
+    /// Where `--explain` lets unar unpack (a new folder under `generated/`).
+    work: Option<PathBuf>,
 }
 
 fn usage() -> ! {
     eprintln!(
-        "usage: evn-convert <downloads> <output> [--index <saved index page>] [--nova-files <dir>] [--unar <path> | --no-unar] [--only <text>]\n       evn-convert --explain <file>...   (what a download unpacks to, and what each file is)"
+        "usage: evn-convert <downloads> <output> [--index <saved index page>] [--nova-files <dir>] [--unar <path> | --no-unar] [--only <text>]\n       evn-convert --explain <file>... [--work <dir>]   (what a download unpacks to, and what each file is;\n                                   unar unpacks StuffIt and the like into <dir>, a new folder under generated/)"
     );
     std::process::exit(2)
 }
@@ -56,6 +58,7 @@ fn parse_args() -> Args {
         no_unar: false,
         only: None,
         explain: Vec::new(),
+        work: None,
     };
     let mut explain = false;
     let mut it = std::env::args().skip(1);
@@ -67,6 +70,7 @@ fn parse_args() -> Args {
             "--unar" => a.unar = Some(val().into()),
             "--no-unar" => a.no_unar = true,
             "--only" => a.only = Some(val()),
+            "--work" => a.work = Some(val().into()),
             "--explain" => explain = true,
             "-h" | "--help" => usage(),
             s if s.starts_with("--") => usage(),
@@ -323,8 +327,10 @@ fn windows_safe(c: &str) -> String {
             }
         })
         .collect();
-    let s = s.trim_end_matches(['.', ' ']).trim_start().to_string();
-    if s.is_empty() { "_".into() } else { s }
+    // Windows drops trailing dots and spaces. Leading spaces stay: Nova loads plug-ins in name
+    // order, and authors used them to load first (a plug-in named only spaces, then `.rez`).
+    let s = s.trim_end_matches(['.', ' ']).to_string();
+    if s.trim().is_empty() { "_".into() } else { s }
 }
 
 fn with_suffix(path: &str, n: usize) -> String {
@@ -551,9 +557,15 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
                     });
                 }
             }
-            What::NovaFork { resources, warning } => {
+            What::NovaFork {
+                mut resources,
+                warning,
+            } => {
                 if let Some(w) = warning {
                     item.notes.push(format!("{}: {w}", leaf.path));
+                }
+                for c in rez::fit_names(&mut resources) {
+                    item.notes.push(format!("{}: {c}", leaf.path));
                 }
                 if resources.is_empty() {
                     item.notes.push(format!(
@@ -635,12 +647,22 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
             "{x}: 0 bytes; a Mac file whose resource fork was lost"
         ));
     }
-    for x in &programs {
-        item.notes.push(format!("{x}: a program; left out"));
+    // Some downloads are dozens of little patcher programs: name a few, not all of them.
+    const LIST_PROGRAMS: usize = 5;
+    if programs.len() > LIST_PROGRAMS + 1 {
+        item.notes.push(format!(
+            "{} programs left out, such as {}",
+            programs.len(),
+            programs[..LIST_PROGRAMS].join("; ")
+        ));
+    } else {
+        for x in &programs {
+            item.notes.push(format!("{x}: a program; left out"));
+        }
     }
 
     if plugs.is_empty() && media.is_empty() {
-        let needs_unar = unpacked.unopened.iter().any(|u| u.kind.needs_unar());
+        let needs_unar = unpacked.unopened.iter().any(|u| u.needs_unar);
         item.status = if !other_game.is_empty() {
             "needs-port"
         } else if needs_unar {
@@ -868,9 +890,17 @@ fn load_nova_files(dir: &Path) -> std::io::Result<HashSet<(OsType, i16)>> {
     Ok(set)
 }
 
-fn explain(paths: &[PathBuf], unar: Option<PathBuf>) {
-    let work = std::env::temp_dir().join(format!("evn-convert-explain-{}", std::process::id()));
-    let mut unar = unar.map(|p| unar::Unar::new(p, work.clone()));
+fn explain(paths: &[PathBuf], unar: Option<PathBuf>, work: Option<&Path>) {
+    // unar unpacks only where it's told to: no `--work`, no unar.
+    let work = work.map(|w| w.join(".unar-explain"));
+    let mut unar = match (unar, &work) {
+        (Some(p), Some(w)) => Some(unar::Unar::new(p, w.clone())),
+        (Some(_), None) => {
+            eprintln!("unar: not used without --work <dir>; StuffIt and the like stay unopened");
+            None
+        }
+        (None, _) => None,
+    };
     for path in paths {
         let name = path
             .file_name()
@@ -956,7 +986,9 @@ fn explain(paths: &[PathBuf], unar: Option<PathBuf>) {
             println!("  problem: {p}");
         }
     }
-    let _ = std::fs::remove_dir_all(&work);
+    if let Some(w) = &work {
+        let _ = std::fs::remove_dir_all(w);
+    }
 }
 
 fn main() {
@@ -967,7 +999,7 @@ fn main() {
         } else {
             args.unar.clone().or_else(unar::Unar::find)
         };
-        return explain(&args.explain, unar);
+        return explain(&args.explain, unar, args.work.as_deref());
     }
     let index = match &args.index {
         Some(p) => {
@@ -1115,6 +1147,8 @@ mod tests {
             "2087_StarWarsMap_1.0zip"
         );
         assert_eq!(windows_safe("Plug: The Sequel?. "), "Plug_ The Sequel_");
+        assert_eq!(windows_safe("   .rez"), "   .rez"); // a plug-in named only spaces
+        assert_eq!(windows_safe("  "), "_");
         let t = tidy_paths(&[
             "Arpia v1.1/Arpia.rez".into(),
             "Arpia v1.1/Read Me.txt".into(),

@@ -185,12 +185,12 @@ pub fn classify(f: &MacFile) -> What {
                         };
                     }
                     None if nova::has_game_types(&rf) => return nova_or_other(rf, false),
+                    // No Finder type and no data fork, but code: a program that lost its Finder
+                    // info (an editor's add-on, an extension), not a plug-in.
+                    None if f.data.is_empty() && nova::has_code(&rf) => return What::Program,
                     // No Finder type (lost on the way), no data fork, no code, and resources the
                     // game reads, such as a dialog or sounds: a plug-in.
-                    None if f.data.is_empty()
-                        && !nova::has_code(&rf)
-                        && nova::has_plugin_types(&rf) =>
-                    {
+                    None if f.data.is_empty() && nova::has_plugin_types(&rf) => {
                         let warning = Some(
                             "no Finder type; taken as a Nova plug-in by its resources".to_string(),
                         );
@@ -209,8 +209,14 @@ pub fn classify(f: &MacFile) -> What {
         }
     } else if f.data.is_empty() {
         let lower = f.name.to_ascii_lowercase();
-        if is_pilot(f, None) || DOCUMENT_EXTENSIONS.iter().any(|e| lower.ends_with(e)) {
-            return What::Junk; // just an empty file
+        let base = lower.rsplit('/').next().unwrap_or(&lower);
+        // An empty file named like a document, or a hidden one (an `.rtfd`'s
+        // `.typeAttributes.dict`): just an empty file, not a lost fork.
+        if is_pilot(f, None)
+            || base.starts_with('.')
+            || DOCUMENT_EXTENSIONS.iter().any(|e| lower.ends_with(e))
+        {
+            return What::Junk;
         }
         return What::LostFork;
     }
@@ -277,5 +283,52 @@ fn nova_or_other(rf: ResourceFile, typed_nova: bool) -> What {
     What::NovaFork {
         resources: rf,
         warning: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::resource::{OsType, Resource, ResourceFile};
+
+    fn with_fork(name: &str, file_type: Option<&str>, types: &[&str]) -> MacFile {
+        let mut rf = ResourceFile::default();
+        for (i, t) in types.iter().enumerate() {
+            let kind = OsType::parse(t).unwrap();
+            rf.resources
+                .push(Resource::new(kind, 128 + i as i16, "", vec![0; 4]));
+        }
+        MacFile {
+            name: name.into(),
+            file_type: file_type.and_then(OsType::parse),
+            rsrc: fork::write(&rf).unwrap(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn empty_files() {
+        let hidden = MacFile::plain("X.rtfd/.typeAttributes.dict", vec![]);
+        assert!(matches!(classify(&hidden), What::Junk));
+        let plug = MacFile::plain("Some Plug", vec![]);
+        assert!(matches!(classify(&plug), What::LostFork));
+    }
+
+    #[test]
+    fn forks_without_a_finder_type() {
+        // Dialogs and an editor's code (ResEdit's RSSC, a list LDEF): a program, not a plug-in.
+        let tool = with_fork("NovaTools", None, &["DLOG", "DITL", "RSSC", "LDEF"]);
+        assert!(matches!(classify(&tool), What::Program));
+        // Dialogs only: taken as a plug-in, with a warning.
+        let plug = with_fork("Interface", None, &["DLOG", "DITL"]);
+        assert!(matches!(
+            classify(&plug),
+            What::NovaFork {
+                warning: Some(_),
+                ..
+            }
+        ));
+        let app = with_fork("Patch", Some("APPL"), &["CODE", "DLOG"]);
+        assert!(matches!(classify(&app), What::Program));
     }
 }

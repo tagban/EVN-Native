@@ -48,11 +48,27 @@ pub fn has_plugin_types(rf: &ResourceFile) -> bool {
         })
 }
 
-/// Whether the resources include code: an application, not a plug-in.
+/// Whether the resources include code: an application, a system extension, or an add-on for an
+/// editor (ResEdit's `RSSC`), not a plug-in. The `?DEF`s draw menus, windows, controls and lists.
 pub fn has_code(rf: &ResourceFile) -> bool {
-    rf.resources
-        .iter()
-        .any(|r| matches!(&r.kind.0, b"CODE" | b"cfrg" | b"DRVR" | b"INIT" | b"cdev"))
+    rf.resources.iter().any(|r| {
+        matches!(
+            &r.kind.0,
+            b"CODE"
+                | b"cfrg"
+                | b"DRVR"
+                | b"INIT"
+                | b"cdev"
+                | b"LDEF"
+                | b"MDEF"
+                | b"CDEF"
+                | b"WDEF"
+                | b"PACK"
+                | b"RSSC"
+                | b"XCMD"
+                | b"XFCN"
+        )
+    })
 }
 
 /// Finder types of plug-ins, by game.

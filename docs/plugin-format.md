@@ -137,7 +137,7 @@ A resource fork and Finder info don't survive an ordinary copy, zip or download,
 | Compact Pro | `.cpt` | A rival archive format, also keeping forks. |
 | Disk images | `.dmg`, `.img` | Whole disk images. |
 
-BinHex, MacBinary and AppleDouble are simple enough to read directly. StuffIt and Compact Pro need real decompressors; The Unarchiver's `unar` reads all of them, StuffIt X included.
+BinHex, MacBinary and AppleDouble are simple enough to read directly. StuffIt and Compact Pro need real decompressors; The Unarchiver's `unar` (1.10.7) reads nearly all of them. In the EV Nova archive, 603 of the converted downloads came out of archives it opened; it couldn't read 15 StuffIt X archives, and it doesn't read disk images (`.dmg`, `.img`), which `hdiutil` can open on a Mac.
 
 **What the archive's files actually do** (from converting the EV Nova archive, 2026-11-30):
 - **Names don't say what's inside.** MacBinary files sit in zips under plain names with no `.bin`, and files named `.sit` are often MacBinary. Look at the bytes, not the extension.
@@ -215,6 +215,8 @@ Burgerlib also has a newer variant: a 24-byte root header naming compression cod
 
 A few plug-ins also hold two resources with the same type and ID in one file. They're kept as they are.
 
+**Names with zero bytes.** A resource fork's name is a length and its bytes, so it can hold a zero byte; a `.rez` name ends at its first one. Some Mac plug-ins have such names (`dësc` 7622 in the Unity plug-ins is `Vellos 34 dr` and two zeros). When a fork becomes a `.rez`, the name is cut at its first zero, and the notes say so. The game shows the name the same either way.
+
 ## 6. EVN-Native's files: `.evn`, `.evo` and `.ev`
 
 These are the files the converter makes and the launcher, the archive and EV Edit work with. The design is in *Plug-ins and TCs* in [PLAN.md](PLAN.md). This section is the format, and it's a first draft: it can change until M5 ships.
@@ -275,7 +277,7 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
 | `converted.status` | `converted`, `ported`, `tested` or `missing` |
 | `converted.via` | the wrappers the original came in, outermost first: `zip`, `appledouble`, `xtrastuf`, `binhex`, `macbinary`, `gzip`, `stuffit`, `stuffit5`, `stuffitx`, `compactpro`... |
 
-**What goes in, and how it's named.** A Windows `.rez` is copied byte for byte (unless it had to be repaired: section 5). A Mac plug-in's resource fork becomes a `.rez` named after the file, with `.rez` added. Movies and music keep their names, with `.mov` or `.mp3` added when a Mac name had none. Readmes and other documents are kept as they are. Programs (`.exe`, Mac applications, Java classes) and desktop leftovers (`.DS_Store`, `Icon`) are left out. Folders that every file shares are dropped, except `Nova Files` and `Nova Plug-ins`; names are made safe for Windows. A download holding the same plug-in twice (often a Mac copy and a Windows copy) keeps one. The zip is written the same way every time (fixed dates, fixed order), so converting a plug-in again gives the same SHA-256.
+**What goes in, and how it's named.** A Windows `.rez` is copied byte for byte (unless it had to be repaired: section 5). A Mac plug-in's resource fork becomes a `.rez` named after the file, with `.rez` added. Movies and music keep their names, with `.mov` or `.mp3` added when a Mac name had none. Readmes and other documents are kept as they are. Programs (`.exe`, Mac applications, Java classes) and desktop leftovers (`.DS_Store`, `Icon`) are left out. Folders that every file shares are dropped, except `Nova Files` and `Nova Plug-ins`; names are made safe for Windows (`\ : * ? " < > |` become `_`, and trailing dots and spaces go). Leading spaces stay: the game reads plug-ins in name order, and authors used them to load a plug-in first. A download holding the same plug-in twice (often a Mac copy and a Windows copy) keeps one. The zip is written the same way every time (fixed dates, fixed order), so converting a plug-in again gives the same SHA-256.
 
 **`index.json`** lists every download the converter saw, whether or not it made a file:
 
@@ -284,7 +286,7 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
   "format": 1,
   "game": "EV Nova",
   "converter": "evn-convert 0.1.0",
-  "summary": { "items": 1204, "by_status": { "converted": 385, "...": 0 }, "by_category": {}, "zips": {} },
+  "summary": { "items": 1204, "by_status": { "converted": 988, "...": 0 }, "by_category": {}, "zips": {} },
   "items": [
     {
       "id": 1465,
@@ -328,9 +330,9 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
 | --- | --- |
 | `converted` | an `.evn` was made: the format changed, nothing else |
 | `missing` | nothing to convert: the download is empty, every plug-in in it lost its resource fork, or it isn't what its name says (a broken download). Look for an intact copy. |
-| `needs-unar` | it's in a StuffIt, Compact Pro, RAR or disk-image archive the converter couldn't open without `unar` |
+| `needs-unar` | it's in a StuffIt, Compact Pro, RAR, 7-Zip or disk-image archive, and `unar` wasn't there when the converter ran |
 | `needs-port` | an EV or EV Override plug-in, to be ported to the Nova engine (not done yet) |
-| `unsupported` | part of a split archive, or a zip entry that can't be read (encrypted) |
+| `unsupported` | an archive that didn't open: part of a split archive, an encrypted zip entry, or one `unar` failed on (damaged, password-protected, a StuffIt X it can't parse, a disk image). `unopened[].why` gives the reason, in `unar`'s words where it tried. |
 | `not-a-plugin` | nothing for the game: a guide, a program, pictures, a pilot |
 | `error` | the converter failed on it; the notes say why |
 

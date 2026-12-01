@@ -192,9 +192,50 @@ pub fn write(rf: &ResourceFile) -> Vec<u8> {
     out
 }
 
+/// A `.rez` name ends at its first zero byte, and a resource fork's name can hold zeros (some
+/// editors left them in). Cuts each name there, so that writing a `.rez` and reading it back gives
+/// the same names, and says which names changed.
+pub fn fit_names(rf: &mut ResourceFile) -> Vec<String> {
+    let mut changed = Vec::new();
+    for r in &mut rf.resources {
+        let keep = r
+            .name
+            .iter()
+            .position(|&b| b == 0)
+            .unwrap_or(r.name.len())
+            .min(255);
+        if keep < r.name.len() {
+            let before = r.name_text();
+            r.name.truncate(keep);
+            changed.push(format!(
+                "{:?} {}: name {before:?} cut to {:?} (a .rez name ends at a zero byte)",
+                r.kind,
+                r.id,
+                r.name_text()
+            ));
+        }
+    }
+    changed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_with_zero_bytes_fit() {
+        let desc = OsType::parse("dësc").unwrap();
+        let mut rf = ResourceFile::default();
+        let mut r = Resource::new(desc, 128, "Vellos 34 dr", b"x".to_vec());
+        r.name.extend_from_slice(b"\0\0");
+        rf.resources.push(r);
+        rf.resources
+            .push(Resource::new(desc, 129, "fine", b"y".to_vec()));
+        let changed = fit_names(&mut rf);
+        assert_eq!(changed.len(), 1);
+        assert_eq!(rf.resources[0].name, b"Vellos 34 dr");
+        assert_eq!(read(&write(&rf)).unwrap(), rf);
+    }
 
     fn sample() -> ResourceFile {
         let ship = OsType::parse("shïp").unwrap();
