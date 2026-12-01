@@ -252,6 +252,9 @@ too: [EV](https://www.cytheraguides.com/archives/ambrosia_addons/ev/),
     - Porting isn't fully automatic. SpacePort comes with a porting guide. It writes music as AIFF,
       which Nova can't play, so the batch tool converts it to MP3. And the EVO library warns its
       plug-ins aren't fully debugged.
+  - **Which game an original is for:** a Mac plug-in's Finder type says it: `Npïf` for Nova,
+    `Opïf` for EV Override, `Mpïf` for EV (all seen in the archive). A `.rez` file has no Finder
+    type, which is why our files carry `plugin.json`.
   - **A Nova-format `.rez` made for a TC**, like those in the EVO library: the file looks like any
     Nova plug-in, so its game can't be read from it. The batch tool goes by the folder it came from,
     or we say which game by hand, once.
@@ -342,8 +345,9 @@ Choosing plug-ins never copies, moves or renames a file.
 **The Plugins screen:**
 - **List:** the plug-ins for each game, with name, size, date, where it came from (native, converted
   from Mac, ported from EV or EVO), and its checkbox.
-- **Browse:** the posted archive, by game, with each plug-in's description, author, status and
-  size. A click downloads it into `Plugins/`, ready to use.
+- **Store:** the posted archive, by game and category (see *evedit.net*), with each item's
+  description, author, screenshots, status and size. A click downloads it; plug-ins land in
+  `Plugins/` ready to use, TCs in `TCs/`, documents open to read.
 - **Install:** drag in a file, folder or archive, or choose one. It's converted and sorted as above.
   A folder or zip with its own `Nova Files` goes to `TCs/`.
 - **Missing game:** a plug-in for a game that isn't installed shows greyed, with what it needs
@@ -371,8 +375,10 @@ it would skip the build step and run the prebuilt game.
 
 ## Plug-in files, documented, and EV Edit
 
-**How plug-in files are built: `docs/plugin-format.md`.** One document, written in our own words
-from open sources. It can be written now; nothing in it waits on the engine.
+**How plug-in files are built: [plugin-format.md](plugin-format.md)** (first version 2026-11-30).
+One document, written in our own words from open sources, and checked against CE's own files and
+the Ambrosia archive. Sections 1 to 6 are complete; the media formats and EV and EVO's own layouts
+are outlines still to fill.
 - **Resources:** a plug-in is a set of resources. Each has a type (`shïp`, `wëap`, `oütf`,
   `mïsn`...), an ID number and a name. A resource with the same type and ID as one loaded before it
   replaces that one; a new ID adds something.
@@ -392,6 +398,10 @@ from open sources. It can be written now; nothing in it waits on the engine.
 **The type table, as data.** Each resource type's fields, for each game, live in one
 machine-readable table in the repository. The document's field lists, EV Edit's forms and the
 converter's porting rules all come from it, so they can't drift apart.
+- **Nova: done.** `tools/nova_types.py` reads ResForge's Nova templates (MIT) and writes
+  [plugin-types-nova.md](plugin-types-nova.md): all 23 data types, every field with its offset.
+  Each type's computed size matches its records in Nova's own files.
+- **EV and EV Override: to do,** from SpacePort's source, with its authors' OK.
 
 **One library for plug-in files.** A Rust crate reads and writes `.rez` files, resource forks, the
 simple archive formats and our own files. The batch converter, the launcher, the conflict view and
@@ -412,6 +422,55 @@ Linux:
   one system. None runs on all three desktops.
 - **Built like the launcher:** a Tauri app over the shared library. The library is Rust, so it can
   also compile to WebAssembly, and a version could run in the browser at evedit.net.
+
+**HD sprites** (optional, later). Sprites are resources (`rlëD`), so higher-resolution versions
+can come as an optional pack:
+- Upscaled frames of the game's own sprites (with a tool such as Real-ESRGAN), touched up by hand
+  where needed.
+- The engine has to draw the game at a higher internal resolution and pick HD frames when a pack
+  has them. That's engine work for after M3.
+- A plug-in's own sprites always win: the pack only replaces the game's own art, so plug-ins that
+  change a ship still show their version.
+- Upscaled art is still Ambrosia's art, so it needs the same permission as the game's data before
+  it's posted.
+
+## evedit.net: the project's home
+
+[evedit.net](https://evedit.net) is the home of the whole project, not only of EV Edit:
+- **Home:** what EVN-Native is, news, and downloads of the launcher.
+- **The store:** everything in the posted archive, the same index the launcher's Store reads.
+  Browse by game and category, search, read descriptions, see screenshots, download.
+- **The library:** documents preserved from the Ambrosia era, such as the EV, EV Override and Nova
+  Bibles, guides and walkthroughs. Each is kept as its original file and also converted to a web
+  page that can be read and searched.
+- **Docs:** the plug-in format and field tables from this repository.
+- **EV Edit**, later: downloads, and possibly the editor itself in the browser.
+
+**Categories.** The store follows how the collection is already sorted (Plugin, Resource, Hack...),
+crossed with the game:
+
+| Category | What it holds | Where it goes |
+| --- | --- | --- |
+| Plug-ins | changes and additions to a game | `Plugins/`, as `.evn`, `.evo` or `.ev` |
+| Hacks and cheats | small plug-ins that change money, ships, rules | `Plugins/` |
+| TCs | total conversions | `TCs/` |
+| Resources | graphics, sounds and templates for plug-in makers | downloaded as they are |
+| Documents | the Bibles, guides, walkthroughs | the library, as originals and web pages |
+| Tools | editors and utilities of the time, kept for history | downloaded as they are; most need classic Mac OS or old Windows |
+
+The final list should match the collection's own folders.
+
+**Built static.** The site is generated from the archive's `index.json` and this repository's
+docs, with no server code. That stays cheap and fast, and lasts. Accounts, ratings and uploads by
+plug-in authors would need a server; leave those for later.
+
+**Hosting** (a few GB of files):
+- **The site:** a static host, such as Cloudflare Pages or GitHub Pages.
+- **The files:** object storage that doesn't charge for downloads. Cloudflare R2 fits: it had a free
+  tier of about 10 GB and no download fees when last checked (confirm before choosing).
+  Backblaze B2 or a small server also work.
+- **A permanent mirror** on archive.org, so the collection outlives any one host.
+- **Design:** the site should look like Nova's own interface. That's its own piece of work.
 
 ## Rights and distribution (decide before the first release)
 
@@ -556,7 +615,12 @@ To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too
     machine, so the launcher never ships it.
 - The converter: build it on SpacePort and andrews05's converters, with their authors' OK
   (recommended), or write our own from the formats.
-- Where the archive is hosted, and the address authors write to for a takedown.
+- Hosting for evedit.net: a static site plus object storage for the files (recommended:
+  Cloudflare Pages and R2 under evedit.net, with an archive.org mirror), and the address authors
+  write to for a takedown.
+- The store's categories: match the collection's own folders.
+- Decided (2026-11-30): evedit.net is the project's home: the store, the library of preserved
+  documents, docs, and later EV Edit.
 - `.evo` is also the HD DVD video extension. Keep it (recommended; the clash only affects
   double-clicking), or pick another.
 - One launcher UI for desktop and mobile (Tauri 2), or a separate mobile shell.

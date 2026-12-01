@@ -1,0 +1,302 @@
+# How EV plug-in files are built
+
+This document describes the files that EV, EV Override and EV Nova plug-ins are made of: how they're laid out byte by byte, how they travel between machines, how the game combines them, and the files EVN-Native adds. It's for anyone who reads or writes these files: the converter, the launcher, EV Edit, and plug-in makers.
+
+What's here was checked against real files on 2026-11-30:
+- EV Nova Community Edition r4's own `Nova Files`: 21 `.rez` files, 8,362 resources.
+- The Ambrosia add-on archive: 83 Mac Nova plug-ins whose resource forks were kept as AppleDouble files, and the BinHex and MacBinary headers of every file.
+
+Every field of every Nova resource type, with offsets, is in [plugin-types-nova.md](plugin-types-nova.md). That table is generated from ResForge's templates, and each type's size matches its records in Nova's own files.
+
+Status: the containers (sections 1 to 6) are complete. The media formats (section 7) and EV and EV Override's own layouts (section 8) are outlines to fill in.
+
+## 1. Resources
+
+A plug-in is a set of **resources**. Each resource has:
+
+| Part | What it is |
+| --- | --- |
+| Type | four bytes, usually letters, such as `shïp` or `PICT`. Nova's types use accented letters. |
+| ID | a signed 16-bit number. Nova's own data starts most types at 128. |
+| Name | up to 255 characters of Mac Roman text. The game mostly ignores it; editors show it. |
+| Data | the bytes. For most of Nova's data types this is a fixed-size record. |
+
+**Type codes are Mac Roman bytes.** `shïp` is `73 68 95 70`. In UTF-8 the same text is five bytes (`73 68 C3 AF 70`). Code that handles these files has to compare the four Mac Roman bytes and convert only for display. The accented letters Nova uses:
+
+| Letter | ï | ë | ö | ü | ÿ | ä | ç |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mac Roman | `95` | `91` | `9A` | `9F` | `D8` | `8A` | `8D` |
+
+**Two kinds of type:**
+- **Game data:** `shïp`, `wëap`, `oütf`, `mïsn`, `spöb`, `sÿst` and 17 more. Each is a record of one fixed size; a `shïp` is always 1860 bytes. Only `dësc` varies: zero-terminated text, then a few fixed fields.
+- **Media and text,** in the classic Mac formats: sprites (`rlëD`, `rlë8`), pictures (`PICT`), colour icons and patterns (`cicn`, `ppat`), sounds (`snd `), string lists (`STR#`) and single strings (`STR `). See section 7.
+
+Plug-ins sometimes also carry editor leftovers (`TMPL`, `vers`, `icns`). The game ignores types it doesn't use.
+
+## 2. How the game combines them
+
+From CE's source (`src/paths.c`) and the strings in `EV Nova.exe`:
+1. The game reads every `.rez` file in `Nova Files`, then every `.rez` file in `Nova Plug-ins` (or `Plug-ins`, the Mac name, if there's no `Nova Plug-ins`).
+2. **A resource with the same type and ID as one read before it replaces that one.** A new ID adds something. That is the whole mechanism: a plug-in that changes a ship ships a `shïp` with that ship's ID, and a plug-in that adds a ship uses an ID that's free.
+3. **So the order of files decides conflicts.** When two plug-ins change the same resource, the one read later wins. Windows returns a folder's files sorted by name; our runtime has to do the same (see *To check during M3* in [PLAN.md](PLAN.md)).
+4. Shipyard and description movies (`.mov`) and music (`.mp3`) are separate files beside the `.rez` files, found by name. A `dësc` names its movie in its *Movie Filename* field.
+
+**Linked IDs.** Many resources point to others by ID, in fields of type `id` in the field tables. Some links are fixed by numbering instead: the linked resource's ID is the first one's ID plus an offset, or one fixed ID. From ResForge's templates:
+
+| Resource | Linked resource | Its ID |
+| --- | --- | --- |
+| `shïp` | `shän` (its graphics) | the same ID |
+| `shïp` | `PICT` target picture | ID + 2872 (so ship 128 uses 3000) |
+| `shïp` | `PICT` shipyard picture | ID + 4872 |
+| `shïp` | `dësc` shipyard text | ID + 12872 |
+| `shïp` | `dësc` text when hired as an escort | ID + 13872 |
+| `oütf` | `PICT` outfitter picture | ID + 5872 |
+| `oütf` | `dësc` outfitter text | ID + 2872 |
+| `mïsn` | `dësc` offer text | ID + 3872 |
+| `spöb` | `dësc` spaceport text | the same ID |
+| `spöb` | `dësc` bar text | ID + 9872 |
+| `gövt` | `STR#` ship greetings | ID + 6872 |
+| `mïsn` | `STR#` cargo types | 4001 |
+| `përs` | `STR#` comm quotes and hails | 7100 and 7101 |
+| `spöb` | `STR#` stellar object types | 1100 |
+| `sÿst` | `STR#` message buoys | 1000 |
+| `nëbu` | `PICT` nebula images | 9500 and up |
+
+A plug-in that adds a ship therefore adds a `shïp`, a `shän` with the same ID, and usually the pictures and descriptions at those offsets.
+
+## 3. The Mac resource fork (the original form)
+
+On classic Mac OS a file has two parts, the **data fork** and the **resource fork**. A Mac plug-in keeps everything in its resource fork; its data fork is empty. Copied anywhere that doesn't keep resource forks, a Mac plug-in becomes an empty file. Seven zips in the EV Nova archive hold plug-ins lost that way.
+
+The resource fork's layout is Apple's (Inside Macintosh: *More Macintosh Toolbox*, chapter 1). Every number is big-endian. ResForge's own template file is stored this way, and it and the 83 archive plug-ins all read cleanly with this layout.
+
+**Header,** 16 bytes at the start:
+
+| Offset | Size | Field |
+| ---: | ---: | --- |
+| 0 | 4 | offset of the resource data area |
+| 4 | 4 | offset of the resource map |
+| 8 | 4 | length of the data area |
+| 12 | 4 | length of the map |
+
+**Data area:** each resource's data, as a 4-byte length followed by that many bytes.
+
+**Map:**
+
+| Offset in map | Size | Field |
+| ---: | ---: | --- |
+| 0 | 16 | a copy of the header (or zeros) |
+| 16 | 4 | reserved (a handle, in memory) |
+| 20 | 2 | reserved (a file reference) |
+| 22 | 2 | attributes of the whole file |
+| 24 | 2 | offset of the type list, from the start of the map |
+| 26 | 2 | offset of the name list, from the start of the map |
+
+**Type list,** at its offset: a 2-byte count of types *minus one*, then 8 bytes per type:
+
+| Offset | Size | Field |
+| ---: | ---: | --- |
+| 0 | 4 | type |
+| 4 | 2 | count of resources of this type, minus one |
+| 6 | 2 | offset of this type's reference list, from the start of the type list |
+
+**Reference list,** 12 bytes per resource:
+
+| Offset | Size | Field |
+| ---: | ---: | --- |
+| 0 | 2 | ID |
+| 2 | 2 | offset of its name in the name list, or -1 for no name |
+| 4 | 1 | attributes (purgeable, locked, protected...; the game doesn't use them) |
+| 5 | 3 | offset of its data, from the start of the data area |
+| 8 | 4 | reserved (a handle, in memory) |
+
+**Name list:** Pascal strings (a length byte, then Mac Roman text).
+
+**Finder type and creator.** A Mac file also carries a four-letter type and creator, kept by the Finder rather than in either fork. They say which game a plug-in belongs to:
+
+| Game | Type | Creator | Seen in the archive |
+| --- | --- | --- | --- |
+| EV Nova | `Npïf` | `Növä` | 78 files |
+| EV Override | `Opïf` | `EsçO` | 1 file |
+| Escape Velocity | `Mpïf` | `Mërc` | 9 files |
+
+Most of the archive's plug-ins sit inside StuffIt archives, whose headers show the archive's type, not the plug-in's, so these counts are low. A Windows-format file kept on a Mac has the type `.rez`, with the creator of whichever editor saved it.
+
+## 4. How Mac files travel
+
+A resource fork and Finder info don't survive an ordinary copy, zip or download, so Mac files were always wrapped. The archive uses all of these, often two deep (StuffIt inside BinHex is the most common):
+
+| Wrapper | Extensions | What it is |
+| --- | --- | --- |
+| BinHex 4.0 | `.hqx` | Plain text. A header line, then 6-bit-encoded data with run-length encoding (`90` repeats the previous byte). Holds the file name, type, creator, Finder flags, both forks and CRCs. |
+| MacBinary I, II, III | `.bin` | A 128-byte header (name at 1, type at 65, creator at 69, data fork length at 83, resource fork length at 87), then the data fork and the resource fork, each padded to a multiple of 128 bytes. |
+| AppleDouble | `._name`, often under `__MACOSX/` in a zip | What macOS writes when it zips a file with a fork. Magic `00 05 16 07`, then a list of entries. Entry 2 is the resource fork, entry 9 the Finder info. |
+| StuffIt | `.sit`, `.sitx`, `.sea` | Archives that keep both forks and Finder info. Several formats with their own compression; a `.sea` is a Mac application that unpacks itself. |
+| Compact Pro | `.cpt` | A rival archive format, also keeping forks. |
+| Disk images | `.dmg`, `.img` | Whole disk images. |
+
+BinHex, MacBinary and AppleDouble are simple enough to read directly. StuffIt and Compact Pro need real decompressors; The Unarchiver's `unar` reads all of them, StuffIt X included.
+
+## 5. Nova's Windows `.rez`
+
+Windows has no resource forks, so EV Nova for Windows keeps the same resources in an ordinary file. The format comes from **Burgerlib**, Olde Skuul's cross-platform game library; ResForge's reader credits it. ResForge (MIT) reads and writes the format, and the same reading matches all 21 of CE's files.
+
+**Endianness is mixed:** the header and entry table are **little-endian**, the map is **big-endian**, and the resource data is as it was on the Mac (big-endian).
+
+**Root header,** 12 bytes, little-endian:
+
+| Offset | Size | Field |
+| ---: | ---: | --- |
+| 0 | 4 | the bytes `BRGR` |
+| 4 | 4 | number of groups: 1 |
+| 8 | 4 | header length: the bytes after this root header up to the first resource's data |
+
+**Group header,** 12 bytes, little-endian:
+
+| Offset | Size | Field |
+| ---: | ---: | --- |
+| 12 | 4 | group type: 1 |
+| 16 | 4 | base index: 1 (entry numbers start here) |
+| 20 | 4 | number of entries: one per resource, plus one for the map |
+
+**Entry table,** 12 bytes per entry, little-endian, from offset 24:
+
+| Offset | Size | Field |
+| ---: | ---: | --- |
+| 0 | 4 | offset of the data, from the start of the file |
+| 4 | 4 | size of the data |
+| 8 | 4 | offset of the entry's name, counted from the end of the root header (byte 12); 0 for resources |
+
+The **last entry is the map**. Its name, `resource.map`, follows the entry table as a zero-terminated string. Then comes the resource data, each resource's bytes with no length prefix, then the map.
+
+**Map,** big-endian:
+
+| Offset in map | Size | Field |
+| ---: | ---: | --- |
+| 0 | 4 | offset of the type list, from the start of the map: 8 |
+| 4 | 4 | number of types |
+
+**Type list,** 12 bytes per type:
+
+| Offset | Size | Field |
+| ---: | ---: | --- |
+| 0 | 4 | type |
+| 4 | 4 | offset of this type's resource list, from the start of the map |
+| 8 | 4 | number of resources of this type |
+
+**Resource list,** 266 bytes per resource:
+
+| Offset | Size | Field |
+| ---: | ---: | --- |
+| 0 | 4 | entry number (subtract the base index to index the entry table) |
+| 4 | 4 | type, again |
+| 8 | 2 | ID, signed |
+| 10 | 256 | name: Mac Roman, zero-terminated, padded with zeros |
+
+**Converting** a resource fork to a `.rez` keeps types, IDs, names and data, and drops the attributes. Two entries may point at the same bytes when their data is identical; ResForge writes files that way.
+
+Burgerlib also has a newer variant: a 24-byte root header naming compression codecs, and 16-byte entries. ResForge writes it only for files over 512 MB. Nova's files don't use it; write the original.
+
+## 6. EVN-Native's files: `.evn`, `.evo` and `.ev`
+
+These are the files the converter makes and the launcher, the store and EV Edit work with. The design is in *Plug-ins and TCs* in [PLAN.md](PLAN.md). This section is the format, and it's a first draft: it can change until M5 ships.
+
+**The extension says which game a file is for:**
+
+| Extension | Game |
+| --- | --- |
+| `.evn` | EV Nova |
+| `.evo` | EV Override, played as *EV Override for Nova* |
+| `.ev` | Escape Velocity, played as *EV Classic for Nova* |
+| a TC's own | that TC, named in its `tc.json` |
+
+**Each is a zip under another name** (stored or deflated entries only), holding:
+- the plug-in's `.rez` files, in the format of section 5. A plug-in can be one file, or keep its graphics and sounds in files of their own.
+- any movies (`.mov`), music (`.mp3`) and fonts it brings
+- its readme and other documents, as the author wrote them
+- `plugin.json`, at the top of the zip
+
+Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongside the matching TC for `.ev` and `.evo`.
+
+**`plugin.json`:**
+
+```json
+{
+  "format": 1,
+  "name": "Example Plug-in",
+  "version": "1.2",
+  "author": "Its author",
+  "game": "EV Nova",
+  "game_min_version": "1.1",
+  "category": "plug-in",
+  "files": ["Example Ships.rez", "Example Graphics.rez", "Example.mov"],
+  "source": {
+    "ambrosia_id": 1234,
+    "file": "1234_Example.sit.hqx",
+    "sha256": "…"
+  },
+  "converted": {
+    "from": "mac-resource-fork",
+    "by": "evn-convert 0.1",
+    "status": "converted"
+  }
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `format` | the version of this layout |
+| `game` | the exact name of the game the plug-in needs. The launcher goes by this, not by the extension. |
+| `game_min_version` | the lowest version of that game it works with, if known |
+| `category` | the store's category (plug-in, hack, resource, TC...) |
+| `files` | the files the game loads, in the order they should load |
+| `source` | where it came from: the Ambrosia add-on number, the original file's name and SHA-256 |
+| `converted.from` | `rez` (repacked only), `mac-resource-fork`, `ev` or `evo` (ported to the Nova engine) |
+| `converted.status` | `converted`, `ported`, `tested` or `missing` |
+
+**`tc.json`,** at the top of a TC's folder or zip, names the TC and its extension:
+
+```json
+{ "format": 1, "name": "EV Override for Nova", "version": "1.1.6", "extension": "evo" }
+```
+
+## 7. Media formats (outline)
+
+To be filled in from the sources listed in section 9:
+- **`rlëD` and `rlë8`:** Nova's sprites. Run-length-encoded frames, 16-bit and 8-bit. A `spïn` names the sprite resource and its frame size and grid. Nova's own range from 528 bytes to 2.2 MB.
+- **`PICT`:** QuickDraw pictures (landscapes, shipyard and target pictures, interface art). Nova's own run to 1.7 MB.
+- **`snd `:** Sound Manager sounds, sampled. Format 1 or 2 headers, then the samples.
+- **`cicn`, `ppat`:** colour icons and pixel patterns.
+- **`STR#`, `STR `:** string lists and single strings, as Pascal strings.
+
+## 8. EV and EV Override (outline)
+
+EV and EV Override plug-ins work the same way: resources, replaced by type and ID. Their records are laid out differently from Nova's, and Nova added types they don't have. To use them on the Nova engine they are ported: each record is rewritten in Nova's layout, with IDs that match *EV Classic for Nova* or *EV Override for Nova*. SpacePort does this today.
+
+To add here, from SpacePort's source with its authors' OK:
+- each EV and EVO type's layout and size
+- how SpacePort maps each one onto Nova's
+- what it can't port automatically (its porting guide)
+
+## 9. Which game a file is for
+
+| What you have | How to tell |
+| --- | --- |
+| A Mac original | its Finder type (section 3): `Npïf` Nova, `Opïf` EV Override, `Mpïf` EV |
+| A `.rez` file | nothing in the file says. It is Nova format; it may be for Nova or for a TC. |
+| A Nova-format plug-in made for a TC | nothing in the file says. The archive's index, the folder it came from, or the person installing it has to say. |
+| An EVN-Native file | its extension and `plugin.json`'s `game` |
+| Any resources | Nova's data types have fixed sizes ([plugin-types-nova.md](plugin-types-nova.md)), so a record of the wrong size isn't Nova's layout |
+
+That's why `plugin.json` exists: after conversion, nothing else in a plug-in records which game it's for.
+
+## 10. Sources
+
+- **ResForge** by Andrew Simmonds (andrews05), MIT: <https://github.com/andrews05/ResForge>. Its `.rez` reader and writer (`ResForge/Formats/RezFormat.swift`), its AppleDouble and MacBinary readers, and its Nova templates (`Plugins/Sources/NovaTools/Templates.rsrc`), which the field tables are generated from.
+- **Burgerlib** by Olde Skuul, the origin of the `.rez` format: <https://github.com/Olde-Skuul/burgerlib> (`source/file/brrezfile.cpp`).
+- **Inside Macintosh: More Macintosh Toolbox** (Apple, 1993), *Resource Manager*: the resource fork.
+- **AppleSingle/AppleDouble Formats for Foreign Files** (Apple, 1990); **MacBinary II** and **III** (the MacBinary standards); **BinHex 4.0** (Yves Lempereur).
+- **The Unarchiver** (`unar`), for StuffIt and Compact Pro: <https://theunarchiver.com>.
+- **EV Nova Community Edition**, `src/paths.c`: how folders and plug-ins are found: <https://github.com/andrews05/EV-Nova-CE>.
+- **SpacePort** (Michael Hewitt, Brian Norwood, andrews05), **Plug-in Converter** and **rleduce**: <https://andrews05.github.io/evstuff>.
+- **The Nova Bible** (ATMOS), the game's own guide to every resource. Not copied here.

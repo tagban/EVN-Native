@@ -133,13 +133,13 @@ that has no stand-in stops the run and names itself.
 ```
 crates/recomp/     the recompiler, x86 -> C
 discovery/         Ghidra (Jython) post-scripts, codeblocks.py, verdicts.py
-tools/             discover.py, build.py, imports.py, ce_names.py
+tools/             discover.py, build.py, imports.py, ce_names.py, nova_types.py
 runtime/           what the generated C includes (guest.h, runtime.h, sse.h) and runtime.c
 runtime/portable/  the Windows stand-ins: kernel32, user32, GDI, fonts, DirectDraw, waveOut, GDI+, QuickTime...
 tests/             boot.c (the boot test), fonts_test.c
 meta/              per-build metadata (addresses only)
 third_party/       stb_truetype; the built-in fonts and their licenses
-docs/              PLAN.md
+docs/              PLAN.md; plugin-format.md and plugin-types-nova.md (how plug-in files are built)
 inputs/            (gitignored) downloads: the CE game folder, the CE repository
 generated/         (gitignored) images, Ghidra projects, reports, generated C, test runs
 ```
