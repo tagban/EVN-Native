@@ -1240,7 +1240,8 @@ Started at the owner's word ("Jump to m4"), with M3's Mac pilot still open. Buil
   in its log (submission `8cf39383-76aa-4ad0-95a9-b6156fc2ab7c`; with the new icon,
   `4aef340f-410f-44f4-9b89-409d6b71f96c`; with the window and side bar fixes,
   `bdd652b9-70cb-488a-816b-eea3c0afabd7`; with the launcher's Display and Zoom,
-  `aee40710-0395-4f19-9b91-133ea927baf5`), the ticket is stapled, and
+  `aee40710-0395-4f19-9b91-133ea927baf5`; with Find plug-ins, the reviews and the quit fix,
+  `c301f406-58ad-442a-8d1f-75ed3ccdaa8b`), the ticket is stapled, and
   Gatekeeper says "accepted, Notarized Developer ID". `build/EV Nova.zip` is the stapled app, ready
   to hand out.
 
