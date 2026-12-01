@@ -1263,6 +1263,11 @@ Started at the owner's word ("Jump to m4"), with M3's Mac pilot still open. Buil
   `7292a348-9fb8-4bf1-bbaf-bc74b49cb404`), the ticket is stapled, and
   Gatekeeper says "accepted, Notarized Developer ID". `build/EV Nova.zip` is the stapled app, ready
   to hand out.
+- **Released** at the owner's word (2026-12-01): [v0.1.0](https://github.com/tagban/EVN-Native/releases/tag/v0.1.0),
+  `EV-Nova-0.1.0-mac.zip` (the notarized app, SHA-256 `fb893233729a5315…`). A later release needs
+  a higher version in `launcher/src-tauri/tauri.conf.json` and `Cargo.toml` and a tag to match
+  (`v0.1.1`), as a full release (not a draft or pre-release), with a `.zip` named `…-mac.zip`:
+  that's what the launcher's update check offers.
 
 Not yet, against the M4 row:
 - **The launcher's own updates:** done the owner's way (2026-12-01, "set updates to look at the
