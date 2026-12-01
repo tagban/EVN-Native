@@ -430,7 +430,14 @@ back, and every resource must come back the same.
   offered when it holds nothing (13 empty files, 5 zips of empty files, ARPIA2's
   redirect page). A plug-in in parts offers one zip of its parts' downloads as its original, and
   the Colosseum TC Teaser folder a zip of its files; the converter makes both. The 8 items with no
-  Ambrosia number (7 in `Misc/`, the Teaser) have ids made from their names. Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with AppleDouble
+  Ambrosia number (7 in `Misc/`, the Teaser) have ids made from their names. 422 items get a picture for
+  the library, made from graphics they bring themselves: one of their own ships at random (the ones
+  Nova doesn't have first, fixed by the download's SHA-256), its shipyard picture or else its
+  sprite, and failing a ship a planet, an outfit's or a target picture. 165 are shipyard pictures,
+  41 ship sprites, 8 planets and 208 outfit pictures. They're PNGs of at most 128 px a side, 6.1 MB
+  in all (14 KB each on average), at their own addresses like the files. Each is checked against a
+  render by the site's extract_art.py, which matched 406 of them; the rest are pictures it doesn't
+  read. Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with AppleDouble
   forks, 69 another Mac archive (mostly MacBinary, which the converter opens), 7 lost forks, 9
   something else. The survey above counted by name; these come from the files' bytes.
 - **Run it:** `evn-convert /Volumes/Nope/EVN_Files generated/plugins --index "/Volumes/Nope/EVN

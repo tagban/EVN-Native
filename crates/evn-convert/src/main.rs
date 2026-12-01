@@ -14,6 +14,7 @@
 //! inside `<output>`, which is removed afterwards. Nothing from a download is run.
 
 mod ambrosia;
+mod picture;
 mod unar;
 
 use evfiles::evn::{self, Converted, Entry as EvnEntry, PluginJson, Source};
@@ -148,6 +149,9 @@ struct Item {
     /// Its address under the files host ([`archive_path`]), when it's offered.
     #[serde(skip_serializing_if = "Option::is_none")]
     path: Option<String>,
+    /// Its picture in the library, made from the graphics it brings itself ([`picture::pick`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    picture: Option<PictureOut>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     files: Vec<String>,
     /// Resources by type, over all its `.rez` files.
@@ -214,6 +218,22 @@ struct PartOut {
     kind: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     ambrosia: Option<AmbrosiaInfo>,
+}
+
+/// A plug-in's picture: a small PNG written to `pictures/<file>` beside index.json.
+#[derive(Serialize)]
+struct PictureOut {
+    file: String,
+    /// Its address under the files host ([`archive_path`]).
+    path: String,
+    width: usize,
+    height: usize,
+    size: usize,
+    sha256: String,
+    /// What it shows: `shipyard`, `ship`, `planet`, `outfit` or `target`.
+    of: &'static str,
+    /// The resource it was made from, such as `PICT 5282`.
+    from: String,
 }
 
 #[derive(Serialize)]
@@ -734,7 +754,8 @@ fn combined(ambs: &[Option<ambrosia::Entry>]) -> Option<AmbrosiaInfo> {
 struct Ctx {
     output: PathBuf,
     index: ambrosia::Index,
-    nova: Option<HashSet<(OsType, i16)>>,
+    /// The game's own resources, each type and ID's SHA-256.
+    nova: Option<picture::Base>,
     unar: Option<unar::Unar>,
     used_names: HashSet<String>,
     /// The slugs given so far: a later item with the same one gets `-2`, `-3`...
@@ -1249,7 +1270,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         for r in &p.resources.resources {
             *resources.entry(r.kind.text()).or_default() += 1;
             if let Some(nova) = &ctx.nova {
-                let side = if nova.contains(&(r.kind, r.id)) {
+                let side = if nova.contains_key(&(r.kind, r.id)) {
                     &mut changes.replaced
                 } else {
                     &mut changes.added
@@ -1339,6 +1360,35 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
     item.file = Some(name);
     item.size = Some(bytes.len());
     item.sha256 = Some(sha);
+    // Its picture: one of its own ships, picked by its download's SHA-256 (the files in the order
+    // the game loads them).
+    let loaded = order
+        .iter()
+        .flat_map(|&i| plugs[i].resources.resources.iter());
+    if let Some(p) = picture::pick(loaded, ctx.nova.as_ref(), &item.source.sha256) {
+        let png = p.image.png();
+        let sha = sha256_hex(&png);
+        let file = format!("{}.png", item.id);
+        let at = ctx.output.join("pictures").join(&file);
+        match std::fs::create_dir_all(at.parent().unwrap()).and_then(|_| std::fs::write(&at, &png))
+        {
+            Ok(()) => {
+                item.picture = Some(PictureOut {
+                    path: archive_path(&item.id, &sha, &file),
+                    file,
+                    width: p.image.width,
+                    height: p.image.height,
+                    size: png.len(),
+                    sha256: sha,
+                    of: p.of,
+                    from: p.from,
+                })
+            }
+            Err(e) => item
+                .notes
+                .push(format!("can't write {}: {e}", at.display())),
+        }
+    }
     item.converted = Some(ItemConverted {
         from: from.into(),
         by: BY,
@@ -1395,14 +1445,18 @@ fn verify(bytes: &[u8], plugin: &PluginJson, plugs: &[&Plug]) -> Result<(), Stri
 
 // ---------------------------------------------------------------------------------------------
 
-fn load_nova_files(dir: &Path) -> std::io::Result<HashSet<(OsType, i16)>> {
-    let mut set = HashSet::new();
+fn load_nova_files(dir: &Path) -> std::io::Result<picture::Base> {
+    let mut set = picture::Base::new();
     for e in std::fs::read_dir(dir)? {
         let p = e?.path();
         if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("rez")) {
             let rf = rez::read(&std::fs::read(&p)?)
                 .map_err(|e| std::io::Error::other(format!("{}: {e}", p.display())))?;
-            set.extend(rf.resources.iter().map(|r| (r.kind, r.id)));
+            set.extend(
+                rf.resources
+                    .iter()
+                    .map(|r| ((r.kind, r.id), sha256_hex(&r.data))),
+            );
         }
     }
     Ok(set)

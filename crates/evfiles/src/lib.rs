@@ -7,6 +7,7 @@
 //! - [`unpack`]: peels zips and those wrappers off a download, down to its files.
 //! - [`plugin`]: says what each file is (a Nova plug-in, an EV one, a readme...).
 //! - [`evn`]: EVN-Native's `.evn` container with its `plugin.json`.
+//! - [`graphics`]: Nova's sprites and pictures decoded, made smaller and written as PNG.
 //!
 //! StuffIt, Compact Pro and the like need a real decompressor; [`unpack::External`] lets the caller
 //! supply one (the batch converter runs The Unarchiver's `unar`).
@@ -16,6 +17,7 @@ pub mod binhex;
 pub mod crc;
 pub mod evn;
 pub mod fork;
+pub mod graphics;
 pub mod macbinary;
 pub mod macroman;
 pub mod nova;
