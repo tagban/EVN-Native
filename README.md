@@ -243,6 +243,8 @@ python3 tools/package_mac.py --sdl-framework build/deps
 
 ```
 crates/recomp/     the recompiler, x86 -> C (also a library: the launcher translates in process)
+crates/evfiles/    plug-in files: .rez, resource forks, BinHex, MacBinary, AppleDouble, .evn
+crates/evn-convert/ the batch converter: a folder of add-on downloads to .evn files and index.json
 launcher/          EV Nova.app: the Tauri launcher (src-tauri/), its window (ui/), mirror.json, icon.swift
 discovery/         Ghidra (Jython) post-scripts, codeblocks.py, verdicts.py
 tools/             discover.py, build.py (boot, host, module), package_mac.py (the app), imports.py, ce_names.py,

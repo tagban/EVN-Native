@@ -10,6 +10,8 @@ Every field of every Nova resource type, with offsets, is in [plugin-types-nova.
 
 Status: the containers (sections 1 to 6) are complete. The media formats (section 7) and EV and EV Override's own layouts (section 8) are outlines to fill in.
 
+The Rust crate `crates/evfiles` reads and writes resource forks, Nova's `.rez`, BinHex, MacBinary, AppleDouble and our `.evn` (sections 3 to 6), and `evn-convert` (`crates/evn-convert`) is the batch converter. The crate reads every `.rez` in CE's `Nova Files` and writes it back byte for byte (its test, `crates/evfiles/tests/nova_files.rs`).
+
 ## 1. Resources
 
 A plug-in is a set of **resources**. Each resource has:
@@ -105,7 +107,7 @@ The resource fork's layout is Apple's (Inside Macintosh: *More Macintosh Toolbox
 | Offset | Size | Field |
 | ---: | ---: | --- |
 | 0 | 2 | ID |
-| 2 | 2 | offset of its name in the name list, or -1 for no name |
+| 2 | 2 | offset of its name in the name list, unsigned, or `FFFF` for no name. Big plug-ins have name lists over 32 KB, so reading it as signed loses names. |
 | 4 | 1 | attributes (purgeable, locked, protected...; the game doesn't use them) |
 | 5 | 3 | offset of its data, from the start of the data area |
 | 8 | 4 | reserved (a handle, in memory) |
@@ -135,7 +137,15 @@ A resource fork and Finder info don't survive an ordinary copy, zip or download,
 | Compact Pro | `.cpt` | A rival archive format, also keeping forks. |
 | Disk images | `.dmg`, `.img` | Whole disk images. |
 
-BinHex, MacBinary and AppleDouble are simple enough to read directly. StuffIt and Compact Pro need real decompressors; The Unarchiver's `unar` reads all of them, StuffIt X included.
+BinHex, MacBinary and AppleDouble are simple enough to read directly. StuffIt and Compact Pro need real decompressors; The Unarchiver's `unar` (1.10.7) reads nearly all of them. In the EV Nova archive, 603 of the converted downloads came out of archives it opened; it couldn't read 15 StuffIt X archives, and it doesn't read disk images (`.dmg`, `.img`), which `hdiutil` can open on a Mac.
+
+**What the archive's files actually do** (from converting the EV Nova archive, 2026-11-30):
+- **Names don't say what's inside.** MacBinary files sit in zips under plain names with no `.bin`, and files named `.sit` are often MacBinary. Look at the bytes, not the extension.
+- **MacBinary with a wrong CRC.** Some Mac tool wrote MacBinary II and III headers whose CRC at 124 is garbage (often `0185`). A reader that insists on the CRC misses them. Their headers still carry `mBIN` at 102 (III) or the version bytes 129 or 130 at 122 and 123, and their lengths fit the file.
+- **ZipIt's `XtraStuf.mac`.** The Mac zip tool ZipIt kept a file's resource fork as a bare fork in a folder named `XtraStuf.mac` beside it (`XtraStuf.mac/name` is the fork of `name`), with no Finder info.
+- **Bare resource forks.** Some files are just a resource fork saved as an ordinary file: they start with the fork header of section 3.
+- **Pilots.** A Mac file of type `NpïL` (creator `Növä`) is a pilot, a saved game, not a plug-in. A couple were posted as cheats.
+- **Split archives.** A few downloads are parts of one archive: a zip split into `001`, `002`, `003`, or a StuffIt archive in segments (`.sit.1`, `.sit.2`...). They have to be joined before they can be read.
 
 ## 5. Nova's Windows `.rez`
 
@@ -197,6 +207,16 @@ The **last entry is the map**. Its name, `resource.map`, follows the entry table
 
 Burgerlib also has a newer variant: a 24-byte root header naming compression codecs, and 16-byte entries. ResForge writes it only for files over 512 MB. Nova's files don't use it; write the original.
 
+**How CE's own files are laid out:** entries in the map's order, each resource's data once and in that order, the map last; types and resources in the order they were added (not sorted). Writing them that way gives back CE's files byte for byte.
+
+**Files some editors wrote wrong.** Five of the archive's `.rez` files don't follow the layout exactly, in two ways. Since the game must read them, `evfiles` reads them the same way and writes them anew, correctly:
+- The map's entry gives a size 8 bytes short; the map runs to the end of the file.
+- A type's resource-list offset is wrong, while the list itself sits right after the previous type's. Each resource record repeats its type (offset 4), so a list found there can be checked. In the archive this hit only editor types (`DLOG`, `vers`, `TMPL`).
+
+A few plug-ins also hold two resources with the same type and ID in one file. They're kept as they are.
+
+**Names with zero bytes.** A resource fork's name is a length and its bytes, so it can hold a zero byte; a `.rez` name ends at its first one. Some Mac plug-ins have such names (`dësc` 7622 in the Unity plug-ins is `Vellos 34 dr` and two zeros). When a fork becomes a `.rez`, the name is cut at its first zero, and the notes say so. The game shows the name the same either way.
+
 ## 6. EVN-Native's files: `.evn`, `.evo` and `.ev`
 
 These are the files the converter makes and the launcher, the archive and EV Edit work with. The design is in *Plug-ins and TCs* in [PLAN.md](PLAN.md). This section is the format, and it's a first draft: it can change until M5 ships.
@@ -228,7 +248,7 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
   "author": "Its author",
   "game": "EV Nova",
   "game_min_version": "1.1",
-  "category": "plug-in",
+  "category": "Plugins",
   "files": ["Example Ships.rez", "Example Graphics.rez", "Example.mov"],
   "source": {
     "ambrosia_id": 1234,
@@ -237,8 +257,9 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
   },
   "converted": {
     "from": "mac-resource-fork",
-    "by": "evn-convert 0.1",
-    "status": "converted"
+    "by": "evn-convert 0.1.0",
+    "status": "converted",
+    "via": ["binhex", "stuffit5"]
   }
 }
 ```
@@ -248,11 +269,84 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
 | `format` | the version of this layout |
 | `game` | the exact name of the game the plug-in needs. The launcher goes by this, not by the extension. |
 | `game_min_version` | the lowest version of that game it works with, if known |
-| `category` | the archive's category (plug-in, cheat, guide, utility...) |
-| `files` | the files the game loads, in the order they should load |
-| `source` | where it came from: the Ambrosia add-on number, the original file's name and SHA-256 |
-| `converted.from` | `rez` (repacked only), `mac-resource-fork`, `ev` or `evo` (ported to the Nova engine) |
+| `category` | the archive's category: the folder it came from (`Plugins`, `Cheats`, `Guides`, `Utilities`, `Misc`) |
+| `tc` | `true` for a total conversion: it brings its own `Nova Files`. Left out otherwise. |
+| `files` | the files the game loads, in the order they should load: the `.rez` files sorted by name ignoring case (as Windows lists them), then movies and music. Documents are in the zip but not listed. |
+| `source` | where it came from: the Ambrosia add-on number, the original file's name and SHA-256. For a download that was a folder, the zip the converter made of it (`source.zipped` in `index.json`). |
+| `converted.from` | `rez` (repacked only), `mac-resource-fork`, `media` (movies or music only), `ev` or `evo` (ported to the Nova engine) |
 | `converted.status` | `converted`, `ported`, `tested` or `missing` |
+| `converted.via` | the wrappers the original came in, outermost first: `zip`, `appledouble`, `xtrastuf`, `binhex`, `macbinary`, `gzip`, `stuffit`, `stuffit5`, `stuffitx`, `compactpro`... |
+
+**What goes in, and how it's named.** A Windows `.rez` is copied byte for byte (unless it had to be repaired: section 5). A Mac plug-in's resource fork becomes a `.rez` named after the file, with `.rez` added. Movies and music keep their names, with `.mov` or `.mp3` added when a Mac name had none. Readmes and other documents are kept as they are. Programs (`.exe`, Mac applications, Java classes) and desktop leftovers (`.DS_Store`, `Icon`) are left out. Folders that every file shares are dropped, except `Nova Files` and `Nova Plug-ins`; names are made safe for Windows (`\ : * ? " < > |` become `_`, and trailing dots and spaces go). Leading spaces stay: the game reads plug-ins in name order, and authors used them to load a plug-in first. A download holding the same plug-in twice (often a Mac copy and a Windows copy) keeps one. The zip is written the same way every time (fixed dates, fixed order), so converting a plug-in again gives the same SHA-256.
+
+**`index.json`** lists every download the converter saw, whether or not it made a file. A plug-in Ambrosia had in several numbered downloads ("… part 1", "… part 2", in one category) is one item, made from all its parts; an unnumbered folder that holds the same files as one of its parts (an unzipped copy) is left out, with a note on the item.
+
+```json
+{
+  "format": 1,
+  "game": "EV Nova",
+  "converter": "evn-convert 0.1.0",
+  "summary": { "items": 1196, "by_status": { "converted": 962, "page": 59, "asis": 95, "...": 0 }, "by_category": {}, "zips": {} },
+  "items": [
+    {
+      "id": "1465",
+      "name": "Arcade",
+      "description": "…",
+      "category": "Plugins",
+      "game": "EV Nova",
+      "status": "converted",
+      "file": "1465_Arcade.evn",
+      "size": 900563,
+      "sha256": "e3b0c44298fc…",
+      "path": "archive/evn/1465/e3b0c44298fc/1465_Arcade.evn",
+      "picture": { "file": "1465.png", "path": "archive/evn/1465/9f86d081884c/1465.png", "width": 128, "height": 128, "size": 14210, "sha256": "9f86d081884c…", "of": "shipyard", "from": "PICT 5021" },
+      "files": ["Arcade.rez"],
+      "resources": { "shïp": 7, "wëap": 10, "…": 0 },
+      "changes": { "added": { "shïp": 7 }, "replaced": { "spöb": 1 } },
+      "source": { "ambrosia_id": 1465, "file": "1465_Arcade.zip", "size": 899938, "sha256": "5d41402abc4b…", "path": "archive/evn/1465/5d41402abc4b/1465_Arcade.zip", "kind": "zip", "holds": ["appledouble"] },
+      "converted": { "from": "mac-resource-fork", "by": "evn-convert 0.1.0", "via": ["zip", "appledouble"] },
+      "ambrosia": { "category": "Plugins", "size": "900.00 kB", "date": "2006/02/05", "rating": 2.0, "votes": 3, "downloads": 1858 },
+      "unopened": [],
+      "notes": []
+    }
+  ]
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `id` | the item's id, always a string: its Ambrosia add-on number (the number the file name starts with; for a plug-in in parts, its first part's), or for an item without one, a slug of its name: lower case, each run of characters other than ASCII letters and digits turned into `-`, none at either end, `item-` in front when it has no letter, and `-2`, `-3`... on a later item with the same slug (`Teacup TC` becomes `teacup-tc`). Such an item has no `source.ambrosia_id`. |
+| `name`, `description`, `author` | from the saved index page where it lists the download; otherwise the file name. `author` is left out where the page says *Anonymous*. |
+| `file`, `size`, `sha256` | the `.evn`'s name, size and SHA-256: for `converted`, and for a `page` (a guide) that holds Nova's game data. The converter writes it to `<category>/<file>` beside `index.json`. A utility (`asis`) never has one, nor `files`, `resources`, `changes` or `converted`: the tools stay as they were, even those holding game data. Nor does a guide whose download holds none of Nova's 23 data types (its own dialogs, templates or pictures don't count). |
+| `path` | where ours is offered: its address under `https://files.evedit.net/`, `archive/evn/<id>/<first 12 hex digits of sha256>/<file>`. In the name, each character other than an ASCII letter, a digit, `.`, `-` or `_` becomes `_`; the download is still saved as `file`. Left out where there's no file of ours (above), and for EV Classic for Nova (1584) and EV Override for Nova (1590), which EVN-Native plays as games of their own from their newer 1.1.6 builds: their `.evn` is made but not offered, so they offer only their originals, stay `tc`, and say so in a note. A guide offered with a program beside its data gets a note to check the data isn't the tool's own. |
+| `picture` | its picture in the library, made from graphics it brings itself, those it adds or that differ from the game's own (`crates/evn-convert/src/picture.rs`). It's one of its own ships, picked at random but always the same for the same download (the owner, 2026-12-01: "a random ship that isn't normally in it"). Its ships are put in an order shuffled by `source.sha256`: first the ships the game doesn't have, then the ones it changes. Within each group the first ship with a shipyard picture (`PICT` 5000 + ship − 128) wins, and failing that the first with a sprite of its own (its `shän`'s base image, the first frame, pointing north). Failing any ship: a planet or station sprite, then an outfit's picture (`PICT` 6000 + outfit − 128), then a ship's target picture (`PICT` 3000 + ship − 128). Its transparent edges are cut off. Pictures smaller than 16 pixels on a side, or of one colour, don't count. It's made to fit within 128 × 128 (an average of the pixels under each new one), never enlarged, and written as a PNG to `pictures/<file>` beside `index.json`. Keys: `file` (`<id>.png`), `path` (its address, as for `path` above, with the PNG's own SHA-256), `width`, `height`, `size`, `sha256`, `of` (`shipyard`, `ship`, `planet`, `outfit` or `target`) and `from` (the resource, such as `PICT 5021`). It's only made where there's an `.evn` of ours, offered or not, and left out when the plug-in brings no graphics of its own. QuickTime-compressed (JPEG) and version 1 pictures aren't read. |
+| `source.file`, `source.size`, `source.sha256` | the original download as Ambrosia served it: its name, size and SHA-256. For a download that was a folder, the zip made of it (`source.zipped`). |
+| `source.zipped` | `true` when the original is a zip the converter made, written to `originals/<category>/<source.file>` beside `index.json`: for a download that was a folder, `<folder name>.zip` of its files (paths inside the folder, sorted, without the Finder's `.DS_Store`); for a plug-in in parts, `<first part's name without "part N">.zip` of the parts' downloads, in order. Each file is stored (not compressed), so it's byte for byte, and dated by its modification time in UTC; made again, the zip has the same SHA-256. Left out otherwise. |
+| `source.parts` | for a plug-in in parts: each part's download, in order, with its `ambrosia_id`, `name`, `file`, `size`, `sha256`, `kind` and the index page's `ambrosia` figures. The item's own `ambrosia` adds up their downloads and votes, weights their ratings by votes, and gives the latest date. |
+| `source.path` | where the original is offered, byte for byte, at the same kind of address (with `source.sha256` and `source.file`). Left out when it holds nothing: an empty file; an archive holding only empty files (lost forks); a stand-in (EV-Edit's eight-byte data fork without its resource fork, or a saved web page that only sends you elsewhere). An original that's real but can't be read or opened is still offered: it may open on an old Mac. |
+| `resources` | resources by type, over all its `.rez` files |
+| `changes` | against the game's own `Nova Files`, when the converter is given them: resources it adds and resources it replaces, by type |
+| `source.kind` | what the download is: `zip`, `binhex`, `macbinary`, `stuffit5`, `rez`, `folder`, `empty`, `other`..., or `parts` for a plug-in in parts |
+| `source.holds` | what was found inside: `rez`, `appledouble` (Mac forks kept as `._` files), `nested-archive` (another Mac archive inside), `lost-fork` |
+| `ambrosia` | the saved index page's own figures for it, as they were |
+| `unopened` | archives inside that weren't opened, each with its path, kind, size and why |
+| `notes` | anything worth a person's look: repairs, duplicates left out, lost forks, programs left out |
+
+**Statuses** in `index.json`:
+
+| Status | Meaning |
+| --- | --- |
+| `converted` | an `.evn` was made: the format changed, nothing else |
+| `page` | a guide (`Guides/`), read in the library from its original. With game data in it, it also has an `.evn` of ours, offered as the extra download. |
+| `asis` | a utility (`Utilities/`), kept as it was downloaded, for history: only its original, never a file of ours |
+| `missing` | nothing to convert (for a guide or utility, nothing to keep): the download is empty, every plug-in in it lost its resource fork, it's only a stand-in (a saved page that sends you elsewhere), or it isn't what its name says (a broken download). Look for an intact copy. |
+| `needs-unar` | it's in a StuffIt, Compact Pro, RAR, 7-Zip or disk-image archive, and `unar` wasn't there when the converter ran |
+| `needs-port` | an EV or EV Override plug-in, to be ported to the Nova engine (not done yet) |
+| `unsupported` | an archive that didn't open: part of a split archive, an encrypted zip entry, or one `unar` failed on (damaged, password-protected, a StuffIt X it can't parse, a disk image). `unopened[].why` gives the reason, in `unar`'s words where it tried. |
+| `not-a-plugin` | nothing for the game: pictures, a pilot, a program outside `Utilities/` |
+| `error` | the converter failed on it; the notes say why |
+
+`ported` and `tested` (above) come later, from the porting step and the boot check. A guide or utility is `page` or `asis` whatever is in it (also when its archive didn't open), unless it's `missing`, or `error` or `needs-unar` (the converter's trouble, not the item's).
 
 **`tc.json`,** at the top of a TC's folder or zip, names the TC and its extension:
 
