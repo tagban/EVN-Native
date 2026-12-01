@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>evedit.net: EV Nova, native everywhere</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .hero { margin-top: 28px; }
+  .port { display: grid; grid-template-columns: 1fr 268px; grid-template-rows: 310px auto; }
+  .scene { grid-column: 1; grid-row: 1; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+  .scene .planet { position: absolute; width: 380px; right: 6%; top: -30px; filter: drop-shadow(0 0 40px rgba(255,170,90,.18)); }
+  .scene .moon { position: absolute; width: 74px; left: 12%; top: 46px; opacity: .9; }
+  .scene .station { position: absolute; width: 150px; left: 30%; bottom: 26px; }
+  .scene .cruise { position: absolute; left: -120px; top: 150px; animation: cruise 38s linear infinite; }
+  .scene .cruise2 { position: absolute; left: -80px; top: 72px; animation: cruise 23s linear infinite; animation-delay: -9s; }
+  @keyframes cruise { to { transform: translateX(calc(100vw + 240px)); } }
+  @media (prefers-reduced-motion: reduce) { .scene .cruise, .scene .cruise2 { animation: none; left: 8%; } }
+  .port-text { grid-column: 1; grid-row: 2; padding: 22px 26px 26px; border-right: 1px solid var(--grid); }
+  .port-text h1 { margin: 10px 0 12px; }
+  .port-text .lede { margin: 0 0 12px; }
+  .port-text .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .port-btns { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 8px; padding: 18px 14px; background: linear-gradient(90deg, #0c0c10, #050507); }
+  .port-btns .btn { justify-content: space-between; }
+  .port-btns .rule { height: 1px; background: var(--grid); margin: 6px 4px; }
+  .port-btns .where { font-size: 11px; color: var(--text-dim); padding: 0 8px; margin-top: auto; }
+
+  .section { margin-top: 34px; }
+  .two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; align-items: start; }
+  .plats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+  .plat { padding: 18px 18px 16px; border-right: 1px solid var(--grid); display: grid; gap: 8px; align-content: start; }
+  .plat:last-child { border-right: 0; }
+  .plat h3 { font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; }
+  .plat p { margin: 0; color: #cfcfd4; font-size: 13px; }
+  .plat .btn { margin-top: 6px; }
+  .mobile-note { padding: 12px 18px; border-top: 1px solid var(--grid); font-size: 12.5px; color: var(--text-dim); }
+  .ms .bar { grid-template-columns: 34px 1fr 120px; }
+  .ms .bar .lbl { color: var(--text); }
+  .ms .bar .v { text-align: left; font-family: var(--f-ui); }
+  .ms .bar .name { grid-column: 2 / 4; margin: -6px 0 2px; font-size: 12px; color: var(--text-dim); }
+  .news { list-style: none; margin: 0; padding: 0; }
+  .news li { padding: 14px 16px; border-top: 1px solid #1d1d22; display: grid; grid-template-columns: 92px 1fr; gap: 4px 14px; }
+  .news li:first-child { border-top: 0; }
+  .news time { font: 11px/1.6 var(--f-mono); color: var(--accent); grid-row: 1 / 3; }
+  .news h3 { font-size: 14px; }
+  .news p { margin: 0; font-size: 13px; color: #cfcfd4; }
+  .games { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .game { text-decoration: none; display: block; }
+  .game .in { padding: 0; }
+  .game .viewport { height: 130px; display: grid; place-items: center; border-bottom: 2px solid var(--accent); }
+  .game .txt { padding: 12px 14px 14px; }
+  .game .txt h3 { font-size: 15px; color: var(--accent); }
+  .game .txt p { margin: 4px 0 0; font-size: 12px; color: var(--text-dim); }
+  .game .count { font: 26px/1 var(--f-head); color: var(--text); }
+  .game:hover .frame { filter: drop-shadow(0 0 14px var(--accent-dim)); }
+  .thanks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; padding: 4px 18px 18px; }
+  .thanks div { padding: 12px 0; border-bottom: 1px solid #1d1d22; }
+  .thanks b { font: 14px var(--f-head); text-transform: uppercase; letter-spacing: .05em; display: block; }
+  .thanks span { font-size: 12.5px; color: var(--text-dim); }
+  .row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .row-h a { font-size: 12px; color: var(--text-dim); }
+
+  @media (max-width: 900px) {
+    .hero { margin-top: 16px; }
+    .port { grid-template-columns: 1fr; grid-template-rows: 220px auto auto; }
+    .scene { border-right: 0; }
+    .scene .planet { width: 260px; right: -40px; top: -20px; }
+    .scene .station { width: 110px; left: 8%; bottom: 14px; }
+    .port-text { grid-row: 2; border-right: 0; padding: 18px 16px 8px; }
+    .port-btns { grid-column: 1; grid-row: 3; padding: 8px 12px 16px; background: none; }
+    .port-btns .where, .port-btns .rule { display: none; }
+    .two, .plats, .games, .thanks { grid-template-columns: 1fr; }
+    .games { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .game .viewport { height: 96px; }
+    .plat { border-right: 0; border-bottom: 1px solid var(--grid); }
+    .news li { grid-template-columns: 1fr; }
+    .news time { grid-row: auto; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="page">
+
+<header class="console"><div class="wrap">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-word">EVEDIT<small>.NET</small></span><span class="brand-sub">the home of EVN-Native</span></span></a>
+  <nav class="nav" aria-label="Site">
+    <a href="index.html" aria-current="page">Home</a>
+    <a href="archive.html">Archive</a>
+    <a href="library-doc.html">Library</a>
+    <a href="#">Docs</a>
+    <a href="#" class="mute">EV Edit<span class="soon">later</span></a>
+  </nav>
+  <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+  <a class="btn red get" href="#download">Get the launcher</a>
+  <button class="btn menu-btn" aria-expanded="false">Menu</button>
+  <div class="menu-panel">
+    <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+    <a class="btn block" href="index.html">Home</a><a class="btn block" href="archive.html">Archive</a><a class="btn block" href="library-doc.html">Library</a><a class="btn block" href="#">Docs</a><a class="btn block red" href="#download">Get the launcher</a>
+  </div>
+</div></header>
+
+<main>
+<section class="wrap hero">
+  <div class="frame"><div class="in port">
+    <div class="viewport scene" aria-hidden="true">
+      <div class="stars"></div>
+      <img class="moon" data-art="planet-i" alt="">
+      <img class="planet" data-art="planet-a" alt="">
+      <img class="station" data-art="station-b" alt="">
+      <i class="cruise" data-ship="starliner" data-f="90"></i>
+      <i class="cruise2" data-ship="viper" data-f="90" data-s="1"></i>
+    </div>
+    <div class="port-text">
+      <p class="kicker">EVN-Native · open source · MIT</p>
+      <h1>EV Nova, native everywhere.</h1>
+      <p class="lede">EVN-Native recompiles EV Nova Community Edition from x86 to C, so the game runs as a native program: on macOS first, then Windows, Linux, iOS and Android. No Wine, no emulator, no internet connection.</p>
+      <p class="dim" style="margin:0">The launcher gets the game, builds it on your machine and keeps it up to date. Plug-ins and TCs come from the archive below, already converted.</p>
+      <div class="facts"><span class="chip">Status: boots to the main menu</span><span class="chip">Next: a window, mouse and keyboard</span></div>
+    </div>
+    <nav class="port-btns" aria-label="Spaceport">
+      <a class="btn red block big" href="#download">Get the launcher</a>
+      <div class="rule"></div>
+      <a class="btn block" href="archive.html">Archive <span class="sub">1,962 files</span></a>
+      <a class="btn block" href="library-doc.html">Library <span class="sub">Bibles, guides</span></a>
+      <a class="btn block" href="#">Plug-in docs</a>
+      <a class="btn block" href="#news">News</a>
+      <a class="btn block" aria-disabled="true">EV Edit <span class="sub">later</span></a>
+      <div class="rule"></div>
+      <a class="btn block" href="https://github.com/tagban/EVN-Native">Source on GitHub</a>
+      <p class="where">You are docked at evedit.net. Its ships and worlds are EV Nova's own, by ATMOS.</p>
+    </nav>
+  </div></div>
+</section>
+
+<section class="wrap section" id="download">
+  <div class="frame"><div class="in">
+    <div class="plate"><span class="led"></span><h2>Get the launcher</h2><span class="dim">It downloads the game and builds it for your machine</span></div>
+    <div class="plats">
+      <div class="plat">
+        <h3>macOS <span class="chip">first</span></h3>
+        <p>Apple silicon and Intel. The launcher downloads EV Nova Community Edition (88 MB) and builds the game in a minute or two. After that, no connection is needed.</p>
+        <a class="btn block" aria-disabled="true">Not released yet <span class="sub">milestone M4</span></a>
+      </div>
+      <div class="plat">
+        <h3>Windows <span class="chip">after macOS</span></h3>
+        <p>The same launcher and the same game, built with clang, or with zig if the machine has no compiler.</p>
+        <a class="btn block" aria-disabled="true">Planned</a>
+      </div>
+      <div class="plat">
+        <h3>Linux <span class="chip">after Windows</span></h3>
+        <p>An AppImage, then packages. Your plug-ins and pilots live in <span class="mono">~/EV Nova</span> on every desktop.</p>
+        <a class="btn block" aria-disabled="true">Planned</a>
+      </div>
+    </div>
+    <div class="mobile-note">iOS, iPadOS and Android are planned once the desktop game is playable. Phones can't compile, so those apps come prebuilt.</div>
+  </div></div>
+</section>
+
+<section class="wrap section two">
+  <div class="frame" id="news"><div class="in">
+    <div class="plate"><span class="led"></span><h2>News</h2><a class="dim" href="#" style="font-size:12px">All news</a></div>
+    <ul class="news">
+      <li><time datetime="2026-11-30">2026-11-30</time><h3>M1: the game boots to the main menu</h3><p>The whole of EV Nova CE r4, translated to C, starts up with no window, loads its data and draws the main menu with its animation, at 20 to 30 frames a second.</p></li>
+      <li><time datetime="2026-11-30">2026-11-30</time><h3>Fonts built in, plug-in fonts first</h3><p>Geneva, Charcoal and Times get open stand-ins, so nothing needs installing. A font a plug-in or TC brings always wins.</p></li>
+      <li><time datetime="2026-11-30">2026-11-30</time><h3>The plan: pick your EV</h3><p>EV, EV Override and Nova in one launcher, one Plugins folder, and the whole Ambrosia add-on archive converted.</p></li>
+    </ul>
+  </div></div>
+  <div class="frame"><div class="in">
+    <div class="plate"><span class="led"></span><h2>Where it stands</h2></div>
+    <div class="pad bars ms">
+      <div class="bar"><span class="lbl">M0</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Discovery: the whole exe translates and compiles</span></div>
+      <div class="bar"><span class="lbl">M1</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Boot: reaches the main menu, headless</span></div>
+      <div class="bar"><span class="lbl">M2</span><span class="track"><span class="fill next" style="width:18%;display:block"></span></span><span class="v">next</span><span class="name">First frame in a window, mouse and keyboard</span></div>
+      <div class="bar"><span class="lbl">M3</span><span class="track"><span class="fill" style="width:0;display:block"></span></span><span class="v mute">later</span><span class="name">Playable: flying, landing, missions, sound, movies, TCs</span></div>
+      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill" style="width:0;display:block"></span></span><span class="v mute">later</span><span class="name">The macOS launcher, signed and notarized</span></div>
+      <div class="bar"><span class="lbl">M5</span><span class="track"><span class="fill" style="width:0;display:block"></span></span><span class="v mute">later</span><span class="name">Plug-ins: the archive converted, posted in the Archive</span></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="wrap section">
+  <div class="row-h"><h2>The archive, by game</h2><a href="archive.html">Open the archive</a></div>
+  <div class="games">
+    <a class="game" data-game="evn" href="archive.html#evn"><div class="frame thin"><div class="in">
+      <div class="viewport"><div class="stars"></div><i data-ship="aurora-cruiser" data-f="40"></i></div>
+      <div class="txt"><h3>EV Nova</h3><div class="count">1,204</div><p>plug-ins, cheats, guides, utilities</p></div>
+    </div></div></a>
+    <a class="game" data-game="evo" href="archive.html#evo"><div class="frame thin"><div class="in">
+      <div class="viewport"><div class="stars"></div><i data-ship="manta" data-f="320" data-s="2"></i></div>
+      <div class="txt"><h3>EV Override</h3><div class="count">235</div><p>on Nova, as EV Override for Nova</p></div>
+    </div></div></a>
+    <a class="game" data-game="ev" href="archive.html#ev"><div class="frame thin"><div class="in">
+      <div class="viewport"><div class="stars"></div><i data-ship="lightning" data-f="60" data-s="2"></i></div>
+      <div class="txt"><h3>Escape Velocity</h3><div class="count">523</div><p>on Nova, as EV Classic for Nova</p></div>
+    </div></div></a>
+    <a class="game" data-game="tc" href="archive.html#tc"><div class="frame thin"><div class="in">
+      <div class="viewport"><div class="stars"></div><i data-ship="arachnid" data-f="210"></i></div>
+      <div class="txt"><h3>Other TCs</h3><div class="count">TCs</div><p>Polycon EV and others, with their plug-ins</p></div>
+    </div></div></a>
+  </div>
+</section>
+
+<section class="wrap section" id="credits">
+  <div class="frame"><div class="in">
+    <div class="plate"><span class="led"></span><h2>With thanks</h2><button class="btn" data-hail>Hail Captain Hector</button></div>
+    <div class="thanks">
+      <div><b>Matt Burch</b><span>wrote Escape Velocity</span></div>
+      <div><b>Andrew Welch</b><span>founded Ambrosia Software, which published the EV games</span></div>
+      <div><b>ATMOS</b><span>made EV Nova</span></div>
+      <div><b>andrews05 and FunkyFr3sh</b><span>EV Nova Community Edition, which this project translates</span></div>
+      <div><b>Guy</b><span>EV Classic for Nova and EV Override for Nova</span></div>
+      <div><b>Every plug-in author</b><span>1,962 files, from 1996 on</span></div>
+    </div>
+  </div></div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <h3>evedit.net</h3>
+      <p>The home of EVN-Native, an open-source project (MIT). Not affiliated with or endorsed by ATMOS or Ambrosia Software. EV Nova, its art and its names belong to their owners.</p>
+      <p>Every plug-in belongs to its author. Ours are converted copies, with the original and its readme kept. To have one taken down, write to <span class="mono">takedown@evedit.net</span>.</p>
+    </div>
+    <div><h3>Project</h3><a href="#download">Launcher</a><a href="#news">News</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#">The plan</a></div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="library-doc.html">Library</a><a href="#">index.json</a><a href="#">Mirror on archive.org</a></div>
+    <div><h3>Make plug-ins</h3><a href="#">Plug-in format</a><a href="#">Nova's resource types</a><a href="#">EV Edit (later)</a></div>
+  </div>
+</footer>
+</div>
+<div class="mock-note">Mockup · art from your own game files, read locally</div>
+<script src="site.js"></script>
+</body>
+</html>

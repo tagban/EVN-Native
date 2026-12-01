@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlugPack V18 · Archive · evedit.net</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .hero .in { display: grid; grid-template-columns: 1fr 400px; min-height: 380px; }
+  .yard { border-right: 1px solid var(--grid); display: grid; place-items: center; }
+  .yard .planet { position: absolute; width: 520px; left: -170px; bottom: -260px; opacity: .85; }
+  .yard .ring { position: absolute; left: 50%; top: 50%; width: 270px; height: 270px; transform: translate(-50%, -50%); border: 1px solid rgba(255,255,255,.08); border-radius: 50%; box-shadow: inset 0 0 40px rgba(0,0,0,.6); }
+  .yard .ring::before, .yard .ring::after { content: ""; position: absolute; background: var(--accent); }
+  .yard .ring::before { left: 50%; top: -4px; width: 1px; height: 8px; }
+  .yard .ring::after { top: 50%; left: -4px; height: 1px; width: 8px; }
+  .yard .hull { position: relative; }
+  .yard .cap { position: absolute; left: 16px; bottom: 12px; font-size: 11px; color: var(--text-dim); }
+  .yard .turn { position: absolute; right: 12px; bottom: 8px; display: flex; gap: 0; }
+  .yard .turn .btn { min-height: 26px; padding: 0 12px; font-size: 11px; }
+  .info { padding: 24px 24px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .info h1 { font-size: 34px; }
+  .info .by { margin-top: -6px; color: var(--text-dim); }
+  .info .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .state { border: 1px solid var(--grid); padding: 10px 12px; background: #000; }
+  .state p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-dim); }
+  .info .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: auto; }
+  .info .acts .big { grid-column: 1 / -1; }
+  .info .fine { font-size: 11px; color: var(--text-mute); margin: 0; }
+
+  .cols { display: grid; grid-template-columns: 1fr 380px; gap: 22px; margin-top: 22px; align-items: start; }
+  .stack { display: grid; gap: 22px; }
+  .prose { padding: 16px 18px 18px; font-size: 14px; color: #dcdce0; }
+  .prose p { margin: 0 0 12px; max-width: 70ch; }
+  .prose ul { margin: 0 0 12px; padding-left: 18px; }
+  .prose li { margin: 3px 0; }
+  .prose .src { font-size: 12px; color: var(--text-mute); margin: 0; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px; }
+  .shot { margin: 0; }
+  .shot .viewport { aspect-ratio: 4 / 3; border: 1px solid var(--grid); }
+  .shot .viewport > * { position: absolute; }
+  .shot figcaption { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+  .files { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .files th { text-align: left; font: 10.5px/1 var(--f-head); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); padding: 10px 16px; border-bottom: 1px solid var(--grid); font-weight: normal; }
+  .files td { padding: 7px 16px; border-bottom: 1px solid #1a1a1f; }
+  .files td:last-child, .files th:last-child { text-align: right; }
+  .files tr.sel td { background: var(--accent-dim); }
+  .conflict { padding: 14px 16px; font-size: 13px; display: grid; gap: 10px; }
+  .conflict .bars { margin-top: 4px; }
+  .conflict .bar { grid-template-columns: 110px 1fr auto; }
+  .side .readout { margin: 6px 16px 12px; width: calc(100% - 32px); }
+  .side .readout td.mono { font-size: 11px; }
+  .side .txt { padding: 14px 16px 16px; font-size: 13px; color: #cfcfd4; }
+  .side .txt p { margin: 0 0 10px; }
+  .side .list { padding: 6px 0 10px; }
+  .side .list a { align-items: center; }
+
+  @media (max-width: 900px) {
+    .hero .in { grid-template-columns: 1fr; }
+    .yard { min-height: 260px; border-right: 0; border-bottom: 1px solid var(--grid); }
+    .yard .planet { width: 380px; bottom: -200px; }
+    .yard .ring { width: 200px; height: 200px; }
+    .info { padding: 18px 16px; }
+    .info h1 { font-size: 28px; }
+    .info .acts { grid-template-columns: 1fr; }
+    .cols { grid-template-columns: 1fr; }
+    .shots { grid-template-columns: 1fr 1fr; }
+    .shot:last-child { display: none; }
+    .files .k { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="page" data-game="evn">
+
+<header class="console"><div class="wrap">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-word">EVEDIT<small>.NET</small></span><span class="brand-sub">the home of EVN-Native</span></span></a>
+  <nav class="nav" aria-label="Site">
+    <a href="index.html">Home</a>
+    <a href="archive.html" aria-current="page">Archive</a>
+    <a href="library-doc.html">Library</a>
+    <a href="#">Docs</a>
+    <a href="#" class="mute">EV Edit<span class="soon">later</span></a>
+  </nav>
+  <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+  <a class="btn red get" href="index.html#download">Get the launcher</a>
+  <button class="btn menu-btn" aria-expanded="false">Menu</button>
+  <div class="menu-panel">
+    <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+    <a class="btn block" href="index.html">Home</a><a class="btn block" href="archive.html">Archive</a><a class="btn block" href="library-doc.html">Library</a><a class="btn block" href="#">Docs</a><a class="btn block red" href="index.html#download">Get the launcher</a>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="archive.html">Archive</a><span aria-hidden="true">›</span><a href="archive.html#evn">EV Nova</a><span aria-hidden="true">›</span><a href="archive.html">Plug-ins</a><span aria-hidden="true">›</span><span>PlugPack V18</span></nav>
+
+  <section class="hero frame"><div class="in">
+    <div class="viewport yard">
+      <div class="stars"></div>
+      <img class="planet" data-art="planet-d" alt="">
+      <div class="ring" aria-hidden="true"></div>
+      <i class="hull spin" id="hull" data-ship="starbridge" data-s="3" role="img" aria-label="A Starbridge, turning"></i>
+      <span class="cap">From the plug-in's own graphics</span>
+      <div class="turn"><button class="btn" id="pause">Pause</button></div>
+    </div>
+    <div class="info">
+      <span class="kicker">EV Nova · Plug-in</span>
+      <h1>PlugPack V18</h1>
+      <div class="by">by its authors, named in the readme · version 18 · 2008</div>
+      <div class="chips"><span class="chip game">EV Nova</span><span class="chip">Plug-ins</span><span class="chip">10 parts</span></div>
+      <div class="state">
+        <span class="status converted">Converted</span>
+        <p>Only the format changed: a Mac plug-in's resource forks became Windows <span class="mono">.rez</span> files. It loads in the game; nobody has played it here yet. <a href="#">What the statuses mean</a></p>
+      </div>
+      <div class="acts">
+        <a class="btn red big block" href="#">Download .evn <span class="sub">14 MB</span></a>
+        <a class="btn block" href="#">Open in launcher</a>
+        <a class="btn block" href="#">Original file</a>
+      </div>
+      <p class="fine">The <span class="mono">.evn</span> file is a zip. Renamed to <span class="mono">.zip</span>, its <span class="mono">.rez</span> files work in CE on Windows too.</p>
+    </div>
+  </div></section>
+
+  <div class="cols">
+    <div class="stack">
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Description</h2></div>
+        <div class="prose">
+          <p>The PlugPack is a package of 10 separate plug-ins, so you can choose your favourite features yourself. The documentation inside explains each one.</p>
+          <ul>
+            <li>201 new balanced outfits: bank accounts, Starbridge D and E upgrades, fake IDs, inertial dampers, crew quarters, officers, a weapon construction bay, Vell-os abilities, new weapon types and more.</li>
+            <li>Three new ship types to escort you, and two new ships for your own use, with new graphics.</li>
+            <li>Buy your own shipyard in the Spica system and build ships to sell or fly.</li>
+            <li>Choose from 23 starting characters.</li>
+          </ul>
+          <p class="src">From Ambrosia's add-on index, 2008. The authors' readme is inside the download.</p>
+        </div>
+      </div></section>
+
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Screenshots</h2><span class="dim" style="font-size:12px">Rendered from the plug-in's own sprites</span></div>
+        <div class="shots">
+          <figure class="shot"><div class="viewport"><div class="stars"></div><img data-art="planet-g" alt="" style="width:46%;right:6%;top:10%"><i data-ship="starbridge" data-f="300" data-s="1.4" style="left:18%;top:52%"></i><i data-ship="starbridge" data-f="300" style="left:36%;top:66%"></i></div><figcaption>Starbridge D, with an escort</figcaption></figure>
+          <figure class="shot"><div class="viewport"><div class="stars"></div><img data-art="station-a" alt="" style="width:64%;left:6%;top:16%"><i data-ship="valkyrie" data-f="250" data-s="1.3" style="right:12%;top:30%"></i></div><figcaption>The Spica shipyard</figcaption></figure>
+          <figure class="shot"><div class="viewport"><div class="stars"></div><i data-ship="thunderhead" data-f="45" data-s="1.5" style="left:14%;top:42%"></i><i data-ship="lightning" data-f="45" style="left:52%;top:24%"></i><i data-ship="lightning" data-f="45" style="left:62%;top:52%"></i></div><figcaption>New escort ships</figcaption></figure>
+        </div>
+      </div></section>
+
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>What's inside</h2><span class="dim" style="font-size:12px">plugin.json, in load order</span></div>
+        <table class="files">
+          <thead><tr><th>File</th><th class="k">Kind</th><th>Size</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">PlugPack Outfits.rez</td><td class="k dim">resources</td><td>3.1 MB</td></tr>
+            <tr><td class="mono">PlugPack Ships.rez</td><td class="k dim">resources</td><td>4.6 MB</td></tr>
+            <tr><td class="mono">PlugPack Shipyard.rez</td><td class="k dim">resources</td><td>0.9 MB</td></tr>
+            <tr><td class="mono">PlugPack Characters.rez</td><td class="k dim">resources</td><td>0.2 MB</td></tr>
+            <tr><td class="mono">… 6 more plug-ins</td><td class="k dim">resources</td><td>5.1 MB</td></tr>
+            <tr><td class="mono">Read Me.txt</td><td class="k dim">the authors' readme</td><td>24 KB</td></tr>
+            <tr><td class="mono">plugin.json</td><td class="k dim">name, game, source, converter</td><td>1 KB</td></tr>
+          </tbody>
+        </table>
+      </div></section>
+
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Changes to the game</h2></div>
+        <div class="conflict">
+          <div>It adds 412 resources and replaces 36 of EV Nova's own. Two plug-ins that replace the same resource conflict, and the one loaded later wins.</div>
+          <div class="bars">
+            <div class="bar"><span class="lbl">Adds</span><span class="track"><span class="fill converted" style="width:92%;display:block"></span></span><span class="v">412</span></div>
+            <div class="bar"><span class="lbl">Replaces</span><span class="track"><span class="fill" style="width:8%;display:block"></span></span><span class="v">36</span></div>
+          </div>
+          <div class="dim">Overlaps with <a href="#">Ship Variants 1.0.6</a> (12 <span class="mono">shïp</span> resources) and <a href="#">3-D Shield Bubbles</a> (36 <span class="mono">shän</span>).</div>
+        </div>
+      </div></section>
+    </div>
+
+    <aside class="stack side">
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Readout</h2></div>
+        <table class="readout"><tbody>
+          <tr><th>Game</th><td>EV Nova</td></tr>
+          <tr><th>Category</th><td>Plug-ins</td></tr>
+          <tr><th>Size</th><td>14 MB</td></tr>
+          <tr><th>File</th><td class="mono">PlugPack V18.evn</td></tr>
+          <tr><th>SHA-256</th><td class="mono">3f9a…c41e <a href="#">copy</a></td></tr>
+          <tr><th>Converted from</th><td>Mac resource forks, in a zip</td></tr>
+          <tr><th>Converter</th><td class="mono">evn-convert 0.1</td></tr>
+          <tr><th>Original</th><td class="mono">1891_PlugPackV18.zip</td></tr>
+          <tr><th>Ambrosia #</th><td class="mono">1891</td></tr>
+          <tr><th>On Ambrosia</th><td>2008-02-13</td></tr>
+          <tr><th>Downloads then</th><td>44,417</td></tr>
+          <tr><th>Rating then</th><td>4.19 of 5 · 318 votes</td></tr>
+        </tbody></table>
+      </div></section>
+
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Often used with</h2></div>
+        <ul class="list">
+          <li><a href="item.html"><span>Ship Variants 1.0.6</span><span class="status tested">Tested</span></a></li>
+          <li><a href="item.html"><span>3-D Shield Bubbles 1.0.7</span><span class="status converted">Converted</span></a></li>
+          <li><a href="item.html"><span>NeoPlanets Beta 2</span><span class="status tested">Tested</span></a></li>
+        </ul>
+      </div></section>
+
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Is this yours?</h2></div>
+        <div class="txt">
+          <p>Plug-ins belong to their authors. Write to <span class="mono">takedown@evedit.net</span> to have this one taken down, to fix its details, or to post a newer version.</p>
+          <p class="dim">Played it? <a href="#">Tell us it works</a> and it can be marked tested.</p>
+        </div>
+      </div></section>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div><h3>evedit.net</h3><p>Not affiliated with or endorsed by ATMOS or Ambrosia Software. Plug-ins belong to their authors.</p></div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="#">index.json</a></div>
+    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a></div>
+    <div><h3>Make plug-ins</h3><a href="#">Plug-in format</a></div>
+  </div>
+</footer>
+</div>
+<div class="mock-note">Mockup · description and Ambrosia data are real; files, hashes and conflicts are samples</div>
+<script src="site.js"></script>
+<script>
+  const hull = document.getElementById('hull');
+  document.getElementById('pause').addEventListener('click', e => {
+    const paused = hull.style.animationPlayState === 'paused';
+    hull.style.animationPlayState = paused ? 'running' : 'paused';
+    e.currentTarget.textContent = paused ? 'Pause' : 'Turn';
+  });
+</script>
+</body>
+</html>

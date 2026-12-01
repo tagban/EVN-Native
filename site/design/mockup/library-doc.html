@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EV Nova Bible · Library · evedit.net</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .dhead .in { display: grid; grid-template-columns: 1fr auto; gap: 16px 28px; padding: 22px 24px; align-items: end; }
+  .dhead h1 { font-size: 36px; }
+  .dhead .sub { margin: 8px 0 12px; color: #cfcfd4; font-size: 15px; max-width: 60ch; }
+  .dhead .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dhead .acts { display: flex; flex-direction: column; align-items: stretch; min-width: 260px; }
+  .dhead .prov { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 22px; padding-top: 14px; border-top: 1px solid #1d1d22; font-size: 12px; color: var(--text-dim); }
+  .dhead .prov b { font: 10.5px var(--f-head); letter-spacing: .1em; text-transform: uppercase; color: var(--text-mute); font-weight: normal; margin-right: 6px; }
+
+  .dgrid { display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; gap: 22px; margin-top: 22px; align-items: start; }
+  .toc { position: sticky; top: 84px; }
+  .toc .field { width: calc(100% - 24px); margin: 12px; padding-left: 10px; height: 30px; }
+  .toc .list { max-height: 56vh; overflow: auto; padding-bottom: 8px; }
+  .toc .list a { font-size: 12.5px; padding: 5px 14px; }
+  .toc .list .t { font-family: var(--f-mono); font-size: 12px; }
+  .toc .grp { padding: 10px 14px 4px; font: 10.5px var(--f-head); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); }
+
+  .reader .in { padding: 0; }
+  .reader .plate .btn { min-height: 26px; padding: 0 12px; font-size: 11px; margin: 2px; }
+  .page-text { padding: 26px 40px 34px; font: 18px/1.65 var(--f-read); color: #ececf0; }
+  .page-text > * { max-width: 68ch; }
+  .page-text h2 { font-size: 22px; margin: 34px 0 6px; color: var(--text); }
+  .page-text h2:first-child { margin-top: 0; }
+  .page-text h2 .t { font-family: var(--f-mono); text-transform: none; letter-spacing: 0; color: var(--accent); }
+  .page-text h3 { font-size: 14px; margin: 24px 0 6px; color: var(--text-dim); letter-spacing: .1em; }
+  .page-text p { margin: 0 0 14px; }
+  .page-text code { font: 15px var(--f-mono); color: #fff; background: #16161b; padding: 1px 5px; border: 1px solid #26262c; }
+  .page-text .fields { width: 100%; border-collapse: collapse; font: 13px/1.45 var(--f-ui); margin: 8px 0 18px; }
+  .page-text .fields th { text-align: left; font: 10.5px var(--f-head); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); font-weight: normal; padding: 8px 10px; border-bottom: 1px solid var(--grid); }
+  .page-text .fields td { padding: 6px 10px; border-bottom: 1px solid #1a1a1f; vertical-align: top; }
+  .page-text .fields td:first-child { font-family: var(--f-mono); color: var(--text-dim); width: 64px; }
+  .page-text .fields .sw { display: inline-block; width: 12px; height: 12px; border: 1px solid #555; vertical-align: -1px; margin-right: 6px; }
+  .page-text .note { border-left: 3px solid var(--accent); padding: 8px 14px; background: #0f0f13; font: 14px/1.55 var(--f-ui); color: #cfcfd4; }
+  .page-text .orig { font: 11px var(--f-mono); color: var(--text-mute); display: block; margin: 22px 0 4px; }
+  .reader.light .page-text { background: #f4f1e8; color: #1b1b1b; }
+  .reader.light .page-text h2 { color: #000; }
+  .reader.light .page-text h3 { color: #555; }
+  .reader.light .page-text code { background: #e6e2d6; border-color: #d2cdbd; color: #000; }
+  .reader.light .page-text .fields td { border-color: #ddd8c9; }
+  .reader.light .page-text .fields th { color: #666; border-color: #b9b4a5; }
+  .reader.light .page-text .note { background: #ebe7da; color: #333; }
+  .pager { display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--grid); }
+
+  .side { display: grid; gap: 22px; }
+  .side .readout { margin: 6px 16px 12px; width: calc(100% - 32px); font-size: 12.5px; }
+  .side .list a { font-size: 12.5px; }
+  .btn.contents-btn { display: none; }
+
+  @media (max-width: 1180px) {
+    .dgrid { grid-template-columns: 220px minmax(0, 1fr); }
+    .side { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 900px) {
+    .dhead .in { grid-template-columns: 1fr; padding: 18px 16px; }
+    .dhead h1 { font-size: 28px; }
+    .dhead .acts { min-width: 0; }
+    .dgrid { grid-template-columns: 1fr; gap: 12px; }
+    .toc { position: static; display: none; }
+    .toc.open { display: block; }
+    .btn.contents-btn { display: flex; }
+    .page-text { padding: 20px 18px 26px; font-size: 17px; }
+    .page-text .fields .k { display: none; }
+    .side { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="page" data-game="evn">
+
+<header class="console"><div class="wrap">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-word">EVEDIT<small>.NET</small></span><span class="brand-sub">the home of EVN-Native</span></span></a>
+  <nav class="nav" aria-label="Site">
+    <a href="index.html">Home</a>
+    <a href="archive.html">Archive</a>
+    <a href="library-doc.html" aria-current="page">Library</a>
+    <a href="#">Docs</a>
+    <a href="#" class="mute">EV Edit<span class="soon">later</span></a>
+  </nav>
+  <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+  <a class="btn red get" href="index.html#download">Get the launcher</a>
+  <button class="btn menu-btn" aria-expanded="false">Menu</button>
+  <div class="menu-panel">
+    <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+    <a class="btn block" href="index.html">Home</a><a class="btn block" href="archive.html">Archive</a><a class="btn block" href="library-doc.html">Library</a><a class="btn block" href="#">Docs</a><a class="btn block red" href="index.html#download">Get the launcher</a>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Library</a><span aria-hidden="true">›</span><a href="#">EV Nova</a><span aria-hidden="true">›</span><a href="#">Reference</a><span aria-hidden="true">›</span><span>EV Nova Bible</span></nav>
+
+  <section class="dhead frame"><div class="in">
+    <div>
+      <span class="kicker">EV Nova · Reference</span>
+      <h1>EV Nova Bible</h1>
+      <p class="sub">The guide to every resource in EV Nova's data, written by ATMOS for plug-in makers.</p>
+      <div class="chips"><span class="chip game">EV Nova</span><span class="chip">Guides</span><span class="chip">Reference</span><span class="chip">Web page and original</span></div>
+    </div>
+    <div class="acts">
+      <a class="btn red block" href="#">Download original <span class="sub">.sit.hqx</span></a>
+      <a class="btn block" href="#">One page, to print</a>
+    </div>
+    <div class="prov">
+      <span><b>Ambrosia #</b>1391</span>
+      <span><b>Original</b><span class="mono">1391_EV_Nova_Bible.sit.hqx</span></span>
+      <span><b>Unpacked</b>BinHex › StuffIt › text</span>
+      <span><b>Web page made</b>2026, by the library converter</span>
+    </div>
+  </div></section>
+
+  <button class="btn block contents-btn" id="contents-btn" aria-expanded="false">Contents</button>
+
+  <div class="dgrid">
+    <nav class="toc frame thin" id="toc" aria-label="Contents"><div class="in">
+      <input class="field" type="search" placeholder="Find in this document" aria-label="Find in this document">
+      <ul class="list">
+        <li class="grp">Getting started</li>
+        <li><a href="#">Introduction</a></li>
+        <li><a href="#">How plug-ins work</a></li>
+        <li><a href="#">Control bits</a></li>
+        <li class="grp">Resources</li>
+        <li><a href="#"><span class="t">bööm</span><span class="n">explosions</span></a></li>
+        <li><a href="#"><span class="t">chär</span><span class="n">start</span></a></li>
+        <li><a href="#" aria-current="true"><span class="t">cölr</span><span class="n">interface</span></a></li>
+        <li><a href="#"><span class="t">crön</span><span class="n">events</span></a></li>
+        <li><a href="#"><span class="t">dësc</span><span class="n">text</span></a></li>
+        <li><a href="#"><span class="t">düde</span><span class="n">ship mixes</span></a></li>
+        <li><a href="#"><span class="t">flët</span><span class="n">fleets</span></a></li>
+        <li><a href="#"><span class="t">gövt</span><span class="n">governments</span></a></li>
+        <li><a href="#"><span class="t">ïntf</span><span class="n">status bar</span></a></li>
+        <li><a href="#"><span class="t">mïsn</span><span class="n">missions</span></a></li>
+        <li><a href="#"><span class="t">oütf</span><span class="n">outfits</span></a></li>
+        <li><a href="#"><span class="t">shïp</span><span class="n">ships</span></a></li>
+        <li><a href="#"><span class="t">spöb</span><span class="n">planets</span></a></li>
+        <li><a href="#"><span class="t">sÿst</span><span class="n">systems</span></a></li>
+        <li><a href="#"><span class="t">wëap</span><span class="n">weapons</span></a></li>
+      </ul>
+    </div></nav>
+
+    <article class="reader frame" id="reader"><div class="in">
+      <div class="plate"><span class="led"></span><h2>The cölr resource</h2><button class="btn" id="light" aria-pressed="false">Light page</button></div>
+      <div class="page-text">
+        <p class="note">Sample text in the mockup's own words. The real page is the Bible itself, converted, with its wording and layout kept.</p>
+        <h2>Interface colours, <span class="t">cölr</span></h2>
+        <p>A <code>cölr</code> resource sets the colours and fonts of the game's interface: its buttons, the menus, the grids in the shipyard and outfitter, the lists, and the bar on the loading screen. EV Nova's own is ID 128, and a plug-in or total conversion replaces it by shipping its own <code>cölr</code> with that ID.</p>
+        <p>Colours are given as three bytes, red, green and blue, in a four-byte field. Fonts are given by name, so a TC can bring its own font file and name it here.</p>
+        <h3>Fields</h3>
+        <table class="fields">
+          <thead><tr><th>Offset</th><th>Field</th><th class="k">Nova's own</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>Button text, up</td><td class="k"><span class="sw" style="background:#fff"></span>white</td></tr>
+            <tr><td>4</td><td>Button text, pressed</td><td class="k"><span class="sw" style="background:#808080"></span>grey</td></tr>
+            <tr><td>8</td><td>Button text, disabled</td><td class="k"><span class="sw" style="background:#262626"></span>dark grey</td></tr>
+            <tr><td>12</td><td>Menu font, and its size at 76</td><td class="k">Geneva, 9</td></tr>
+            <tr><td>78</td><td>Menu text, bright</td><td class="k"><span class="sw" style="background:#f00"></span>red</td></tr>
+            <tr><td>82</td><td>Menu text, dim</td><td class="k"><span class="sw" style="background:#800000"></span>dark red</td></tr>
+            <tr><td>86</td><td>Shipyard and outfitter grid, bright</td><td class="k"><span class="sw" style="background:#f00"></span>red</td></tr>
+            <tr><td>90</td><td>Shipyard and outfitter grid, dim</td><td class="k"><span class="sw" style="background:#404040"></span>grey</td></tr>
+            <tr><td>146</td><td>List background</td><td class="k"><span class="sw" style="background:#000"></span>black</td></tr>
+            <tr><td>150</td><td>List highlight</td><td class="k"><span class="sw" style="background:#800000"></span>dark red</td></tr>
+            <tr><td>158</td><td>Button font, and its size at 222</td><td class="k">Charcoal, 12</td></tr>
+          </tbody>
+        </table>
+        <p>Every field, with its offset and type, is in <a href="#">Nova's resource types</a> in the Docs. This site's own colours are the values in the last column.</p>
+      </div>
+      <div class="pager"><a class="btn" href="#">‹ chär</a><a class="btn" href="#">crön ›</a></div>
+    </div></article>
+
+    <aside class="side">
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>This document</h2></div>
+        <table class="readout"><tbody>
+          <tr><th>By</th><td>ATMOS</td></tr>
+          <tr><th>For</th><td>EV Nova</td></tr>
+          <tr><th>Kept as</th><td>web page and original file</td></tr>
+          <tr><th>On Ambrosia</th><td>#1391</td></tr>
+        </tbody></table>
+      </div></section>
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>Other versions</h2></div>
+        <ul class="list">
+          <li><a href="#"><span>EVN Bible, HTML</span><span class="n">#1397</span></a></li>
+          <li><a href="#"><span>CE Nova Resource Bible</span><span class="n">#1385</span></a></li>
+          <li><a href="#"><span>Non-Technical EVN Bible</span><span class="n">#1413</span></a></li>
+          <li><a href="#"><span>EVN Bits Bible 0.1.0</span><span class="n">#1399</span></a></li>
+        </ul>
+      </div></section>
+      <section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>In the Docs</h2></div>
+        <ul class="list">
+          <li><a href="#"><span>How plug-in files are built</span></a></li>
+          <li><a href="#"><span>Nova's resource types, field by field</span></a></li>
+        </ul>
+      </div></section>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div><h3>The library</h3><p>Documents from the Ambrosia years, kept as their original files and as readable pages. Each belongs to its author; to have one taken down, write to <span class="mono">takedown@evedit.net</span>.</p></div>
+    <div><h3>Library</h3><a href="#">EV</a><a href="#">EV Override</a><a href="#">EV Nova</a></div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="#">index.json</a></div>
+    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a></div>
+  </div>
+</footer>
+</div>
+<div class="mock-note">Mockup · document details are real; the text is a sample</div>
+<script src="site.js"></script>
+<script>
+  document.getElementById('light').addEventListener('click', e => {
+    const on = document.getElementById('reader').classList.toggle('light');
+    e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'Dark page' : 'Light page';
+  });
+  document.getElementById('contents-btn').addEventListener('click', e => {
+    const o = document.getElementById('toc').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o);
+  });
+</script>
+</body>
+</html>

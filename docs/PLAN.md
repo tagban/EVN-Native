@@ -345,7 +345,7 @@ Choosing plug-ins never copies, moves or renames a file.
 **The Plugins screen:**
 - **List:** the plug-ins for each game, with name, size, date, where it came from (native, converted
   from Mac, ported from EV or EVO), and its checkbox.
-- **Store:** the posted archive, by game and category (see *evedit.net*), with each item's
+- **Archive:** the posted archive, by game and category (see *evedit.net*), with each item's
   description, author, screenshots, status and size. A click downloads it; plug-ins land in
   `Plugins/` ready to use, TCs in `TCs/`, documents open to read.
 - **Install:** drag in a file, folder or archive, or choose one. It's converted and sorted as above.
@@ -418,6 +418,12 @@ Linux:
   the game's own data and other plug-ins, so clashes show before playing.
 - **Play-test:** start the game with the plug-in being edited, through the launcher's mounts, with
   nothing copied.
+- **Sprites from other plug-ins:** bring a sprite in from another plug-in. EV Edit records which
+  plug-in and author it came from, in `plugin.json`, and the archive credits them.
+- **Publish:** post a new version of a plug-in to the archive from inside EV Edit, under the author's
+  nickname. Each install makes a signing key, tied to the nickname, and only that key can post new
+  versions of a plug-in it published. This is the one part of evedit.net that needs server code:
+  an upload endpoint (see the design spec).
 - **Why a new one:** EVNEW and Duessa (Windows) and MissionComputer and ResForge (Mac) each run on
   one system. None runs on all three desktops.
 - **Built like the launcher:** a Tauri app over the shared library. The library is Rust, so it can
@@ -438,27 +444,26 @@ can come as an optional pack:
 
 [evedit.net](https://evedit.net) is the home of the whole project, not only of EV Edit:
 - **Home:** what EVN-Native is, news, and downloads of the launcher.
-- **The store:** everything in the posted archive, the same index the launcher's Store reads.
-  Browse by game and category, search, read descriptions, see screenshots, download.
+- **The archive:** everything in the posted archive, the same index the launcher's Archive reads.
+  Browse by game and category, search, read descriptions, see screenshots, download. It's called
+  the archive, not a store: nothing on the site costs anything.
 - **The library:** documents preserved from the Ambrosia era, such as the EV, EV Override and Nova
   Bibles, guides and walkthroughs. Each is kept as its original file and also converted to a web
   page that can be read and searched.
 - **Docs:** the plug-in format and field tables from this repository.
 - **EV Edit**, later: downloads, and possibly the editor itself in the browser.
 
-**Categories.** The store follows how the collection is already sorted (Plugin, Resource, Hack...),
-crossed with the game:
+**Categories.** The archive follows how the collection is already sorted, crossed with the game.
+The collection has the same folders for each game (Plugins, Cheats, Guides, Utilities), plus Misc
+for Nova:
 
 | Category | What it holds | Where it goes |
 | --- | --- | --- |
-| Plug-ins | changes and additions to a game | `Plugins/`, as `.evn`, `.evo` or `.ev` |
-| Hacks and cheats | small plug-ins that change money, ships, rules | `Plugins/` |
-| TCs | total conversions | `TCs/` |
-| Resources | graphics, sounds and templates for plug-in makers | downloaded as they are |
-| Documents | the Bibles, guides, walkthroughs | the library, as originals and web pages |
-| Tools | editors and utilities of the time, kept for history | downloaded as they are; most need classic Mac OS or old Windows |
-
-The final list should match the collection's own folders.
+| Plug-ins | changes and additions to a game; TCs are marked among them | `Plugins/`, as `.evn`, `.evo` or `.ev`; TCs in `TCs/` |
+| Cheats | small plug-ins that change money, ships, rules | `Plugins/` |
+| Guides | the Bibles, guides, walkthroughs, maps | the library, as originals and web pages |
+| Utilities | editors and tools of the time, kept for history | downloaded as they are; most need classic Mac OS or old Windows |
+| Misc (Nova) | a few later files, mostly plug-ins | as plug-ins, or as they are |
 
 **Built static.** The site is generated from the archive's `index.json` and this repository's
 docs, with no server code. That stays cheap and fast, and lasts. Accounts, ratings and uploads by
@@ -470,7 +475,9 @@ plug-in authors would need a server; leave those for later.
   tier of about 10 GB and no download fees when last checked (confirm before choosing).
   Backblaze B2 or a small server also work.
 - **A permanent mirror** on archive.org, so the collection outlives any one host.
-- **Design:** the site should look like Nova's own interface. That's its own piece of work.
+- **Design:** it looks like Nova's own interface and uses the game's own sprites, extracted at build
+  time and never kept in git. See [site/design/spec.md](../site/design/spec.md) and the mockups in
+  `site/design/mockup/`.
 
 ## Rights and distribution (decide before the first release)
 
@@ -618,9 +625,13 @@ To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too
 - Hosting for evedit.net: a static site plus object storage for the files (recommended:
   Cloudflare Pages and R2 under evedit.net, with an archive.org mirror), and the address authors
   write to for a takedown.
-- The store's categories: match the collection's own folders.
-- Decided (2026-11-30): evedit.net is the project's home: the store, the library of preserved
+- The archive's categories: the collection's own folders (Plug-ins, Cheats, Guides, Utilities, and
+  Misc for Nova), as the site's design uses them.
+- Decided (2026-11-30): evedit.net is the project's home: the archive, the library of preserved
   documents, docs, and later EV Edit.
+- Decided (2026-11-30): the site's section for downloads is the Archive, not a Store. It uses EV
+  Nova's own sprites throughout, extracted at build time and never in git, with no logos. A written
+  OK from Matt Burch for EVN-Native would settle the art's rights.
 - `.evo` is also the HD DVD video extension. Keep it (recommended; the clash only affects
   double-clicking), or pick another.
 - One launcher UI for desktop and mobile (Tauri 2), or a separate mobile shell.

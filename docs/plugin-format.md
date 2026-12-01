@@ -199,7 +199,7 @@ Burgerlib also has a newer variant: a 24-byte root header naming compression cod
 
 ## 6. EVN-Native's files: `.evn`, `.evo` and `.ev`
 
-These are the files the converter makes and the launcher, the store and EV Edit work with. The design is in *Plug-ins and TCs* in [PLAN.md](PLAN.md). This section is the format, and it's a first draft: it can change until M5 ships.
+These are the files the converter makes and the launcher, the archive and EV Edit work with. The design is in *Plug-ins and TCs* in [PLAN.md](PLAN.md). This section is the format, and it's a first draft: it can change until M5 ships.
 
 **The extension says which game a file is for:**
 
@@ -248,7 +248,7 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
 | `format` | the version of this layout |
 | `game` | the exact name of the game the plug-in needs. The launcher goes by this, not by the extension. |
 | `game_min_version` | the lowest version of that game it works with, if known |
-| `category` | the store's category (plug-in, hack, resource, TC...) |
+| `category` | the archive's category (plug-in, cheat, guide, utility...) |
 | `files` | the files the game loads, in the order they should load |
 | `source` | where it came from: the Ambrosia add-on number, the original file's name and SHA-256 |
 | `converted.from` | `rez` (repacked only), `mac-resource-fork`, `ev` or `evo` (ported to the Nova engine) |
