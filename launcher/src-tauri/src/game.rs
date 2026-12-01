@@ -28,8 +28,9 @@ pub fn start(data: &Path, game: &Path, module: &Path, edition: &str) -> Result<s
     let err = log.try_clone().map_err(|e| e.to_string())?;
     let user = data.join("evn-user");
     fs::create_dir_all(&user).map_err(|e| e.to_string())?;
-    Command::new(&host)
-        .arg(game)
+    let mut c = Command::new(&host);
+    crate::setup::no_console(&mut c);
+    c.arg(game)
         .env("EVN_MODULE", module)
         .env("EVN_USER", &user)
         .env("EVN_EDITION", edition)

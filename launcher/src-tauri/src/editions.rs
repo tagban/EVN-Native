@@ -20,7 +20,9 @@ pub fn home() -> PathBuf {
     if let Some(h) = std::env::var_os("EVN_HOME").filter(|h| !h.is_empty() && h != "0") {
         return PathBuf::from(h);
     }
-    let h = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    // the user's folder: HOME, or on Windows USERPROFILE (C:\Users\<name>)
+    let h = ["HOME", "USERPROFILE"].iter().find_map(|k| std::env::var_os(k).filter(|v| !v.is_empty()))
+        .map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     h.join("EV Nova")
 }
 

@@ -333,7 +333,7 @@ fn open_folder(app: AppHandle, which: String) -> Result<(), String> {
         _ => editions::home(),
     };
     fs::create_dir_all(&p).map_err(|e| e.to_string())?;
-    setup::command("open").arg(&p).spawn().map(|_| ()).map_err(|e| e.to_string())
+    setup::open_on_desktop(&p)
 }
 
 /// A newer launcher on GitHub's releases, or None (update.rs). `force` asks GitHub now; otherwise
@@ -351,7 +351,7 @@ fn open_release(url: String) -> Result<(), String> {
     if !update::ours(&url) {
         return Err("not one of EVN-Native's releases".into());
     }
-    setup::command("open").arg(&url).spawn().map(|_| ()).map_err(|e| e.to_string())
+    setup::open_on_desktop(&url)
 }
 
 /// The launcher's window shown (and in the Dock) or not, on the main thread.
@@ -437,9 +437,7 @@ fn terminal(args: &[String]) -> Option<i32> {
         eprintln!("usage: {cmd} <EV Nova folder>");
         return Some(2);
     };
-    let data = std::env::var_os("EV_LAUNCHER_DATA").map(PathBuf::from).unwrap_or_else(|| {
-        PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Library/Application Support/net.evedit.evnova")
-    });
+    let data = terminal_data_dir();
     let env = Terminal { data };
     let Some(dir) = setup::normalize_game_folder(Path::new(folder)) else {
         eprintln!("{folder}: no EV Nova.exe there");
@@ -459,6 +457,23 @@ fn terminal(args: &[String]) -> Option<i32> {
             Some(1)
         }
     }
+}
+
+/// The launcher's data folder when it runs in a terminal (--invoke, --make-game): EV_LAUNCHER_DATA,
+/// else where the app keeps it (Tauri's app data folder: the identifier in the system's place for it).
+fn terminal_data_dir() -> PathBuf {
+    if let Some(d) = std::env::var_os("EV_LAUNCHER_DATA").filter(|d| !d.is_empty()) {
+        return PathBuf::from(d);
+    }
+    let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let base = if cfg!(target_os = "macos") {
+        var("HOME").unwrap_or_default().join("Library/Application Support")
+    } else if cfg!(windows) {
+        var("APPDATA").unwrap_or_default()
+    } else {
+        var("XDG_DATA_HOME").unwrap_or_else(|| var("HOME").unwrap_or_default().join(".local/share"))
+    };
+    base.join("net.evedit.evnova")
 }
 
 /// --invoke's surroundings: stdout is its one JSON answer, so the log goes to stderr.
@@ -483,9 +498,7 @@ impl Env for Invoked {
 /// and config of the launcher (or EV_LAUNCHER_DATA's), for scripts and tests. Also `plugins` and
 /// `set_plugin` {name, on}, for the edition being played.
 fn invoke(args: &[String]) -> i32 {
-    let data = std::env::var_os("EV_LAUNCHER_DATA").map(PathBuf::from).unwrap_or_else(|| {
-        PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Library/Application Support/net.evedit.evnova")
-    });
+    let data = terminal_data_dir();
     let env = Invoked(Terminal { data });
     let Some(req) = args.get(2) else {
         eprintln!("usage: --invoke <request> [JSON arguments]");

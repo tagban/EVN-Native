@@ -178,7 +178,8 @@ pub fn made_game(app: &dyn Env, label: &str) -> Option<(PathBuf, bool)> {
 /// Homebrew's folders.
 fn tool_path() -> OsString {
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
-    for extra in ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"] {
+    let extras: &[&str] = if cfg!(unix) { &["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"] } else { &[] };
+    for extra in extras {
         let p = PathBuf::from(extra);
         if !dirs.contains(&p) {
             dirs.push(p);
@@ -190,7 +191,39 @@ fn tool_path() -> OsString {
 pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     let mut c = Command::new(program);
     c.env("PATH", tool_path());
+    no_console(&mut c);
     c
+}
+
+/// On Windows, a console program the launcher starts (the compiler, the game's host) opens no
+/// console window of its own; its output still goes where the launcher sends it.
+pub fn no_console(c: &mut Command) {
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(c, 0x0800_0000); // CREATE_NO_WINDOW
+    #[cfg(not(windows))]
+    let _ = c;
+}
+
+/// Opens a folder in the computer's file manager (Finder, Explorer, the desktop's), or a web page
+/// in its browser.
+pub fn open_on_desktop(what: impl AsRef<std::ffi::OsStr>) -> Result<(), String> {
+    let what = what.as_ref();
+    let mut c = if cfg!(target_os = "macos") {
+        command("open")
+    } else if cfg!(windows) {
+        let web = what.to_str().is_some_and(|s| s.starts_with("https://"));
+        if web {
+            let mut c = command("rundll32.exe");
+            c.arg("url.dll,FileProtocolHandler");
+            c
+        } else {
+            command("explorer.exe")
+        }
+    } else {
+        command("xdg-open")
+    };
+    c.arg(what).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    c.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
 fn output(program: impl AsRef<std::ffi::OsStr>, args: &[&str]) -> Option<String> {
@@ -328,6 +361,9 @@ fn workers() -> usize {
     let cores = thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
     let mem_gb = if cfg!(target_os = "macos") {
         output("sysctl", &["-n", "hw.memsize"]).and_then(|s| s.parse::<u64>().ok()).map(|b| b >> 30)
+    } else if cfg!(windows) {
+        let ask = "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory";
+        output("powershell.exe", &["-NoProfile", "-NonInteractive", "-Command", ask]).and_then(|s| s.parse::<u64>().ok()).map(|b| b >> 30)
     } else {
         fs::read_to_string("/proc/meminfo").ok().and_then(|t| {
             t.lines().find(|l| l.starts_with("MemTotal:")).and_then(|l| l.split_whitespace().nth(1)).and_then(|k| k.parse::<u64>().ok()).map(|k| k >> 20)
