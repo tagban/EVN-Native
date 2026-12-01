@@ -627,6 +627,10 @@ pub fn pending(app: &dyn Env) -> Result<Value, String> {
             });
         }
     }
+    // tried, but not waiting any more (published, rejected or taken back): still in the Plugins
+    // folder, which the player decides about (a pilot may need it)
+    let ids: Vec<String> = v["items"].as_array().into_iter().flatten().filter_map(|i| i["id"].as_str().map(str::to_string)).collect();
+    v["gone"] = json!(tried.iter().filter(|t| !ids.contains(&t.id)).collect::<Vec<_>>());
     v["now"] = json!(now());
     Ok(v)
 }

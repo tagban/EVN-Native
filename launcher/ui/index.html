@@ -56,6 +56,7 @@
         </div>
         <div class="col">
           <h2>Plug-ins <span class="hint" id="plug-hint"></span></h2>
+          <label class="review-opt"><input type="checkbox" id="review-on"> Review plug-ins not yet published</label>
           <div id="plugins" class="list scroll"></div>
           <div class="buttons left">
             <button class="pill small grey" id="open-plugins">Plug-ins folder</button>
@@ -94,6 +95,39 @@
       </div>
     </section>
 
+    <!-- evedit.net (evedit.js): a waiting plug-in, the Archive, the key, the owner's tools -->
+    <section id="review" class="screen side" hidden>
+      <div class="side-head"><button class="link back">‹ Back</button><h1 id="rv-title"></h1></div>
+      <div class="side-body" id="rv-body"></div>
+    </section>
+
+    <section id="archive" class="screen side" hidden>
+      <div class="side-head">
+        <button class="link back">‹ Back</button><h1>Archive</h1>
+        <input type="search" id="ar-search" placeholder="Search">
+        <select id="ar-category"><option value="">Every category</option></select>
+        <button class="pill small grey" id="ar-refresh">Fetch the list again</button>
+      </div>
+      <p class="note" id="ar-notes" hidden></p>
+      <div class="list scroll" id="ar-list"></div>
+    </section>
+
+    <section id="key" class="screen side" hidden>
+      <div class="side-head"><button class="link back">‹ Back</button><h1>Your evedit.net key</h1></div>
+      <div class="side-body" id="key-body"></div>
+    </section>
+
+    <section id="owner" class="screen side" hidden>
+      <div class="side-head">
+        <button class="link back">‹ Back</button><h1>Owner's tools</h1>
+        <div class="seg" id="ow-tabs">
+          <button data-tab="queue">Queue</button><button data-tab="items">Published</button><button data-tab="requests">Key requests</button><button data-tab="authors">Authors</button><button data-tab="settings">Settings</button><button data-tab="log">Log</button>
+        </div>
+      </div>
+      <p class="error" id="ow-error" hidden></p>
+      <div class="side-body" id="ow-body"></div>
+    </section>
+
     <!-- the game is running -->
     <section id="running" class="screen" hidden>
       <h1>EV Nova is running</h1>
@@ -106,10 +140,14 @@
     <span class="path" id="game-dir">none yet</span>
     <button class="link" id="change">Change…</button>
     <span class="spacer"></span>
+    <button class="link" id="open-archive" hidden>Archive</button>
+    <button class="link" id="open-owner" hidden>Owner's tools</button>
+    <button class="link" id="open-key" hidden>Key</button>
     <button class="link" id="open-log">Log</button>
     <span class="version" id="version"></span>
   </footer>
 
   <script src="main.js"></script>
+  <script src="evedit.js"></script>
 </body>
 </html>
