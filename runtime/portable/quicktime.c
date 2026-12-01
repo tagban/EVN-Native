@@ -279,10 +279,9 @@ static uint32_t mac_now(void)
 {
     if (g_seeded)
         return 3850329600u + g_seed + (uint32_t)(k32_game_ns() / 1000000000u); /* 2026-01-01 */
-    time_t t = time(NULL);
-    struct tm lt;
-    localtime_r(&t, &lt);
-    return (uint32_t)((int64_t)t + lt.tm_gmtoff + 2082844800LL);
+    /* local = UTC - bias (plat.h), which is tm_gmtoff on POSIX and the time zone's bias on Windows */
+    int64_t t = (int64_t)(plat_wall_ms() / 1000u);
+    return (uint32_t)(t - (int64_t)plat_utc_bias_minutes() * 60 + 2082844800LL);
 }
 
 /* a Mac handle (a pointer to a master pointer) to n zeroed bytes of guest memory */

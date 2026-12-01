@@ -26,17 +26,38 @@ GEN_FLAGS = ['-std=c11', '-O2', '-fno-strict-aliasing', '-DRT_GUEST_WINDOW', '-I
 SDL = '/opt/homebrew'  # SDL3 from Homebrew
 RT_FLAGS = ['-std=c11', '-g', '-O1', '-Wall', '-DRT_GUEST_WINDOW', '-fno-strict-aliasing', '-I', 'runtime',
             '-I', 'runtime/portable', '-I', 'third_party/stb', '-I', SDL + '/include']
-RUNTIME = ['runtime/runtime.c'] + ['runtime/portable/%s.c' % f for f in (
-    'plat_posix', 'gwin', 'gthread', 'thunk', 'pe', 'k32', 'k32_io', 'k32_misc', 'kobj', 'vfs', 'vfile', 'inflate', 'reg', 'user32',
-    'input', 'overlay_none', 'gfx_null', 'msvcrt', 'evn_misc', 'quicktime', 'gdi32', 'fonts', 'gdi_text', 'ddraw', 'present', 'wave', 'dsound', 'gdiplus', 'shell', 'music')]
+RUNTIME_PARTS = ('gwin', 'gthread', 'thunk', 'pe', 'k32', 'k32_io', 'k32_misc', 'kobj', 'vfs', 'vfile', 'inflate',
+                 'reg', 'user32', 'input', 'overlay_none', 'gfx_null', 'msvcrt', 'evn_misc', 'quicktime', 'gdi32',
+                 'fonts', 'gdi_text', 'ddraw', 'present', 'wave', 'dsound', 'gdiplus', 'shell', 'music')
+
+
+def system_of(target=None):
+    """'mac', 'windows' or 'linux': the system a zig target (x86_64-windows-gnu, ...) is for, or this one"""
+    name = target or {'darwin': 'macos', 'win32': 'windows'}.get(sys.platform, sys.platform)
+    for word, system in (('windows', 'windows'), ('linux', 'linux'), ('macos', 'mac')):
+        if word in name:
+            return system
+    raise SystemExit('which system is %s for? (windows, linux or macos)' % name)
+
+
+def plat_c(system):
+    return 'runtime/portable/plat_win.c' if system == 'windows' else 'runtime/portable/plat_posix.c'
+
+
+def runtime_sources(system):
+    """the runtime for a system: its platform layer, and the movie player it has (AVFoundation on the
+    Mac; none yet elsewhere)"""
+    movie = 'runtime/portable/movie_mac.m' if system == 'mac' else 'runtime/portable/movie_none.c'
+    return (['runtime/runtime.c', plat_c(system)] + ['runtime/portable/%s.c' % f for f in RUNTIME_PARTS] + [movie])
+
+
+RUNTIME = runtime_sources(system_of())
 LIBS = ['-L' + SDL + '/lib', '-lSDL3', '-Wl,-rpath,' + SDL + '/lib', '-lm', '-lpthread']
+MAC_LIBS = ['-framework', 'AudioToolbox', '-framework', 'CoreFoundation',  # music.c's decoder
+            '-framework', 'AVFoundation', '-framework', 'CoreMedia', '-framework', 'CoreVideo',
+            '-framework', 'Foundation']  # movie_mac.m's
 if sys.platform == 'darwin':
-    LIBS += ['-framework', 'AudioToolbox', '-framework', 'CoreFoundation']  # music.c's decoder
-    LIBS += ['-framework', 'AVFoundation', '-framework', 'CoreMedia', '-framework', 'CoreVideo',
-             '-framework', 'Foundation']  # movie_mac.m's
-    RUNTIME.append('runtime/portable/movie_mac.m')
-else:
-    RUNTIME.append('runtime/portable/movie_none.c')
+    LIBS += MAC_LIBS
 # No RT_GUEST_FIXED_BASE: the translation reads rt_guest_base, and this macOS ignores mmap's address
 # hint for a reservation this size (it answers 0x7000000000 whatever is asked).
 if sys.platform.startswith('linux'):
@@ -58,7 +79,7 @@ def newest_header(dirs):
     return t
 
 
-def compile_stale(sources, objdir, flags, jobs, header_dirs=()):
+def compile_stale(sources, objdir, flags, jobs, header_dirs=(), cc=('clang',)):
     os.makedirs(os.path.join(ROOT, objdir), exist_ok=True)
     todo, objs = [], []
     headers = newest_header(header_dirs)
@@ -68,7 +89,7 @@ def compile_stale(sources, objdir, flags, jobs, header_dirs=()):
         src, dst = os.path.join(ROOT, s), os.path.join(ROOT, obj)
         if not os.path.exists(dst) or os.path.getmtime(dst) < max(os.path.getmtime(src), headers):
             extra = ['-x', 'objective-c', '-fno-objc-arc'] if s.endswith('.m') else []
-            todo.append(['clang', '-c'] + flags + extra + [s, '-o', obj])
+            todo.append(list(cc) + ['-c'] + flags + extra + [s, '-o', obj])
     if todo:
         t = time.time()
         failed = []
@@ -122,7 +143,7 @@ def fonts_test(args):
     """fonts.c's lookup, on its own (macOS: it names fonts installed there)"""
     if run(['clang'] + RT_FLAGS + ['-o', 'build/fonts_test', 'tests/fonts_test.c', 'runtime/portable/fonts.c',
                                    'runtime/portable/vfile.c', 'runtime/portable/inflate.c',
-                                   'runtime/portable/plat_posix.c', '-lm', '-lpthread']):
+                                   plat_c(system_of()), '-lm', '-lpthread']):
         raise SystemExit('build failed')
     raise SystemExit(run(['build/fonts_test', 'build/fonts_test_game']))
 
@@ -163,7 +184,7 @@ def vfs_test(args):
     """vfs.c's mount table and vfile.c's zips, on their own"""
     if run(['clang'] + RT_FLAGS + ['-o', 'build/vfs_test', 'tests/vfs_test.c', 'runtime/portable/vfs.c',
                                    'runtime/portable/vfile.c', 'runtime/portable/inflate.c',
-                                   'runtime/portable/plat_posix.c', '-lm', '-lpthread']):
+                                   plat_c(system_of()), '-lm', '-lpthread']):
         raise SystemExit('build failed')
     zip_fixture('build/vfs_test_files')
     # EVN_CS_DIR: a folder on a disk that tells cases apart, for the any-case names
@@ -174,11 +195,61 @@ def vfs_test(args):
 MACOS_MIN = '11.0'  # the oldest macOS the app runs on (SDL3's own floor is 10.13)
 
 
+DEPS = 'build/deps'  # other systems' SDL3 (not in git): build/deps/sdl3-<target>/ with include/, lib/ (bin/ on Windows)
+
+
+def zig(target):
+    return ['zig', 'cc', '-target', target]
+
+
+def target_sdl(args):
+    d = args.sdl or os.path.join(DEPS, 'sdl3-' + args.target)
+    if not os.path.isdir(os.path.join(ROOT, d, 'include', 'SDL3')):
+        raise SystemExit('no SDL3 for %s in %s (--sdl: a folder with include/SDL3 and lib/)' % (args.target, d))
+    return d
+
+
+def cross_host(args):
+    """ev-host for another system (--target, a zig target such as x86_64-windows-gnu or
+    x86_64-linux-gnu), built with zig cc into build/<target>/ beside that system's SDL3 library."""
+    target, system = args.target, system_of(args.target)
+    sdl = target_sdl(args)
+    i = RT_FLAGS.index(SDL + '/include')
+    flags = RT_FLAGS[:i - 1] + RT_FLAGS[i + 1:] + ['-I', sdl + '/include', '-DXI_SPLIT']
+    if system == 'linux' and '-D_GNU_SOURCE' not in flags:
+        flags.append('-D_GNU_SOURCE')
+    objdir = 'build/obj/host-' + target
+    flags_changed(objdir, flags)
+    objs = compile_stale(runtime_sources(system) + ['runtime/portable/xi_load.c', 'tests/boot.c'], objdir, flags, 6,
+                         ('runtime', 'runtime/portable'), zig(target))
+    out_dir = os.path.join('build', target)
+    os.makedirs(os.path.join(ROOT, out_dir), exist_ok=True)
+    import glob
+    import shutil
+    if system == 'windows':
+        out = os.path.join(out_dir, 'ev-host.exe')
+        # zig's linker doesn't look for .dll.a; WaitOnAddress is in synchronization
+        libs = [os.path.join(sdl, 'lib', 'libSDL3.dll.a'), '-lsynchronization']
+        beside = glob.glob(os.path.join(ROOT, sdl, 'bin', 'SDL3.dll'))
+    else:
+        out = os.path.join(out_dir, 'ev-host')
+        libs = ['-L', sdl + '/lib', '-lSDL3', '-Wl,-rpath,$ORIGIN', '-lm', '-lpthread', '-ldl']
+        beside = glob.glob(os.path.join(ROOT, sdl, 'lib', 'libSDL3.so.0'))
+    if run(zig(target) + ['-o', out] + objs + libs):
+        raise SystemExit('link failed')
+    for f in beside:
+        shutil.copy(f, os.path.join(ROOT, out_dir, os.path.basename(f)))
+    print('built %s (%s)' % (out, target))
+
+
 def host(args):
     """The launcher's game host (ev-host): the runtime and boot.c built with XI_SPLIT, no translation
     in it; it loads the game module the launcher makes (runtime/xi_game.h). --arch: one or more of
     arm64, x86_64 (more than one: a Universal binary, lipo'd). --sdl-framework: link SDL3.framework
-    from that folder (what the app bundles) instead of Homebrew's libSDL3."""
+    from that folder (what the app bundles) instead of Homebrew's libSDL3. --target: for another
+    system (cross_host)."""
+    if args.target:
+        return cross_host(args)
     archs = (args.arch or os.uname().machine).split(',')
     outs = []
     for arch in archs:
@@ -217,17 +288,24 @@ def host(args):
 
 def module(args):
     """The game module for this machine (build/ev_game.dylib), as the launcher makes it on a
-    player's machine but from build/gen's objects (the boot test's), plus runtime/xi_module.c."""
-    flags_changed('build/gen', GEN_FLAGS)
-    objs = compile_stale(generated(), 'build/gen', GEN_FLAGS, GEN_JOBS)
+    player's machine but from build/gen's objects (the boot test's), plus runtime/xi_module.c.
+    --target: for another system, with zig cc (build/<target>/ev_game.dll or .so)."""
+    system = system_of(args.target)
+    cc = zig(args.target) if args.target else ['clang']
+    gen_dir = 'build/gen-' + args.target if args.target else 'build/gen'
+    flags_changed(gen_dir, GEN_FLAGS)
+    objs = compile_stale(generated(), gen_dir, GEN_FLAGS, GEN_JOBS, (), cc)
     build_name = 'ce-r4'
     mod_flags = GEN_FLAGS + ['-fvisibility=hidden', '-DXI_GAME_BUILD="%s"' % build_name]
-    flags_changed('build/obj/module', mod_flags)
-    objs += compile_stale(['runtime/xi_module.c'], 'build/obj/module', mod_flags, 1, ('runtime',))
-    ext = 'dylib' if sys.platform == 'darwin' else 'so'
-    out = 'build/ev_game.' + ext
-    link = ['clang', '-o', out] + objs + ['-lm']
-    link[1:1] = ['-dynamiclib', '-Wl,-install_name,@rpath/ev_game.dylib'] if sys.platform == 'darwin' else ['-shared']
+    mod_dir = 'build/obj/module-' + args.target if args.target else 'build/obj/module'
+    flags_changed(mod_dir, mod_flags)
+    objs += compile_stale(['runtime/xi_module.c'], mod_dir, mod_flags, 1, ('runtime',), cc)
+    ext = {'mac': 'dylib', 'windows': 'dll', 'linux': 'so'}[system]
+    out_dir = os.path.join('build', args.target) if args.target else 'build'
+    os.makedirs(os.path.join(ROOT, out_dir), exist_ok=True)
+    out = os.path.join(out_dir, 'ev_game.' + ext)
+    link = cc + ['-o', out] + objs + (['-lm'] if system != 'windows' else [])
+    link[len(cc):len(cc)] = ['-dynamiclib', '-Wl,-install_name,@rpath/ev_game.dylib'] if system == 'mac' else ['-shared']
     if run(link):
         raise SystemExit('link failed')
     print('built ' + out)
@@ -235,13 +313,16 @@ def module(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('target', choices=['boot', 'fonts-test', 'vfs-test', 'host', 'module'])
+    ap.add_argument('what', metavar='target', choices=['boot', 'fonts-test', 'vfs-test', 'host', 'module'])
     ap.add_argument('--game')
     ap.add_argument('--run', action='store_true')
     ap.add_argument('--arch', help='host: arm64, x86_64, or both (comma-separated: Universal)')
     ap.add_argument('--sdl-framework', help='host: the folder holding SDL3.framework (the app bundles it)')
+    ap.add_argument('--target', help='host, module: build for another system with zig cc '
+                                     '(x86_64-windows-gnu, x86_64-linux-gnu, aarch64-linux-gnu)')
+    ap.add_argument('--sdl', help='host --target: that system\'s SDL3 (include/, lib/); default build/deps/sdl3-<target>')
     args = ap.parse_args()
-    {'boot': boot, 'fonts-test': fonts_test, 'vfs-test': vfs_test, 'host': host, 'module': module}[args.target](args)
+    {'boot': boot, 'fonts-test': fonts_test, 'vfs-test': vfs_test, 'host': host, 'module': module}[args.what](args)
 
 
 if __name__ == '__main__':

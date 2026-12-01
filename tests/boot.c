@@ -17,14 +17,18 @@
  * EVN_MODULE=<p>   built with XI_SPLIT (the launcher's host, ev-host): the game module to load
  *                  (runtime/xi_game.h), else ev_game.dylib beside the program
  */
-#include <execinfo.h>
-#include <pthread.h>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <execinfo.h>
+#include <pthread.h>
+#include <signal.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 #include "gthread.h"
 #include "gwin.h"
@@ -44,8 +48,11 @@
 #define GAME_DIR "C:\\EV Nova"
 #define EXE_NAME "EV Nova.exe"
 
-static pthread_t g_main_thread;
+/* A thread the game had suspended or ended, faulting before it got to stop: it just ends there
+ * (kobj.c); 0 when that isn't the case. */
+int k_thread_fault(void);
 
+#ifndef _WIN32
 /* SIGUSR2: this thread's native stack (translated functions are f_<guest address>) */
 static void on_stack_request(int sig)
 {
@@ -63,8 +70,6 @@ static void on_stack_request(int sig)
 
 /* A host crash (SIGBUS/SIGSEGV/SIGILL/SIGTRAP): where, the guest registers as last stored, and
  * the native stack, before dying. */
-int k_thread_fault(void);
-
 static void on_crash(int sig, siginfo_t* si, void* ctx)
 {
     (void)ctx;
@@ -89,7 +94,7 @@ static void on_crash(int sig, siginfo_t* si, void* ctx)
     _exit(128 + sig);
 }
 
-int main(int argc, char** argv)
+static void catch_crashes(void)
 {
     /* its own stack, so a native stack overflow (runaway recursion in the game) still reports */
     stack_t alt = { .ss_sp = malloc(1 << 16), .ss_size = 1 << 16, .ss_flags = 0 };
@@ -102,9 +107,51 @@ int main(int argc, char** argv)
     sigaction(SIGSEGV, &sa, NULL);
     sigaction(SIGILL, &sa, NULL);
     sigaction(SIGTRAP, &sa, NULL);
-    setvbuf(stdout, NULL, _IOLBF, 0);
-    g_main_thread = pthread_self();
     signal(SIGUSR2, on_stack_request);
+}
+#else
+/* Windows: the same two cases. A fault in a thread told to stop ends that thread (a vectored
+ * handler, which runs first); anything else is reported as the POSIX handler does, then the
+ * process dies as Windows would have it. */
+static LONG WINAPI on_fault(EXCEPTION_POINTERS* e)
+{
+    if (e->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && k_thread_fault())
+        return EXCEPTION_CONTINUE_EXECUTION; /* not reached: k_thread_fault ends the thread */
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+static LONG WINAPI on_crash(EXCEPTION_POINTERS* e)
+{
+    const EXCEPTION_RECORD* r = e->ExceptionRecord;
+    unsigned char* at = r->NumberParameters >= 2 ? (unsigned char*)r->ExceptionInformation[1] : NULL;
+    fprintf(stderr, "\n[boot] exception %08lx at %p, address %p (guest %08lx)\n", (unsigned long)r->ExceptionCode,
+        r->ExceptionAddress, (void*)at, (unsigned long)(at - rt_guest_base));
+    GThread* t = gt_holds() ? gt_self() : NULL;
+    if (t)
+    {
+        const Guest* g = &t->g;
+        fprintf(stderr, "  last stored: eax=%08x ecx=%08x edx=%08x ebx=%08x esp=%08x ebp=%08x esi=%08x edi=%08x\n",
+            g->eax, g->ecx, g->edx, g->ebx, g->esp, g->ebp, g->esi, g->edi);
+    }
+    void* frames[40];
+    USHORT k = CaptureStackBackTrace(0, 40, frames, NULL);
+    for (USHORT i = 0; i < k; ++i)
+        fprintf(stderr, "  %2u %p\n", i, frames[i]);
+    fflush(stderr);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+static void catch_crashes(void)
+{
+    AddVectoredExceptionHandler(1, on_fault);
+    SetUnhandledExceptionFilter(on_crash);
+}
+#endif
+
+int main(int argc, char** argv)
+{
+    catch_crashes();
+    setvbuf(stdout, NULL, _IOLBF, 0);
     if (argc < 2)
     {
         printf("usage: boot <EV Nova folder>\n");
@@ -123,9 +170,15 @@ int main(int argc, char** argv)
     {
         snprintf(mod, sizeof mod, "%s", argv[0]);
         char* slash = strrchr(mod, '/');
+#ifdef _WIN32
+        if (strrchr(mod, '\\') > slash)
+            slash = strrchr(mod, '\\');
+#endif
         snprintf(slash ? slash + 1 : mod, sizeof mod - (size_t)(slash ? slash + 1 - mod : 0), "ev_game.%s",
-#ifdef __APPLE__
+#if defined(__APPLE__)
             "dylib"
+#elif defined(_WIN32)
+            "dll"
 #else
             "so"
 #endif
@@ -162,7 +215,7 @@ int main(int argc, char** argv)
     for (unsigned i = 0; i < sizeof subs / sizeof subs[0]; ++i)
     {
         snprintf(d, sizeof d, "%s%s", user, subs[i]);
-        mkdir(d, 0755);
+        plat_mkdir(d);
     }
     snprintf(d, sizeof d, "%s/drive_c/", user); /* the trailing slash: "C:\\" maps onto it as a folder */
     vfs_mount("C:\\", d);

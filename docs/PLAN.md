@@ -91,6 +91,22 @@ name while it runs:
 - An installer and a portable zip.
 - Today's CE build stays the 32-bit option. Any pacing fixes we find could also be offered to CE as
   patches, if andrews05 and FunkyFr3sh want them.
+- **Started (2026-12-01).** The runtime's Windows platform layer is `plat_win.c` (the author's own, from
+  their FFXI client), beside `plat_posix.c`; `tools/build.py host|module --target x86_64-windows-gnu`
+  cross-builds `ev-host.exe` and `ev_game.dll` with zig on the Mac, against SDL3 3.4.16's mingw
+  package in `build/deps/` (not in git). The host's crash report on Windows is a vectored handler
+  (a doomed guest thread ends there, as `SIGSEGV` does on POSIX) and an unhandled-exception filter.
+  - **Checked under Wine** (Apple's Game Porting Toolkit, Wine 7.7, SDL's offscreen video): it
+    boots, draws the main menu at 60 frames a second, takes clicks, and quits cleanly
+    (`ExitProcess(0)`, exit 0). Wine's own server crashed after about 30 s in the longer runs;
+    that wasn't traced to the game, so a real Windows machine is the next check.
+  - The launcher builds for Windows (`cargo check --target x86_64-pc-windows-gnu`, with zig as its
+    C compiler and `zig rc` for the icon): Explorer for folders, the browser for pages, `%APPDATA%`
+    for its data, `USERPROFILE` for `EV Nova`, no console windows for the compiler and the game,
+    and the computer's memory from PowerShell for how many files compile at once.
+  - Still to do: the installer and zip (Tauri's NSIS or MSI, with `ev-host.exe` and `SDL3.dll`
+    beside the launcher), music (dr_mp3: a download, ask first), movies (Media Foundation),
+    builds on GitHub Actions (ask first), and a test on real Windows.
 
 ### 4. Linux
 
@@ -98,6 +114,12 @@ name while it runs:
 - File names match in any case, as on Windows (done in `vfile.c`; see *Names in any case*).
 - Flatpak, AppImage and `.deb`. On the Steam Deck: a controller layout, and Game Mode through
   "Add a Non-Steam Game".
+- **Started (2026-12-01).** The runtime compiles for x86_64 and aarch64 Linux, and
+  `tools/build.py host --target x86_64-linux-gnu` links `ev-host` against SDL3 3.4.16 (from
+  `build/deps/`, with `libSDL3.so.0` beside it, found through `$ORIGIN`). The launcher opens
+  folders and pages with `xdg-open` and keeps its data in `$XDG_DATA_HOME` (else
+  `~/.local/share`). Not run yet: this Mac has no Linux machine; a Lima VM would need an image
+  download (ask first).
 
 ### 5. iOS/iPadOS and Android (planned now, built once desktop is playable)
 
