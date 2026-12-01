@@ -420,10 +420,10 @@ back, and every resource must come back the same.
   2 with a password, and 7 parts of split or broken zips. 24 are missing (13 empty downloads, 9 whose
   plug-ins lost their forks, 1 broken upload, 1 saved page that only links elsewhere), and 145 hold
   nothing for the game (guides, programs, pictures, pilots). `index.json` gives each file its
-  address on `files.evedit.net` (*Where the files live* in site/design/spec.md): 972 of ours and
-  1,177 originals. A guide's or utility's own file is offered only when it holds Nova's game data
-  (10 of the 17 converted; SpacePort and ThemeMaker are kept to their originals by hand), and an
-  original isn't offered when it holds nothing (13 empty files, 5 zips of empty files, ARPIA2's
+  address on `files.evedit.net` (*Where the files live* in site/design/spec.md): 968 of ours and
+  1,177 originals. Utilities offer only their originals, as they were; a guide's own file is
+  offered only when it holds Nova's game data (6 of the 7 converted); and an original isn't
+  offered when it holds nothing (13 empty files, 5 zips of empty files, ARPIA2's
   redirect page). A plug-in in parts offers one zip of its parts' downloads as its original, and
   the Colosseum TC Teaser folder a zip of its files; the converter makes both. The 8 items with no
   Ambrosia number (7 in `Misc/`, the Teaser) have ids made from their names. Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with AppleDouble

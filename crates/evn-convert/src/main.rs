@@ -250,22 +250,13 @@ struct UnopenedOut {
 /// The game's folder in the archive's addresses.
 const GAME_DIR: &str = "evn";
 
-/// Guides and utilities offer only their originals, unless their file of ours holds Nova's game
-/// data ([`nova::DATA_TYPES`]): a sample plug-in, a tutorial's examples, a patcher's plug-ins.
-const ORIGINALS_ONLY: [&str; 2] = ["Guides", "Utilities"];
+/// Utilities offer only their originals: the tools stay as they were, even those holding game data
+/// (the owner, 2026-12-01).
+const ORIGINALS_ONLY: [&str; 1] = ["Utilities"];
 
-/// Guides and utilities that hold game data but offer only their originals all the same (the
-/// owner's list, 2026-12-01), and why.
-const ORIGINALS_ONLY_BY_HAND: [(u32, &str); 2] = [
-    (
-        2257,
-        "its bööm resources belong to SpacePort, the porting tool, not to a plug-in",
-    ),
-    (
-        2272,
-        "the owner's list (2026-12-01) leaves ThemeMaker original-only, though it holds cölr and ïntf",
-    ),
-];
+/// Guides offer their file of ours only when it holds Nova's game data ([`nova::DATA_TYPES`]), such
+/// as a tutorial's example plug-ins; their own dialogs, templates or pictures don't count.
+const GAME_DATA_ONLY: [&str; 1] = ["Guides"];
 
 /// A file name as it goes in an address: characters other than ASCII letters, digits, `.`, `-` and
 /// `_` become `_`, one for each character. (The download is still saved under its real name.)
@@ -1316,22 +1307,18 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
     }
     item.status = "converted";
     let sha = sha256_hex(&bytes);
-    // Ours is offered, except for a guide or utility without game data, or one kept to its
-    // original by hand.
-    let offered = if !ORIGINALS_ONLY.contains(&d.category.as_str()) {
-        true
-    } else if let Some((_, why)) =
-        id.and_then(|n| ORIGINALS_ONLY_BY_HAND.iter().find(|(h, _)| *h == n))
-    {
-        item.notes.push(format!("ours isn't offered: {why}"));
+    // Ours is offered, except for a utility, or a guide without game data.
+    let category = d.category.as_str();
+    let offered = if ORIGINALS_ONLY.contains(&category) {
         false
-    } else if plugs.iter().any(|p| nova::has_data_types(&p.resources)) {
-        if !programs.is_empty() {
+    } else if GAME_DATA_ONLY.contains(&category) {
+        let data = plugs.iter().any(|p| nova::has_data_types(&p.resources));
+        if data && !programs.is_empty() {
             item.notes.push("Nova game data beside a program: ours is offered, but check the data isn't the tool's own".into());
         }
-        true
+        data
     } else {
-        false
+        true
     };
     if offered {
         item.path = Some(archive_path(&item.id, &sha, &name));
