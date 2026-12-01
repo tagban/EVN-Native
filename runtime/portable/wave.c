@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "evn.h"
+#include "music.h"
 #include "gthread.h"
 #include "kobj.h"
 #include "thunk.h"
@@ -56,6 +57,12 @@ static WaveOut g_wo[MAX_DEV];
 static SDL_Mutex* g_lock;
 static SDL_Thread* g_thread;
 static int g_audio = -1; /* SDL audio up: 1, not available: 0, not tried: -1 */
+static int g_mute;      /* wave_mute: the player's, over the game's volume */
+
+static float gain_of(uint32_t volume)
+{
+    return g_mute ? 0.0f : (float)((volume & 0xFFFF) + (volume >> 16)) / (2.0f * 65535.0f);
+}
 
 static WaveOut* dev(uint32_t h)
 {
@@ -191,7 +198,10 @@ static void sh_waveOutOpen(Guest* g)
         SDL_AudioSpec spec = { w->bits == 8 ? SDL_AUDIO_U8 : SDL_AUDIO_S16LE, w->channels, w->rate };
         w->stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
         if (w->stream)
+        {
+            SDL_SetAudioStreamGain(w->stream, gain_of(w->volume));
             SDL_ResumeAudioStreamDevice(w->stream);
+        }
         else
             rt_log("[wave] SDL_OpenAudioDeviceStream: %s (sound plays in silence)\n", SDL_GetError());
     }
@@ -302,7 +312,7 @@ static void sh_waveOutSetVolume(Guest* g)
     {
         w->volume = ARG(1);
         if (w->stream)
-            SDL_SetAudioStreamGain(w->stream, (float)((ARG(1) & 0xFFFF) + (ARG(1) >> 16)) / (2.0f * 65535.0f));
+            SDL_SetAudioStreamGain(w->stream, gain_of(ARG(1)));
     }
     RET(MMSYSERR_NOERROR, 2);
 }
@@ -322,3 +332,19 @@ static const ShimDef WAVE[] = {
 };
 
 void wave_init(void) { thunk_register(WAVE); }
+
+void wave_mute(int on)
+{
+    music_mute(on);
+    if (!g_lock)
+    {
+        g_mute = on;
+        return;
+    }
+    SDL_LockMutex(g_lock);
+    g_mute = on;
+    for (int i = 0; i < MAX_DEV; ++i)
+        if (g_wo[i].used && g_wo[i].stream)
+            SDL_SetAudioStreamGain(g_wo[i].stream, gain_of(g_wo[i].volume));
+    SDL_UnlockMutex(g_lock);
+}

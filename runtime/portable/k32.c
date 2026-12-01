@@ -401,8 +401,50 @@ static void sh_InterlockedCompareExchange(Guest* g)
 }
 
 /* --- code pages and character types: Windows-1252 ----------------------------------------------
- * Bytes map to the code points of the same value (1252's 0x80-0x9F punctuation is not
- * distinguished yet). */
+ * The ANSI code page is 1252: bytes are their own code points, but for 0x80-0x9F. The Mac's
+ * (CP_MACCP, 2, or 10000) is Mac Roman: CE turns the game's text into wide characters with it, so
+ * its quotes, dashes and accents show as they did on the Mac. */
+static const uint16_t CP1252_HI[32] = {
+    0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
+    0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178,
+};
+static const uint16_t MACROMAN_HI[128] = {
+    0x00C4, 0x00C5, 0x00C7, 0x00C9, 0x00D1, 0x00D6, 0x00DC, 0x00E1, 0x00E0, 0x00E2, 0x00E4, 0x00E3, 0x00E5, 0x00E7, 0x00E9, 0x00E8,
+    0x00EA, 0x00EB, 0x00ED, 0x00EC, 0x00EE, 0x00EF, 0x00F1, 0x00F3, 0x00F2, 0x00F4, 0x00F6, 0x00F5, 0x00FA, 0x00F9, 0x00FB, 0x00FC,
+    0x2020, 0x00B0, 0x00A2, 0x00A3, 0x00A7, 0x2022, 0x00B6, 0x00DF, 0x00AE, 0x00A9, 0x2122, 0x00B4, 0x00A8, 0x2260, 0x00C6, 0x00D8,
+    0x221E, 0x00B1, 0x2264, 0x2265, 0x00A5, 0x00B5, 0x2202, 0x2211, 0x220F, 0x03C0, 0x222B, 0x00AA, 0x00BA, 0x03A9, 0x00E6, 0x00F8,
+    0x00BF, 0x00A1, 0x00AC, 0x221A, 0x0192, 0x2248, 0x2206, 0x00AB, 0x00BB, 0x2026, 0x00A0, 0x00C0, 0x00C3, 0x00D5, 0x0152, 0x0153,
+    0x2013, 0x2014, 0x201C, 0x201D, 0x2018, 0x2019, 0x00F7, 0x25CA, 0x00FF, 0x0178, 0x2044, 0x20AC, 0x2039, 0x203A, 0xFB01, 0xFB02,
+    0x2021, 0x00B7, 0x201A, 0x201E, 0x2030, 0x00C2, 0x00CA, 0x00C1, 0x00CB, 0x00C8, 0x00CD, 0x00CE, 0x00CF, 0x00CC, 0x00D3, 0x00D4,
+    0xF8FF, 0x00D2, 0x00DA, 0x00DB, 0x00D9, 0x0131, 0x02C6, 0x02DC, 0x00AF, 0x02D8, 0x02D9, 0x02DA, 0x00B8, 0x02DD, 0x02DB, 0x02C7,
+};
+static int is_mac_cp(uint32_t cp) { return cp == 2 || cp == 10000; }
+uint16_t k32_mac_char(uint8_t b) { return b < 0x80 ? b : MACROMAN_HI[b - 0x80]; }
+static uint16_t cp_to_wide(uint32_t cp, uint8_t b)
+{
+    if (b < 0x80)
+        return b;
+    if (is_mac_cp(cp))
+        return MACROMAN_HI[b - 0x80];
+    return b < 0xA0 ? CP1252_HI[b - 0x80] : b;
+}
+/* the byte for a code point, or -1 */
+static int wide_to_cp(uint32_t cp, uint16_t w)
+{
+    if (w < 0x80)
+        return w;
+    if (is_mac_cp(cp))
+    {
+        for (int i = 0; i < 128; ++i)
+            if (MACROMAN_HI[i] == w)
+                return 0x80 + i;
+        return -1;
+    }
+    for (int i = 0; i < 32; ++i)
+        if (CP1252_HI[i] == w)
+            return 0x80 + i;
+    return w >= 0xA0 && w <= 0xFF ? w : -1;
+}
 static void sh_GetACP(Guest* g) { RET(1252, 0); }
 static void sh_GetOEMCP(Guest* g) { RET(437, 0); }
 static void sh_IsValidCodePage(Guest* g) { RET(1, 1); }
@@ -430,7 +472,7 @@ static void sh_MultiByteToWideChar(Guest* g)
         RET(0, 6);
     }
     for (int32_t i = 0; i < n; ++i)
-        wr16(dst + 2u * (uint32_t)i, rd8(src + (uint32_t)i));
+        wr16(dst + 2u * (uint32_t)i, cp_to_wide(ARG(0), rd8(src + (uint32_t)i)));
     RET(n, 6);
 }
 
@@ -456,10 +498,10 @@ static void sh_WideCharToMultiByte(Guest* g)
     }
     for (int32_t i = 0; i < n; ++i)
     {
-        uint16_t w = rd16(src + 2u * (uint32_t)i);
-        if (w > 0xFF && used)
+        int b = wide_to_cp(ARG(0), rd16(src + 2u * (uint32_t)i));
+        if (b < 0 && used)
             wr32(used, 1);
-        wr8(dst + (uint32_t)i, w > 0xFF ? '?' : (uint8_t)w);
+        wr8(dst + (uint32_t)i, b < 0 ? '?' : (uint8_t)b);
     }
     RET(n, 8);
 }
@@ -630,7 +672,26 @@ static void sh_OutputDebugStringA(Guest* g) { plat_debug(ARGS(0)); RET(0, 1); }
 static void sh_ExitProcess(Guest* g) { rt_log("[recomp] ExitProcess(%u)\n", ARG(0)); exit((int)ARG(0)); }
 
 /* --- time --------------------------------------------------------------------------------------- */
-static void sh_GetTickCount(Guest* g) { RET((uint32_t)(rt_monotonic_ns() / 1000000u), 0); }
+/* The game's clock: the monotonic clock less the time it was stopped (the shell's panels pause the
+ * game, and it must not see the time pass and catch up). */
+static uint64_t g_stopped_ns, g_stop_t0;
+static int g_stopped;
+
+uint64_t k32_game_ns(void)
+{
+    uint64_t t = rt_monotonic_ns();
+    return t - g_stopped_ns - (g_stopped ? t - g_stop_t0 : 0);
+}
+
+void k32_clock_stop(int on)
+{
+    if (on && !g_stopped)
+        g_stopped = 1, g_stop_t0 = rt_monotonic_ns();
+    else if (!on && g_stopped)
+        g_stopped = 0, g_stopped_ns += rt_monotonic_ns() - g_stop_t0;
+}
+
+static void sh_GetTickCount(Guest* g) { RET((uint32_t)(k32_game_ns() / 1000000u), 0); }
 
 static void sh_QueryPerformanceFrequency(Guest* g)
 {
@@ -640,7 +701,7 @@ static void sh_QueryPerformanceFrequency(Guest* g)
 
 static void sh_QueryPerformanceCounter(Guest* g)
 {
-    wr64(ARG(0), rt_monotonic_ns() / 100u);
+    wr64(ARG(0), k32_game_ns() / 100u);
     RET(1, 1);
 }
 

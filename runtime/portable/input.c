@@ -205,6 +205,14 @@ void input_sdl_event(const void* ev)
         notify(kind);
 }
 
+int input_scancode_of_dik(int dik)
+{
+    for (int sc = 1; sc < SDL_SCANCODE_COUNT; ++sc)
+        if (dik && dik_of((SDL_Scancode)sc) == dik)
+            return sc;
+    return 0;
+}
+
 void input_release_all(void)
 {
     lock();

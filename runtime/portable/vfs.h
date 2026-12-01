@@ -13,6 +13,29 @@
 void vfs_init(const char* guest_cwd);
 /* Adds a mapping: guest paths under guest_prefix live under host_prefix. Longest prefix wins. */
 void vfs_mount(const char* guest_prefix, const char* host_prefix);
+/* Mounts one entry into a guest folder: guest_dir\<host_name> is host_path, a file or a folder from
+ * anywhere. The folder's listing (FindFirstFileA) shows it, beside what the folder holds on the host
+ * (an entry of the same name there is hidden). An edition loads its plug-ins this way: each one it
+ * chose, from wherever it is, mounted into an empty "Nova Plug-ins". */
+void vfs_mount_entry(const char* guest_dir, const char* host_name, const char* host_path);
+/* Calls fn with the name and host path of each mount directly inside a guest folder. */
+void vfs_mounts_in(const char* guest_dir, void (*fn)(void* ctx, const char* name, const char* host), void* ctx);
+/* A host name (UTF-8) in the guest's code page 1252; what 1252 lacks becomes '?'. */
+void vfs_guest_name(const char* utf8, char* out, size_t n);
+
+/* A guest folder's entries: what its host folder holds (a zip read as a folder, vfile.h), and the
+ * mounts in it over a host entry of the same name; in name order without regard to case, as NTFS
+ * lists a folder (and Nova loads plug-ins in), whatever order the host keeps. "." and ".." aren't
+ * in it. The count (*out malloc'd: vfs_list_free), or -1 if there's no such folder. */
+typedef struct
+{
+    char* name; /* the guest's (code page 1252) */
+    char* host;
+} VfsEnt;
+int vfs_list(const char* guest_dir, VfsEnt** out);
+void vfs_list_free(VfsEnt* e, int n);
+/* NTFS's order: names compared in upper case */
+int vfs_name_cmp(const char* a, const char* b);
 
 /* The absolute, normalised guest form of a guest path (GetFullPathNameA). 0 if it does not fit. */
 int vfs_full_path(const char* guest, char* out, size_t n);

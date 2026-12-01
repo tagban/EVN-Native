@@ -1,0 +1,29 @@
+# The plug-ins on the main menu, part 1 of 3: a pilot, then Load Plug-ins, Orange Menu checked,
+# Restart with these. Part 2 (shell-plugins-2.txt) runs in the restarted game, part 3 after it
+# unloads them. At a 1366 x 768 screen, with the test edition tools/test_plugins.py makes:
+#
+#   python3 tools/test_plugins.py
+#   cd generated/run && EVN_HOME=../home EVN_SCREEN=1366x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/shell-plugins-1.txt \
+#     EVN_INPUT_RESTART="../../tests/shell-plugins-2.txt;../../tests/shell-plugins-3.txt" \
+#     ../../build/boot "EV Nova"
+#
+# The pilot is written to the edition's Pilots (generated/home/EV Nova/Pilots), the choice to its
+# edition.json. The shots land in generated/run.
+
+1000 click 586 384            # past the splash
+16000 wshot plug-1-menu.png   # Plug-ins: None
++200 click 466 438            # New Pilot
++2500 type Test Pilot
++400 key Tab
++300 type Tester
++400 click 696 469            # OK
++3000 click 696 429           # the ship's name: OK
++3000 wshot plug-2-menu-pilot.png
++200 cclick 347 521           # Load Plug-ins
++1500 wshot plug-3-list.png
++200 cclick 683 362           # Orange Menu
++500 wshot plug-4-checked.png
++200 cclick 534 458           # Restart with these
++5000 log no restart
++200 quit

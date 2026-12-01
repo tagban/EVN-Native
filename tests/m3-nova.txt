@@ -1,0 +1,35 @@
+# M3 check in EV Nova: approach and land on the planet the game first suggests. Scripted input
+# (EVN_INPUT) at a 1024 x 768 screen, with a pilot tests/m2-new-pilot.txt makes ("Test Pilot",
+# never landed: Enter Ship shows the intro's pages). A new pilot starts by Snowmelt, Ryll or Port
+# Kane (it varies, even under EVN_SEED: the game's random numbers also follow its threads' timing);
+# L picks that planet, and the rest is the same at each, first-landing offers included. EVN_SEED=1
+# starts the game's clock and random numbers at the same place, so a given pilot starts the same
+# way each run. From generated/run:
+#
+#   rm -rf ../home-m3
+#   EVN_SEED=1 EVN_HOME=../home-m3 EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/m2-new-pilot.txt ../../build/boot "EV Nova"
+#   EVN_SEED=1 EVN_HOME=../home-m3 EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/m3-nova.txt ../../build/boot "EV Nova"
+#
+# After the landing, what the game offers (in the spaceport, in the bar) differs from run to run.
+# Each spaceport screen was checked by hand on 2026-12-01 (Bar, Mission BBS, Trade Center:
+# 10 tons of food bought, Outfitter: the Map bought, Leave, the map, and jumps Fomalhaut to Tichel
+# and Kania onward). A fixed-step clock for test runs would let the rest be scripted.
+
+1000 click 512 384
+16000 click 622 438           # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++4000 key l                   # landing clearance
++1500 shot m3-n0-clearance.png
++200 key a 6000               # approach it
++6200 key l                   # land
++9000 shot m3-n1-offer.png    # the first landing: the old captain's offer
++200 click 454 453            # No
++1500 shot m3-n2-offer2.png   # the courier's offer
++200 click 456 390            # No
++1500 click 486 381           # Okay
++1500 shot m3-n3-port.png     # the spaceport
++200 quit

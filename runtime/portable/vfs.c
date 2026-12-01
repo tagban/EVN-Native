@@ -5,17 +5,17 @@
 #include <string.h>
 
 #include "plat.h"
+#include "vfile.h"
 #include "vfs.h"
 
-#define MAX_MOUNTS 16
-
 static char g_cwd[512] = "C:\\";
-static struct
+/* as many as asked for: an edition mounts each plug-in it loads as one */
+static struct Mount
 {
-    char guest[256];
-    char host[512];
-} g_mounts[MAX_MOUNTS];
-static unsigned g_nmounts;
+    char guest[512];
+    char host[1024];
+} * g_mounts;
+static unsigned g_nmounts, g_mounts_cap;
 
 static int lower(int c)
 {
@@ -31,11 +31,45 @@ void vfs_init(const char* guest_cwd)
 
 void vfs_mount(const char* guest_prefix, const char* host_prefix)
 {
-    if (g_nmounts < MAX_MOUNTS)
+    if (g_nmounts == g_mounts_cap)
     {
-        vfs_full_path(guest_prefix, g_mounts[g_nmounts].guest, sizeof g_mounts[0].guest);
-        snprintf(g_mounts[g_nmounts].host, sizeof g_mounts[0].host, "%s", host_prefix);
-        g_nmounts++;
+        unsigned cap = g_mounts_cap ? g_mounts_cap * 2 : 16;
+        struct Mount* m = (struct Mount*)realloc(g_mounts, cap * sizeof *m);
+        if (!m)
+            return;
+        g_mounts = m, g_mounts_cap = cap;
+    }
+    if (!vfs_full_path(guest_prefix, g_mounts[g_nmounts].guest, sizeof g_mounts[0].guest))
+        return;
+    snprintf(g_mounts[g_nmounts].host, sizeof g_mounts[0].host, "%s", host_prefix);
+    g_nmounts++;
+}
+
+void vfs_mount_entry(const char* guest_dir, const char* host_name, const char* host_path)
+{
+    char name[300], guest[1024];
+    vfs_guest_name(host_name, name, sizeof name);
+    snprintf(guest, sizeof guest, "%s\\%s", guest_dir, name);
+    vfs_mount(guest, host_path);
+}
+
+void vfs_mounts_in(const char* guest_dir, void (*fn)(void* ctx, const char* name, const char* host), void* ctx)
+{
+    char full[1024];
+    if (!vfs_full_path(guest_dir, full, sizeof full))
+        return;
+    size_t l = strlen(full);
+    size_t start = full[l - 1] == '\\' ? l : l + 1; /* the root ends in its backslash; nothing else does */
+    for (unsigned i = 0; i < g_nmounts; ++i)
+    {
+        const char* m = g_mounts[i].guest;
+        if (strlen(m) <= start || (start > l && m[l] != '\\') || strchr(m + start, '\\'))
+            continue;
+        int match = 1;
+        for (size_t k = 0; k < l && match; ++k)
+            match = lower((unsigned char)full[k]) == lower((unsigned char)m[k]);
+        if (match)
+            fn(ctx, m + start, g_mounts[i].host);
     }
 }
 
@@ -132,6 +166,25 @@ static int to_utf8(const char* in, char* out, size_t n)
     }
     out[o] = 0;
     return 1;
+}
+
+void vfs_guest_name(const char* utf8, char* out, size_t n)
+{
+    size_t o = 0;
+    for (const unsigned char* p = (const unsigned char*)utf8; *p && o + 1 < n;)
+    {
+        unsigned c = *p++;
+        if (c >= 0x80)
+        {
+            unsigned len = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : 1;
+            unsigned v = c & (0x3F >> len);
+            for (unsigned k = 0; k < len && (*p & 0xC0) == 0x80; ++k)
+                v = (v << 6) | (*p++ & 0x3F);
+            c = v <= 0xFF ? v : '?';
+        }
+        out[o++] = (char)c;
+    }
+    out[o] = 0;
 }
 
 /* --- DAT overlays --------------------------------------------------------------------------------- */
@@ -463,17 +516,94 @@ int vfs_host_path(const char* guest, char* host, size_t n)
         if (match)
             best = (int)i, best_len = l;
     }
-    if (best >= 0)
-        snprintf(mapped, sizeof mapped, "%s%s", g_mounts[best].host, full + best_len);
-    else if (plat_path_sep == '\\')
-        snprintf(mapped, sizeof mapped, "%s", full); /* a Windows host: the guest path is the host path */
-    else
+    /* the guest's part is code page 1252; a mount's host part is already the host's (UTF-8) */
+    char rest[1400];
+    if (best < 0 && plat_path_sep != '\\')
+        return 0;
+    if (!to_utf8(best >= 0 ? full + best_len : full, rest, sizeof rest))
         return 0;
     if (plat_path_sep != '\\')
-        for (char* p = mapped; *p; ++p)
+        for (char* p = rest; *p; ++p)
             if (*p == '\\')
                 *p = plat_path_sep;
-    return to_utf8(mapped, host, n);
+    /* a Windows host with no mount: the guest path is the host path */
+    if ((size_t)snprintf(mapped, sizeof mapped, "%s%s", best >= 0 ? g_mounts[best].host : "", rest) >= sizeof mapped
+        || strlen(mapped) + 1 > n)
+        return 0;
+    strcpy(host, mapped);
+    return 1;
+}
+
+/* --- a folder's entries --------------------------------------------------------------------------- */
+typedef struct
+{
+    VfsEnt* e;
+    int n, cap;
+} List;
+
+static void list_add(List* l, const char* name, const char* host)
+{
+    if (l->n == l->cap)
+        l->e = (VfsEnt*)realloc(l->e, (size_t)(l->cap = l->cap ? l->cap * 2 : 64) * sizeof *l->e);
+    l->e[l->n].name = dup(name);
+    l->e[l->n].host = dup(host);
+    l->n++;
+}
+
+int vfs_name_cmp(const char* a, const char* b)
+{
+    const unsigned char *x = (const unsigned char*)a, *y = (const unsigned char*)b;
+    for (;; ++x, ++y)
+    {
+        int cx = *x >= 'a' && *x <= 'z' ? *x - 32 : *x, cy = *y >= 'a' && *y <= 'z' ? *y - 32 : *y;
+        if (cx != cy || !cx)
+            return cx - cy;
+    }
+}
+
+static int ent_cmp(const void* a, const void* b) { return vfs_name_cmp(((const VfsEnt*)a)->name, ((const VfsEnt*)b)->name); }
+
+static void list_mount(void* ctx, const char* name, const char* host)
+{
+    List* l = (List*)ctx;
+    for (int i = 0; i < l->n; ++i)
+        if (!vfs_name_cmp(l->e[i].name, name))
+        {
+            free(l->e[i].host);
+            l->e[i].host = dup(host);
+            return;
+        }
+    list_add(l, name, host);
+}
+
+int vfs_list(const char* guest_dir, VfsEnt** out)
+{
+    List l = { 0 };
+    char host[1400];
+    VfDir* d = vfs_host_path(guest_dir, host, sizeof host) ? vf_dir_open(host) : NULL;
+    for (const char* e; d && (e = vf_dir_next(d));)
+    {
+        char gname[300], h[1700];
+        vfs_guest_name(e, gname, sizeof gname);
+        snprintf(h, sizeof h, "%s%c%s", host, plat_path_sep, e);
+        list_add(&l, gname, h);
+    }
+    int listed = l.n;
+    vfs_mounts_in(guest_dir, list_mount, &l);
+    if (d)
+        vf_dir_close(d);
+    else if (l.n == listed)
+        return -1;
+    qsort(l.e, (size_t)l.n, sizeof *l.e, ent_cmp);
+    *out = l.e;
+    return l.n;
+}
+
+void vfs_list_free(VfsEnt* e, int n)
+{
+    for (int i = 0; i < n; ++i)
+        free(e[i].name), free(e[i].host);
+    free(e);
 }
 
 const char* vfs_cwd(void)
@@ -485,7 +615,7 @@ int vfs_set_cwd(const char* guest)
 {
     char full[512], host[1400];
     PlatStat st;
-    if (!vfs_full_path(guest, full, sizeof full) || !vfs_host_path(full, host, sizeof host) || !plat_stat(host, &st) || !st.is_dir)
+    if (!vfs_full_path(guest, full, sizeof full) || !vfs_host_path(full, host, sizeof host) || !vf_stat(host, &st) || !st.is_dir)
         return 0;
     strcpy(g_cwd, full);
     return 1;

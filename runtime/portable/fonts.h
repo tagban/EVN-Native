@@ -25,4 +25,7 @@ int font_exists(const char* family);
  * plug-ins bring. Stops when fn returns 0. */
 void font_families(int (*fn)(const char* family, void* ctx), void* ctx);
 
+/* Before fonts_init, with a TC (guest paths): its folder, and where its data is (its own Nova Files,
+ * or the game's). Its plug-ins, data and top-level font files are searched instead of the game's. */
+void fonts_use_tc(const char* tc_guest, const char* files_guest);
 void fonts_init(const char* game_dir_guest);

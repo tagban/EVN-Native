@@ -38,6 +38,7 @@
 #include "fonts.h"
 #include "plat.h"
 #include "runtime.h"
+#include "vfile.h"
 #include "vfs.h"
 
 /* --- the built-in fonts (third_party/fonts) -------------------------------------------------------- */
@@ -157,9 +158,9 @@ static int g_system_scanned;
 static uint32_t be32(const unsigned char* p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 static unsigned be16(const unsigned char* p) { return (unsigned)(p[0] << 8 | p[1]); }
 
-static int read_at(PlatFile* f, int64_t off, void* buf, uint32_t n)
+static int read_at(VfFile* f, int64_t off, void* buf, uint32_t n)
 {
-    return plat_file_seek(f, off, 0) == off && plat_file_read(f, buf, n) == (int64_t)n;
+    return vf_seek(f, off, 0) == off && vf_read(f, buf, n) == (int64_t)n;
 }
 
 /* a name record's text, its printable ASCII only: UTF-16BE (Unicode, Windows) or Mac Roman */
@@ -176,7 +177,7 @@ static void name_text(const unsigned char* s, unsigned n, int utf16, char out[KE
 }
 
 /* one face of a font file: its names and style */
-static void scan_face(PlatFile* fp, uint32_t off, const char* path, int index, FontFile** list)
+static void scan_face(VfFile* fp, uint32_t off, const char* path, int index, FontFile** list)
 {
     unsigned char h[12], dir[16 * 64], b[64];
     if (!read_at(fp, off, h, 12))
@@ -259,7 +260,7 @@ static void scan_face(PlatFile* fp, uint32_t off, const char* path, int index, F
 
 static void scan_file(const char* path, FontFile** list)
 {
-    PlatFile* fp = plat_file_open(path, PLAT_READ);
+    VfFile* fp = vf_open(path, PLAT_READ);
     if (!fp)
         return;
     unsigned char h[12];
@@ -279,7 +280,7 @@ static void scan_file(const char* path, FontFile** list)
         else
             scan_face(fp, 0, path, 0, list);
     }
-    plat_file_close(fp);
+    vf_close(fp);
 }
 
 static int font_ext(const char* name)
@@ -290,16 +291,16 @@ static int font_ext(const char* name)
 
 static void scan_dir(const char* path, int depth, FontFile** list)
 {
-    PlatDir* d = plat_dir_open(path);
+    VfDir* d = vf_dir_open(path); /* a zipped TC's too */
     if (!d)
         return;
-    for (const char* e; (e = plat_dir_next(d));)
+    for (const char* e; (e = vf_dir_next(d));)
     {
         if (e[0] == '.')
             continue;
         char p[1024];
         PlatStat st;
-        if (snprintf(p, sizeof p, "%s%c%s", path, plat_path_sep, e) >= (int)sizeof p || !plat_stat(p, &st))
+        if (snprintf(p, sizeof p, "%s%c%s", path, plat_path_sep, e) >= (int)sizeof p || !vf_stat(p, &st))
             continue;
         if (st.is_dir)
         {
@@ -309,7 +310,7 @@ static void scan_dir(const char* path, int depth, FontFile** list)
         else if (font_ext(e))
             scan_file(p, list);
     }
-    plat_dir_close(d);
+    vf_dir_close(d);
 }
 
 static int count_faces(const FontFile* f)
@@ -397,7 +398,7 @@ static GFace* file_face(FontFile* f)
     if (f->face || f->failed)
         return f->face;
     size_t n = 0;
-    unsigned char* data = plat_read_file(f->path, &n);
+    unsigned char* data = vf_load(f->path, &n);
     GFace* g = (GFace*)calloc(1, sizeof *g);
     char name[KEY + 16];
     snprintf(name, sizeof name, "%s%s", f->family, f->weight >= 600 ? " Bold" : "");
@@ -511,7 +512,7 @@ static void load_mac(GFace* g, const char* game_dir_guest, const char* name)
     char guest[300], host[1024];
     size_t n = 0;
     snprintf(guest, sizeof guest, "%s\\%s.ttf", game_dir_guest, name);
-    unsigned char* data = vfs_host_path(guest, host, sizeof host) ? plat_read_file(host, &n) : NULL;
+    unsigned char* data = vfs_host_path(guest, host, sizeof host) ? vf_load(host, &n) : NULL;
     if (data && face_init(g, data, 0, name))
         rt_log("[font] %s from %s (EVN_MAC_FONTS)\n", name, host);
     else
@@ -522,6 +523,13 @@ static void load_mac(GFace* g, const char* game_dir_guest, const char* name)
     }
 }
 
+static char g_tc[300], g_tc_files[300];
+void fonts_use_tc(const char* tc_guest, const char* files_guest)
+{
+    snprintf(g_tc, sizeof g_tc, "%s", tc_guest ? tc_guest : "");
+    snprintf(g_tc_files, sizeof g_tc_files, "%s", files_guest ? files_guest : "");
+}
+
 void fonts_init(const char* game_dir_guest)
 {
     for (int i = 0; i < N_BUILTIN; ++i)
@@ -530,13 +538,23 @@ void fonts_init(const char* game_dir_guest)
             rt_log("[font] the built-in %s does not read\n", BUILTIN[i].name);
             abort();
         }
-    static const char* const FOLDERS[] = { "Nova Plug-ins", "Nova Files" };
-    for (size_t i = 0; i < sizeof FOLDERS / sizeof *FOLDERS; ++i)
+    /* a TC (fonts_use_tc): its plug-ins, its Nova Files (or the game's, as CE falls back), and the
+     * font files at its top, where a TC puts the font its read-me asks to install */
+    const char* plug = g_tc[0] ? g_tc : game_dir_guest;
+    const char* files = g_tc[0] && g_tc_files[0] ? g_tc_files : game_dir_guest;
+    const char* FOLDERS[] = { plug, files };
+    for (size_t i = 0; i < 2; ++i)
     {
         char guest[300], host[1024];
-        snprintf(guest, sizeof guest, "%s\\%s", game_dir_guest, FOLDERS[i]);
+        snprintf(guest, sizeof guest, "%s\\%s", FOLDERS[i], i ? "Nova Files" : "Nova Plug-ins");
         if (vfs_host_path(guest, host, sizeof host))
             scan_dir(host, 0, &g_folder_fonts);
+    }
+    if (g_tc[0])
+    {
+        char host[1024];
+        if (vfs_host_path(g_tc, host, sizeof host))
+            scan_dir(host, 6, &g_folder_fonts); /* its files only, not its folders */
     }
     if (g_folder_fonts)
         rt_log("[font] %d faces in Nova Plug-ins and Nova Files\n", count_faces(g_folder_fonts));

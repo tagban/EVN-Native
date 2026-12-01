@@ -95,6 +95,7 @@ name while it runs:
 ### 4. Linux
 
 - x86_64 and aarch64 builds on SDL3 (Vulkan, falling back to OpenGL), for Wayland and X11.
+- File names match in any case, as on Windows (done in `vfile.c`; see *Names in any case*).
 - Flatpak, AppImage and `.deb`. On the Steam Deck: a controller layout, and Game Mode through
   "Add a Non-Steam Game".
 
@@ -138,6 +139,17 @@ so getting a fresh copy and rebuilding it costs little.
    Edition (`download.escape-velocity.games/EV_Nova_Community_Edition.zip`, 88 MB). Either way,
    `EV Nova.exe` must match a SHA-256 in `meta/`. When the player has their own folder, its
    plug-ins and pilots are copied into the player's folders, never moved (see *Plug-ins and TCs*).
+   - **A mirror on our R2** (asked for 2026-12-01): CE's zip and the TCs (*EV Classic for Nova*,
+     *EV Override for Nova*), byte for byte, at
+     `files.evedit.net/mirror/<id>/<first 12 hex digits of the SHA-256>/<file name>`, so an address
+     never changes its bytes and a new release gets a new one. The list is `mirror.json`
+     (`{"format": 1, "files": [{"id", "name", "kind": "game" | "tc", "file", "size", "sha256",
+     "urls"}]}`, `urls` in the order to try: download.escape-velocity.games first, then the mirror),
+     published at `evedit.net/archive/mirror.json` and `files.evedit.net/mirror/mirror.json`. The
+     launcher ships its own copy as the fallback when both are down, refreshes it with index.json,
+     tries each URL in turn, and checks size and SHA-256 whichever one answers. The website
+     session's `tools/mirror.py` writes the list and uploads (not yet: it waits on rclone, the R2
+     token and the DreamHost SSH key).
 2. **Make the game.** Translate the exe (seconds), then compile the C into a module
    (`ev_game.dylib`, `.dll` or `.so`) with clang, or with zig if the machine has no compiler. The
    module goes in `<app data>/games/<build>/`. This is about 190 MB of C. Expect a minute or two,
@@ -159,7 +171,7 @@ so getting a fresh copy and rebuilding it costs little.
 **Offline:** after the first run, playing needs no connection. Update checks are a setting and
 can be turned off. Mobile builds have no launcher (see *5. iOS/iPadOS and Android*).
 
-## Plug-ins and TCs: pick your EV, one Plugins folder
+## Plug-ins and TCs: pick your edition, each with its own folders
 
 Plug-ins and total conversions are a large part of why people still play Nova. They have to keep
 working, and the launcher should make them easier to use than on Windows.
@@ -174,20 +186,36 @@ working, and the launcher should make them easier to use than on Windows.
   resource replaces the same-numbered one loaded before it, so load order decides conflicts.
 - Shipyard and description movies (`.mov`) and music (`.mp3`) are looked up beside them, by name.
 
-**Pick your EV.** The Play screen starts with the game, then its plug-ins:
-- **The game:** EV Nova, EV Override, Escape Velocity, or any other TC. EV and EV Override run on
-  the Nova engine as TCs: *EV Override for Nova* and *EV Classic for Nova* (1.1.6, October 2024,
-  each with a `.nplay` launcher), from andrews05's site. The launcher downloads one only when the
-  player asks for it.
-- **Its plug-ins:** only those made for that game, each with a checkbox. The choices are kept per
-  game, and each game has its own pilots, since a pilot made with plug-ins can break without them.
+**Pick your edition** (decided 2026-11-30). The launcher app's Play screen picks the edition, the
+game the player wants to run:
+- **The editions:** EV Nova, EV Override, Escape Velocity, or any other TC. EV and EV Override run
+  on the Nova engine as TCs: *EV Override for Nova* and *EV Classic for Nova* (1.1.6, October 2024,
+  each with a `.nplay` launcher), from andrews05's site.
+- **Downloaded when first picked:** a TC that isn't on the machine yet is downloaded the first time
+  it's picked, then kept.
+- **Each edition remembers its own:** its plug-ins and its pilots are its own, since a pilot made
+  with plug-ins can break without them. Picking EV Override again starts it with the plug-ins last
+  used with it, and the game opens its last pilot (Nova's own `Last Pilot` file, in that edition's
+  `Pilots`).
+- **Changed in the game too:** the main menu shows the plug-ins loaded and can load or unload them
+  (see *In the game*).
 
 **The player's folders.** `EV Nova` in the player's home folder: `~/EV Nova` on macOS and Linux,
-`C:\Users\<name>\EV Nova` on Windows.
-- `TCs/`: one entry per game other than EV Nova, as a folder or a zip, left as downloaded.
-- `Plugins/`: every plug-in, for every game.
-- `Pilots/`: one folder per game.
-- Settings sit next to these.
+`C:\Users\<name>\EV Nova` on Windows. One folder per edition:
+
+```
+EV Nova/
+  EV Nova/        Plugins/, Pilots/, edition.json
+  EV Override/    the TC as downloaded, Plugins/, Pilots/, edition.json
+  EV Classic/     the TC as downloaded, Plugins/, Pilots/, edition.json
+  settings.json
+```
+
+- `Plugins/` holds that edition's plug-ins, kept zipped.
+- `Pilots/` holds its pilots, and the game's `Last Pilot`.
+- `edition.json` keeps the plug-ins last chosen for it, in order.
+- `settings.json` keeps the launcher's and the game's own settings (window or full screen, the side
+  panel, sound).
 
 The home folder rather than Documents: on macOS, an app has to ask before it reads Documents,
 Desktop or Downloads, but not the home folder. On Windows, OneDrive's folder backup can move
@@ -195,7 +223,8 @@ Documents into OneDrive, where files may be online-only until opened. CE's own d
 the launcher's data folder: the launcher's copy, replaced on updates, never edited. The launcher
 can point at another location (a synced folder, an old `EV Nova` folder).
 
-**One extension per game.** A file in `Plugins/` says by its extension which game it's for:
+**One extension per game.** A plug-in file says by its extension which game it's for, so one
+dropped in the wrong edition's `Plugins/` goes to the right one:
 
 | Extension | Game |
 | --- | --- |
@@ -258,11 +287,23 @@ too: [EV](https://www.cytheraguides.com/archives/ambrosia_addons/ev/),
   - **A Nova-format `.rez` made for a TC**, like those in the EVO library: the file looks like any
     Nova plug-in, so its game can't be read from it. The batch tool goes by the folder it came from,
     or we say which game by hand, once.
-- **The posted archive** (hosted by the project's author): one file per plug-in, plus `index.json`.
+- **The posted archive** (hosted by the project's author): two files per plug-in, ours and the
+  original, plus `index.json` (asked for 2026-12-01):
+  - **Ours:** the converted `.evn`, `.evo` or `.ev`. It's the only one the launcher's Archive and
+    the game's plug-in list show.
+  - **The original,** byte for byte as Ambrosia served it (`.sit.hqx`, `.bin`, `.zip`...), for
+    people playing the original games on old Macs and PCs. Only the website offers it: each
+    plug-in's page has both downloads, ours first, then "Original file" with its format and size.
+    A plug-in with nothing to convert (status *missing*) still offers its original when there's
+    anything in it, so it can be looked at; an empty download isn't offered.
+  - Both live on R2 (files.evedit.net), each at an address that includes the start of its SHA-256,
+    as the game's mirror does. The originals are about 1.3 GB for the three games' plug-ins (see
+    below); with ours and the other categories it stays within R2's free 10 GB.
+
   For each plug-in, the index gives:
   - its Ambrosia add-on number, name, author, description and version
   - the game it needs
-  - its size and SHA-256, and the original file's name and SHA-256
+  - its size and SHA-256, and the original file's name, size, SHA-256 and address
   - the converter version, and a status:
     - *converted*: only the format changed (a `.rez` repacked, or a Mac resource fork turned into
       a `.rez`)
@@ -333,11 +374,27 @@ real files when the game starts:
   - Two plug-ins can both have a file with the same name (`Graphics.rez`). If the game reads
     folders inside `Nova Plug-ins` (an M3 check), each plug-in gets its own folder. If not, the
     names are prefixed with the plug-in's.
-- `Pilots` is `Pilots/<game>` in the player's folder, so the game's writes land there.
-- **Read from zips in place:** the runtime's file calls all go through one layer (`plat_file_*`).
-  A zip entry becomes a read-only file served from memory, inflated once (with miniz, MIT, or
-  similar). `CreateFileMapping` already copies a file into guest memory, so it works unchanged.
-  `fonts.c` lists plug-in fonts through the same layer.
+- `Nova Plug-ins` is filled from the edition's `Plugins/`, and `Pilots` is the edition's
+  `Pilots/`, so the game's writes land there.
+- **Read from zips in place:** done (2026-12-01). The runtime's file calls all go through one
+  layer, `vfile.c`: a `.zip` is a folder, and a member a read-only file decoded into memory when
+  opened (stored or deflated; our own inflate, `inflate.c`, so nothing to vendor) and kept a while
+  after it's closed. Member names match in any case, as on Windows; a Mac zip's `__MACOSX` folder
+  and `._` files aren't listed. `CreateFileMapping` copies through it unchanged; `fonts.c` and the
+  music (decoded from memory when it's in a zip) read through it too. Checked: a zipped plug-in
+  (Info-ZIP's `zip`) loads and recolors the menu, and EV Classic for Nova zipped by the Finder
+  (`ditto`) plays the whole EV Classic test. Not handled: zip64 (over 4 GB), encryption, and Mac
+  plug-ins whose data is in resource forks (they need converting, zipped or not).
+- **Mounts, not links:** each plug-in chosen is mounted into `Nova Plug-ins` by itself
+  (`vfs_mount_entry`), and a folder's listing shows the mounts in it (`vfs_list`), so nothing is
+  linked or copied, and Windows needs no symlinks. A folder lists in NTFS's order (names compared
+  in upper case), so the plug-ins load in the same order on every host.
+- **Names in any case:** done (2026-12-01). Windows matches file names without case, and the game,
+  TCs and plug-ins count on it (EV Classic's folder is `Plug-Ins`). On a disk that tells cases apart
+  (Linux's, as a rule), `vfile.c` looks a path up again a part at a time when it isn't there as
+  written; a file to make goes in the folder that's there, or replaces the file that's there in
+  another case. Only on a miss, so a disk that ignores case pays nothing. Checked on a
+  case-sensitive disk image on the Mac (`vfs-test` with `EVN_CS_DIR`, and the game run from it).
 
 Everything that reads plug-ins sees the same set: the game, `fonts.c`, and later sounds and movies.
 Choosing plug-ins never copies, moves or renames a file.
@@ -346,10 +403,10 @@ Choosing plug-ins never copies, moves or renames a file.
 - **List:** the plug-ins for each game, with name, size, date, where it came from (native, converted
   from Mac, ported from EV or EVO), and its checkbox.
 - **Archive:** the posted archive, by game and category (see *evedit.net*), with each item's
-  description, author, screenshots, status and size. A click downloads it; plug-ins land in
-  `Plugins/` ready to use, TCs in `TCs/`, documents open to read.
+  description, author, screenshots, status and size. A click downloads it; plug-ins land in their
+  edition's `Plugins/` ready to use, a TC becomes an edition, documents open to read.
 - **Install:** drag in a file, folder or archive, or choose one. It's converted and sorted as above.
-  A folder or zip with its own `Nova Files` goes to `TCs/`.
+  A folder or zip with its own `Nova Files` becomes an edition of its own.
 - **Missing game:** a plug-in for a game that isn't installed shows greyed, with what it needs
   ("needs EV Override for Nova") and a button to get it.
 - **Order and conflicts:** show the load order and which plug-ins replace the same resources, by
@@ -412,12 +469,34 @@ back, and every resource must come back the same.
 Linux:
 - **Files:** open a `.rez`, a Mac plug-in, or an `.evn`, `.evo` or `.ev` file; save it in the same
   form or another.
+- **Export to the originals' formats** (asked for 2026-11-30): a plug-in can be saved as the
+  original games read it, for each game and version:
+  - EV and EV Override: a Mac resource fork, with the file's Finder type and creator (`Mpïf`/`Mërc`,
+    `Opïf`/`EsçO`), packed so it survives the trip to a Mac (MacBinary, or a zip with AppleDouble).
+  - EV Nova on the Mac: a resource fork (`Npïf`/`Növä`).
+  - EV Nova on Windows: a `.rez`.
+  - Each export checks the plug-in against what that game accepts, by its own type table: types
+    and fields the game doesn't have, and limits the original engine had that ours doesn't.
+- **Or publish as -Native:** an `.evn`, `.evo` or `.ev` file with its `plugin.json`, for EVN-Native
+  and the archive.
 - **Resources:** listed by type. Each opens in a form showing its fields by name, with editors for
   sprites, pictures, sounds and text.
 - **References:** a mission's ships or a ship's weapons open with a click. IDs are checked against
   the game's own data and other plug-ins, so clashes show before playing.
 - **Play-test:** start the game with the plug-in being edited, through the launcher's mounts, with
-  nothing copied.
+  nothing copied. A test setup can go with it: start in a chosen system with only a chosen ship
+  about, to try a ship or a weapon against it (what `tools/traffic_plugin.py` makes for our tests).
+- **AI assistants can work in it** (asked for 2026-12-01): Claude or Gemini can drive EV Edit.
+  - **How:** an MCP server (Model Context Protocol, which both Claude and Gemini's tools take),
+    run as `evedit mcp`, plus the same operations as a command line with JSON in and out, for
+    assistants without MCP.
+  - **What it offers:** open a plug-in; list its resources; read one as named fields and write
+    fields back (the names, options and references come from the type table); add, copy and remove
+    resources; check IDs against the game and other plug-ins; check against a game's limits;
+    export; and a play-test that runs scripted input and returns screenshots, as our tests do.
+  - **Kept safe:** the assistant's edits pass the same checks as the forms and are undoable steps
+    in the open file, saved only when the user saves. Publishing to the archive always takes the
+    user's own click: the signing key never goes to an assistant.
 - **Sprites from other plug-ins:** bring a sprite in from another plug-in. EV Edit records which
   plug-in and author it came from, in `plugin.json`, and the archive credits them.
 - **Publish:** post a new version of a plug-in to the archive from inside EV Edit, under the author's
@@ -459,7 +538,7 @@ for Nova:
 
 | Category | What it holds | Where it goes |
 | --- | --- | --- |
-| Plug-ins | changes and additions to a game; TCs are marked among them | `Plugins/`, as `.evn`, `.evo` or `.ev`; TCs in `TCs/` |
+| Plug-ins | changes and additions to a game; TCs are marked among them | the edition's `Plugins/`, as `.evn`, `.evo` or `.ev`; a TC becomes an edition |
 | Cheats | small plug-ins that change money, ships, rules | `Plugins/` |
 | Guides | the Bibles, guides, walkthroughs, maps | the library, as originals and web pages |
 | Utilities | editors and tools of the time, kept for history | downloaded as they are; most need classic Mac OS or old Windows |
@@ -601,13 +680,377 @@ Anything still unmatched falls back to DejaVu Sans. `EVN_MAC_FONTS=1` uses CE's 
 
 To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too.
 
-## Next steps (M2)
+## In the game: our additions, in the game's style
 
-1. An SDL3 window that shows `present_frame`'s pixels, with the game's window messages fed from
-   SDL: mouse, keyboard, focus and quit.
-2. Click through the menu: new pilot, then into space. Each new stub or trap is the next to-do.
-3. The opcodes still missing in the recompiler (`fxtract`, `fbstp`, `jcxz`) if the number
+Asked for on 2026-11-30. The runtime draws these over the game's frames so they look like part of
+Nova:
+- **Drawn into the frame:** in software, before the frame goes to the window. Every platform and
+  the PNG shots get them, with no GPU code.
+- **The game's own look:** its art, fonts and colors, read from the data that's loaded, so a TC's
+  or a plug-in's replacements win. `cölr` gives the menu's colors, the button colors and fonts, and
+  the main menu's button positions. `ïntf` gives the status bar's art and colors.
+- **Knowing the screen:** at each Flip, the return addresses on the game's stack (no hooks). Under
+  the frame loop's call at `0x00416f2e`, `0x00486bd7` is the main menu and `0x00486bf0` or
+  `0x00486e35` is space; anything else (loading, the splash, the intro) is another screen. A dialog
+  with its own loop (New Pilot) keeps the screen it opened over. `EVN_STACKSIG=1` logs the chains.
+- **Their clicks are theirs:** a click on one of them doesn't reach the game.
+
+**Wide screens in space: the side panel** (optional, a setting):
+- **The layout:** the game is given a screen narrower by the status bar's width. In space, its
+  picture goes on the right and the side panel fills the left at the status bar's width, so the
+  ship is at the screen's center. On the main menu and the intro, the picture is centered.
+- **The art:** the status bar's background, `ïntf` 128's PICT (700 in Nova), decoded in the
+  runtime, so a TC's or a plug-in's own wins. A screen taller than it repeats its bottom.
+- **Odd widths:** the game draws its picture sheared at a width that isn't a multiple of 4 (1366,
+  or 1726 at 1920 less the panel). It's told the width cut down to one; the columns left over
+  widen the panel, or the margins.
+- **What's in it:** the status bar's art, mirrored, with:
+  - **Shortcuts** to a few of the game's commands: the map, missions, player info, hail, land.
+    Each presses the key the player has bound to it.
+  - **The ships in the system,** when the player's ship has an IFF outfit (mod type 14, "IFF
+    (color radar)"; a TC's own IFF outfits count). A list like a chat room's: each ship's name and
+    class, in the radar's IFF color. A click targets it.
+- **Off:** the game has the whole width, as in Nova.
+
+**Settings and Controls:** two buttons, in space at the bottom of the status bar (over its empty
+panel), and in the main menu's bottom right corner.
+- **Settings:** window or full screen, the side panel, sound. Nova's own preferences stay under Set
+  Prefs.
+- **Controls:** the keys, as the player has bound them.
+
+**Plug-ins on the main menu:** beside Open Pilot, in the menu's info colors (the reds of the pilot
+details under the buttons):
+- `Plug-ins:` and the names of those loaded, or none.
+- **Load Plug-ins:** the edition's plug-ins, each with a checkbox, in the game's list colors.
+- **Unload Plug-ins:** back to none.
+- **A change restarts the game:** Nova reads its data once, at the start, so it comes back to the
+  main menu with the new set and the same pilot. The choice is saved in the edition's
+  `edition.json`.
+
+**Order of work:**
+1. The drawing layer and knowing the screen. Done.
+2. The side panel's layout and its shortcuts. Done.
+3. Settings and Controls. Done; the game's clock stops while they're up.
+4. The plug-ins line and its list, with the edition's folders mounted. Done: each plug-in chosen
+   is mounted, from wherever it is, into an empty `.loaded/` folder the game sees as
+   `Nova Plug-ins` (no links: the listing shows mount points), and the edition's `Pilots/` as the
+   game's `Pilots`.
+5. The ship list, once the game's ship table in memory is mapped. Until then the box says "IFF
+   Offline".
+
+**Checked** (scripted, `EVN_HOME=generated/home-test` or `generated/home`):
+- [tests/shell-wide.txt](../tests/shell-wide.txt), 1366 x 768: the panel, a shortcut (Player
+  Info), Settings and Controls on the menu and in space, the game paused under them.
+- [tests/shell-plugins-1.txt](../tests/shell-plugins-1.txt) to `-3`, with
+  `tools/test_plugins.py`'s two plug-ins: Load, the restart back to the same pilot with the menu
+  turned orange, then Unload.
+- [tests/shell-1080.txt](../tests/shell-1080.txt), 1920 x 1080: taller than the art, an odd width.
+- 1024 x 768: no panel, the buttons on the status bar and the menu.
+
+## Captain Hector, retired (prototype, 2026-11-30)
+
+Asked for on 2026-11-30: Captain Hector still shows up, in every edition, and thanks the people who
+made that game instead of saying his old lines. The game is free to play: he never asks for money
+or registration.
+
+**How Hector works in EV Nova CE r4** (from the exe's code, the data and CE's source):
+- **He isn't in the data.** No `përs` or `shïp` in `Nova Files` is his. After loading every `përs`,
+  the loader (from `0x4c3ae2`) fills the last slot, 1023 (resource ID 1151), itself:
+  - the name "Captain Hector" and the subtitle "Shareware Enforcer" (strings at `0x56e235` and
+    `0x56e245`)
+  - a ship from the loaded data: the first ship above 0.88 of an average taken over the ships. In
+    Nova that's ship 133, the Starbridge. Under the TCs (from the hook's log): Escape Velocity's
+    ship 133, the Confederate Frigate, and EV Override's ship 131, the UE Destroyer.
+- **When he came:** `0x46ac50` runs once each time the player enters a system (it's called from the
+  routine at `0x41d6e0` that fills a system with ships).
+  - Unregistered, the chance was 1 in 25,000 up to day 14 after the first run, 1 in 10,000 to
+    day 29, 1 in 4,000 to day 59, then 1 in 500.
+  - A second flag, set when the registration looked cracked, sent him every time.
+  - He's placed at the player's position with the Interceptor AI.
+  - Both flags hide in two ship records picked at random at startup (`0x7356e0` and `0x7356e2`,
+    fields `+0xab8` and `+0xaba`).
+- **His lines:** `STR# 30000` "Nag Strings", in CE's `Nova.rez`, 13 lines:
+  - 1, "Unregistered!", on the main menu
+  - 2 to 4, his radio while he's in the system ("Don't forget to register EV Nova!")
+  - 5 to 7, when he arrives after day 30 ("Prepare to be destroyed, ...")
+  - 8 to 13, when he destroys the player
+  - There's no hail or comm quote: slot 1023 has none.
+- **In CE he never comes.** CE's `src/k.c` (the "HERETiC crack", redone in 2023) makes the
+  registration check (`0x4d44e4`) answer registered, which zeroes the chance. It also changes the
+  crack test in `CreateRoid` (`0x4218dd`) so the second flag stays clear. `no-encryption.c` is only
+  about pilot files.
+- **Other special slots:** more than 20 places in the code test for a ship that is `përs` 1023. Slot 1022
+  (ID 1150) is also special: the engine spawns it on its own (`0x426dd0`). Nova leaves it empty.
+
+**The design: Hector as an ordinary `përs`, from a built-in plug-in.** Reviving the engine's own
+Hector would mean patching every place that makes him hostile, so he comes back as data instead.
+- **In git, text only:** [data/hector.json](../data/hector.json) holds, for each edition:
+  - the credits, with a source for every name
+  - the visits: each a radio line (`hail`) and a thank-you (`comm`)
+  - the ship he flies
+- **The plug-in,** built for the edition being played. The prototype is
+  [tools/hector.py](../tools/hector.py); later the runtime builds it at startup. It holds:
+  - one `përs` per visit, all named "Captain Hector", with the subtitle "Shareware Enforcer
+    (retired)". Each one: linked to no system (LinkSyst 30000, see below), independent, the Wimpy
+    Trader AI (he never attacks), invincible (ShieldMod -1, like Nova's own Matt Burch `përs`), stock
+    weapons, no credits, mission or grants. His ship is the one the engine picks (Nova: the
+    Starbridge; EV: the Confederate Frigate; EVO: the UE Destroyer).
+  - the highest `përs` IDs nobody uses, below 1150. Nova uses 128 to 643, so its 19 visits get 1131
+    to 1149; EV's and EVO's 12 get 1138 to 1149.
+  - `STR# 7100` (comm quotes: the hail dialog, after Greetings) and `STR# 7101` (hail quotes: his
+    radio line). Each is the list the game would have loaded, with his lines added at the end.
+- **When he comes:** a runtime hook at `0x46ac50` (the recompiler's `--hooks hector=0x46ac50`), so at
+  the moment the old roll ran: once per system entry.
+  - The chance is 1 in 40 (`chance` in `hector.json`). `EVN_HECTOR=off`, `always`, or `N` (1 in N)
+    overrides it.
+  - If none of his `përs` is in the system already, the hook calls the game's own `përs` spawner
+    (`0x4235c0`) with a forced index, the way CE's debug key spawns Hannah Chick. It picks a different
+    visit from the last one.
+  - The old roll then runs as before and does nothing.
+- **Only the hook brings him.** When the game makes a ship, 1 time in 7 it first tries one `përs`
+  slot of 1,022 at random (the Nova Bible calls it a 5% chance). `0x4235c0` takes that slot only if
+  its LinkSyst matches: -1 (anywhere), this system, or one of the government ranges (10000 up to
+  29999). His is 30000, so the game never picks him on its own, while the hook's forced index
+  doesn't look at LinkSyst. So `EVN_HECTOR=off` turns him off, and the chance stays the same
+  however many visits an edition has. (With LinkSyst -1, 19 visits would make about 1 ship in 380
+  him.) The plug-in alone, in CE on Windows, brings no Hector.
+- **Plug-ins and TCs win** (as for fonts):
+  - A plug-in or TC with its own `përs` named "Captain Hector": no built-in plug-in is made. The
+    hook matches our name and subtitle, so it leaves theirs to the game's own rules.
+  - Ours takes only unused IDs and keeps every existing line of 7100 and 7101, so nothing anyone
+    defined changes.
+  - It has to load **last**: a later plug-in's own 7100 or 7101 would replace ours and move his
+    lines.
+  - `STR# 30000` isn't used, so a TC's own nag lines stay as they are.
+- **Text that fits:** the hail dialog shows four lines of about 32 characters at 1024 x 768.
+  `tools/hector.py` refuses a thank-you that wraps past four lines at 30, or a line over 255 bytes.
+- **Plain ASCII:** the engine draws comm and hail text byte for byte as Windows-1252. CE turns Mac
+  Roman into Unicode only in its dialog text routine (`src/macroman-fix.c`, at `0x4bc7c7`), so the
+  TCs' own comm quotes show "youÕre" for "you’re" in the hail dialog (seen in our runtime; CE on
+  Windows most likely does the same, not checked). *Later (2026-12-01):* that was a build from
+  before `MultiByteToWideChar` knew Mac Roman; hail text goes through CE's converted routine, and the
+  current build shows its quotes right (see *Text* under M3), so non-ASCII lines would now work. `tools/hector.py` refuses anything past ASCII:
+  nicknames take straight quotes, as the About screens write them, and Anders Björklund is
+  "Bjorklund" in his line (the credits keep the accent).
+
+**Checked** in scripted runs with `EVN_HECTOR=always`, each in its own copy of the run folder
+(`generated/run-hector`, and for a TC `generated/run-hector-ev` or `-evo`: CE's game folder with the
+TC's `Nova Files`, its `Sillycon.ttf` there too, and its `Plug-Ins` in `Nova Plug-ins`):
+- **EV Nova** ([tests/hector-visit.txt](../tests/hector-visit.txt)): entering space, the hook spawns
+  him (log: `përs 1012 (ID 1140) -> ship slot 5`). The target display shows "Captain Hector" and
+  "Shareware Enforcer (retired)", in a Starbridge. Hailing him (Y), then Greetings, shows "More of
+  Ambrosia: thank you, John Champlin, Jen Tontarski, Tom Anthony and Charlene Poletto!" An earlier
+  run showed his radio line: "Captain Hector: Hail me, Hector Test. Someone keeps this ship
+  flying."
+- **Escape Velocity** ([tests/hector-visit-ev.txt](../tests/hector-visit-ev.txt), for EV's own
+  dialogs): `përs 1012 (ID 1140) -> ship slot 5`, in a Confederate Frigate ("Frigate"), and Greetings
+  shows "Thank you, Brian Norwood, for SpacePort, and Zacha Pedro, for the Sillycon font!" An
+  earlier run showed "Escape Velocity's manual thanks David Richard and Gayle Haarr. So do I: thank
+  you!" and his radio line, "Captain Hector: Hector Test, hail me. I have more thanks."
+- **EV Override** (the same script, which hails the first twelve ships): `përs 1014 (ID 1142) ->
+  ship slot 7`, in a UE Destroyer, and Greetings shows "More of Ambrosia: thank you, Chung Ha and
+  John Champlin!" An earlier run (in a stand-in Shuttle) showed "Mark W. Lewis and Steve Kody made
+  the logos, titles and main screen. Thank you!"
+- With a plug-in that has its own Captain Hector, `tools/hector.py` writes nothing and removes its
+  earlier file.
+- Screenshots and logs are in `generated/hector-shots/` (game art: not in git).
+- Found on the way: Nova's Windows defaults target with the `` ` `` key (DirectInput `0x29`). Tab
+  isn't bound in flight. Under EV, Tab and then typing in its one-field New Pilot dialog stopped the
+  run once (signal 10, a null guest pointer, in `f_004cfdd0`); not looked into.
+
+**The credits** (all in `data/hector.json`, every name with its source; the full beta-tester lists
+are there too). Each game's About screen is its "About text", `dësc` 32767, in its data. The three
+game folders are CE r4's (Nova) and the two TCs, version 1.1.6, downloaded 2026-12-01 into
+`inputs/tcs/` (not in git; sizes and SHA-256 in `hector.json`).
+
+*EV Nova* (19 visits). Sources: the About screen (`Nova Data 5.rez`, ©1996-2008 Ambrosia), the
+manual (*EV Nova Documentation.pdf* in CE's `Documentation`: the Credits page and the Documentation
+line, ©2001), CE's README ("Authors") and CE's git history.
+
+| Role | Names | Source |
+| --- | --- | --- |
+| Engine Programming | Matt Burch ("syntax" in the manual) | About; manual |
+| Code Epigraphist (Universal Binary & Modernization) | Rudy Richter | About |
+| Concepts, plot, dialogue, scenario, graphics, sound | ATMOS Software Productions | About; manual |
+| ATMOS is | Luke "Nuada" Smart, Stephen "-8-" Chick, Philip "particlestan" Chick, Jason "Frandall" Cook, Scott "Eyeya" Vardy, Jarrod "wooly_mammoth" Rainsford, Paul "DalSoth" Pentecost, Dafydd "pipeline" Williams | About (the manual spells Phillip and Dalsoth) |
+| Tools Programming | Ralph "Dr.Ralph" Sutherland | About (the manual has Rodger "Dr. Ralph" Sutherland) |
+| Ambrosia Software Inc. is | Andrew Welch, Matt Slot, Bernard Cockhern, David Dunham, Jen Tontarski, John Champlin | About |
+| Published by Ambrosia Software (2001) | also Ed Ota, Tom Anthony, Charlene Poletto | manual |
+| Additional artwork | Adam Burch | About |
+| Alpha testing; beta testing | Rodger Sutherland; 40 beta testers | About |
+| Nebula images | R. Sutherland, M. Bessell, Research School of Astronomy and Astrophysics, ANU | About |
+| Sound | R. Sutherland, E. Slater (environmental); Jonathan Elliot (weapons); Paul Goodwin (vocal and ambient production) | About |
+| Vocal Talent | Hannah "Madame Floozy" Chick, Deborah "Lenoré" Chick, Erik Sogn | About |
+| Grammar & Editing | Neil "The Antiquarian" Chick, Cathryn Gurrin | About |
+| Code | RezLib: Ian Ollmann; SpriteWorld: Vern Jensen, Karl Bunker, Anders Björklund | About |
+| Documentation | David Dunham | manual |
+| EV Nova Community Edition | andrews05, FunkyFr3sh; other contributors SeverianVoid, Throstur | CE's README; CE's git history |
+
+Where the manual and the About screen differ, the visits follow the About screen: it's what the game
+itself shows.
+
+*Escape Velocity*, from the *EV Classic for Nova* TC (12 visits). Sources: the About screen (`EV
+Data.rez`), the TC's `Read Me.rtf`, `Play Escape Velocity.nplay` (its author field) and *Escape
+Velocity Documentation.pdf* (its first page, ©1995-6 Ambrosia).
+
+| Role | Names | Source |
+| --- | --- | --- |
+| Engine Programming; Game & Sprite Artwork; Scenario Design | Matt Burch | About |
+| Logos, Titles, Main Screen Art | Mark W. Lewis | About |
+| Additional Graphics | Adam Burch | About |
+| Music | Killer Tracks & Ambrosia Labs | About |
+| Additional missions | Jeremy Condit, Doug Hempel, Tim Aldrich | About |
+| Ambrosia Software Inc. is | Andrew Welch, Matt Slot, Bernard Cockhern, David Dunham, Chung Ha, John Champlin | About |
+| Beta Testers | 45 names | About |
+| Vocal Talent and Stunt Coordinator | Patrick Delahanty | About |
+| Documentation | Matt Burch, Andrew Welch; special thanks to David Richard, Gayle Haarr | the manual |
+| Ported to the Nova engine | Andrew Simmonds (andrews05) | About; the `.nplay` and read-me give the handle |
+| The port's thanks | Brian Norwood (SpacePort), EVWeb (the Hawk icon), Qaanol (Manual Flares), Zacha Pedro (the Sillycon font), the EVDC | About |
+| Fix for "Deliver Refined Toxins" | Chamrin | read-me |
+
+*EV Override*, from the *EV Override for Nova* TC (12 visits). Sources: the About screen
+(`Override Data 1.rez`), the TC's `Read Me.rtf`, `Play EV Override.nplay` and *Unofficial UE Training
+Manual.pdf* (its first page, ©1996-8 Ambrosia).
+
+| Role | Names | Source |
+| --- | --- | --- |
+| Engine Programming | Matt Burch | About |
+| Game & Sprite Artwork | Matt Burch, Chris West, Peter Cartwright | About |
+| Logos, Titles, Main Screen Art | Mark W. Lewis, Steve Kody | About |
+| Music | Killer Tracks & Ambrosia Labs | About |
+| Scenario Design | Peter Cartwright ("author of EV Override" in the read-me) | About; read-me |
+| Vocal Talent | Patrick Delahanty | About |
+| Ambrosia Software Inc. is | Andrew Welch, Matt Slot, Bernard Cockhern, David Dunham, Chung Ha, John Champlin | About |
+| Beta Testers | 17 names | About |
+| Documentation | David Dunham; special thanks to Andrew Welch, Matt Burch, Peter Cartwright | the manual |
+| Ported to the Nova engine | Andrew Simmonds (andrews05) | About; `.nplay`; read-me |
+| The port's thanks | Brian Norwood (SpacePort), Edwards (the Random Mission Fix), Zacha Pedro (the Sillycon font), the EVDC | About |
+
+Neither TC has a `përs` of its own named Captain Hector (each has cameo `përs` named Andrew Welch and
+Matt Burch), so ours comes in both.
+
+**What the runtime still needs** (the files involved belong to other work in progress):
+- **The hook in every build:** `--hooks hector=0x46ac50` in the translation step, with the address
+  kept per build in `meta/` (an address for one exact exe). `runtime/portable/hector.c` goes into
+  `tools/build.py`'s runtime list too. Until then it can't link into the normal build:
+  `rt_hook_hector` exists only in a hooked `table.c`.
+  - The prototype translates into `generated/c-hector` (only `funcs_001.c` and `table.c` change) and
+    links `build/hector/boot` with the shared build's other objects.
+- **Registering the hook:** `hector.c` does it from a constructor. A Windows build needs a
+  `hector_init()` called at startup instead.
+- **The plug-in at startup:** `tools/hector.py`'s steps in C, run on the edition's mounted files. The
+  `.rez` is kept in memory, and `vfs` serves it as the last file in `Nova Plug-ins` (see *The
+  logical pointer: mounts*). In the prototype the file is copied into the run copy's
+  `Nova Plug-ins`.
+- **His IDs to the hook:** the builder hands its IDs to the hook directly. The prototype's hook finds
+  them by name and subtitle.
+- **Settings:** how often he comes, and off.
+
+- **The edition:** the launcher knows which game is being played and passes it on (`nova`, `ev`,
+  `evo`), as `--edition` does for the prototype. For any other TC, see *Decisions for you*.
+
+Nothing is blocked. Not done yet: the runtime parts above, and a check of the text on CE under
+Windows.
+
+## M2: done (2026-11-30)
+
+- **The window:** `user32_present` draws each finished frame into the game's SDL window with an
+  SDL renderer (Metal on the Mac), letterboxed at the frame's shape. The mouse is mapped back to the
+  frame's pixels, so clicks land in the bars' shape too.
+- **Input:** mouse, keyboard, typing and focus come from SDL as the game's window messages. The
+  mouse buttons are also kept for `GetAsyncKeyState`.
+- **For working on the game:**
+  - `EVN_WINDOWED=1` shows the full-screen game in a window, and the game isn't told.
+  - `EVN_SCREEN=<w>x<h>` fixes the screen size the game sees.
+  - `EVN_INPUT=<file>` scripts clicks, keys, typing and screenshots by time.
+  - A scripted run doesn't take the focus, and ignores the real mouse and keyboard.
+- **Checked** with [tests/m2-new-pilot.txt](../tests/m2-new-pilot.txt), at 1024 x 768:
+  - the main menu
+  - a new pilot: names typed, Tab between fields
+  - the ship's name, then the intro's pages
+  - in space, turning and thrusting; L gets landing clearance from Port Kane
+  - Quit Nova ends the run
+- **Measured:** about 45 frames a second at the menu and 30 in space, Nova's own rate. It's about
+  15 s from start to the main menu.
+- No new stand-ins or recompiler opcodes were needed on this path.
+
+## Where M3 stands (2026-12-01)
+
+**Works, checked with scripted runs:**
+- **Land:** L for clearance, A (approach target) to fly there, L again. Port Kane, Snowmelt
+  and Ryll in Nova; Levo in EV Classic; Earth in EV Override.
+- **The spaceport:** the Bar, the Mission BBS / Mission Computer, the Trade Center (10 tons of
+  food bought), the Outfitter (the Map bought, and the map then shows more), Leave. The game's own
+  offers on the first landing (the old captain, a courier; in EV Override, the UE officer's first
+  mission).
+- **Hyperspace:** the map, a system picked on it, J. Fomalhaut to Tichel and Kania onward in Nova,
+  Levo to Vulcan in EV Classic, Sol to Centauri in EV Override (picked with `\`). The fuel goes
+  down.
+- **Combat:** a test plug-in (`tools/traffic_plugin.py`, made from the game's own files) starts a
+  new pilot in Kania with only Leviathans about, so there's always a ship to fight. The Shuttle
+  targets one (`` ` ``), turns to it (A), flies at it (Up) and fires (Space): the target's shield
+  falls as the shots land (100% to 84%, and to 78% in a second run). The plug-in takes any ship, system, AI type and
+  government (`--ship`, `--system`, `--ai`, `--govt`).
+- **Saving and opening a pilot:** a landing saves the pilot into the edition's `Pilots`. EV
+  Classic's own pilot (Rick Hardslab, a Windows pilot from the TC) opens through `Last Pilot`.
+- **A TC through `.nplay`:** EV Classic for Nova runs as an edition: its menu, colors, font
+  (Sillycon, from the TC's top folder), status bar and data. See *A TC* below.
+- **Music:** the game's `.mp3` music plays (`music.c`: QuickTime's Movie Toolbox calls for a
+  sound-only movie, decoded with AudioToolbox on the Mac into an SDL stream). The volume is the
+  game's (`SetMovieVolume`, selector `0x2F`), and the player's mute silences it.
+- **Text:** the Mac code page is now Mac Roman in `MultiByteToWideChar` (CE turns the game's
+  text into wide characters with `CP_MACCP`, then draws it with `DrawTextW`). Curly quotes, dashes
+  and accents show as on the Mac, and so do the characters Windows-1252 lacks (π, ≠, ∞, Ω, √, ﬁ):
+  the text drawing works in Unicode, and every font the game falls back to has them.
+  CE's text routine has two more `DrawTextA` calls it doesn't convert (`0x4BCB9B`: button titles
+  and the target's ship and class names; `0x4BCD0A`: measuring a dialog's text); we decode those as
+  Mac Roman too (`gdi_text.c`, `mac_text`). Comm and hail text goes through the converted calls, so
+  its curly quotes show (seen in EV Classic and EV Override). `EVN_TRACE_TEXT=1` logs each text
+  call's caller and any text that isn't ASCII (`=all`: every string).
+- **Loading:** about 3.5 s from start to the main menu, down from about 15. The time went to
+  converting each 16-bit frame pixel by pixel; it's a table now.
+- **Frames:** the menu and space wait for the display's tick (60 Hz) at each flip, as DirectDraw
+  waits for the display; loading, the splash and fades don't wait, and show a frame a tick (as
+  cnc-ddraw, CE's own, does). About 45 frames a second at the menu and in space. The game keeps
+  time by the clock, not by frames: a ship thrusting for 3 s goes as far at 24 and 36 frames a
+  second.
+
+**A TC** (as the launcher will lay it out): the TC as downloaded inside its edition's folder
+(`~/EV Nova/EV Classic/EV Classic for Nova/`), found by its `Nova Files` or `.nplay`; or
+`EVN_TC=<folder or .nplay>`, or the game's second argument. It's mounted as `C:\TC` and passed to
+the game as its first argument, as a double-clicked `.nplay` does; CE makes it the current folder.
+- The TC's own plug-ins (its `Plug-Ins`) are listed with the edition's, and chosen the first time,
+  as CE loads them.
+- Its sample pilots are copied into the new edition's `Pilots`.
+- The shell reads its look from the TC's data; the fonts are searched in its plug-ins, its data
+  and its top folder.
+
+**For test runs:** `EVN_SEED=<n>` starts the game's clock and QuickDraw's random numbers at the same
+place each run, so a given pilot starts the same way. A new pilot's start (Snowmelt, Ryll or Port
+Kane) still varies, as does what the game offers later, since its random numbers also follow its
+threads' timing. `EVN_HZ=<n>` sets the display's rate.
+[tests/m3-ev-classic.txt](../tests/m3-ev-classic.txt) runs the whole EV Classic path,
+[tests/m3-ev-override.txt](../tests/m3-ev-override.txt) the same in EV Override (a new pilot, Earth,
+the jump to Centauri), [tests/m3-nova.txt](../tests/m3-nova.txt) the Nova landing, and
+[tests/m3-combat.txt](../tests/m3-combat.txt) the fight (with `python3 tools/traffic_plugin.py`).
+
+## Next steps (M3)
+
+1. **Combat, the rest:** hits on a target's shield are checked (see *Combat* above). Still to
+   see: armor going down, a ship disabled and boarded, a kill, and the player being shot at (a
+   warship that fights back: `traffic_plugin.py --ship "Fed Patrol Boat" --ai 3`).
+2. **Movies:** the intro and the shipyard's movies (`.mov`, `.mp4`) don't open yet; only sound
+   plays. Video needs a decoder (AVFoundation on the Mac) drawing into the game's GWorld.
+3. **Music on Windows and Linux:** `music.c` decodes with AudioToolbox, so it's Mac-only. The
+   others need an MP3 decoder (dr_mp3 or minimp3, both public domain): to be downloaded and vendored.
+4. **A fixed-step clock for test runs,** so the game's random numbers repeat and a whole spaceport
+   visit can be scripted.
+5. **Sound effects with audio on,** listened to (checked only through SDL's dummy driver so far).
+   `DirectSoundCreate` isn't provided, so CE falls back to waveOut, which works.
+6. The opcodes still missing in the recompiler (`fxtract`, `fbstp`, `jcxz`), if the number
    formatting near `0x527500` is reached.
+7. `TerminateThread` isn't supported (at exit only, so far).
+8. Movies are rare in play: the only one Nova's data names is `Race 1.mov`, in one description.
 
 ## Decisions for you
 
@@ -615,7 +1058,8 @@ To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too
 - Decided (2026-11-30), see *Plug-ins and TCs*:
   - The player's folders are `EV Nova` in the home folder, on macOS, Windows and Linux.
   - The Play screen picks the game first: EV Nova, EV Override, Escape Velocity, or any TC.
-  - One `Plugins/` folder holds every plug-in, kept zipped, with one extension per game: `.evn`,
+  - Superseded the same day: each edition has its own `Plugins/` and `Pilots/` (see below). Was:
+    one `Plugins/` folder holds every plug-in, kept zipped, with one extension per game: `.evn`,
     `.evo`, `.ev`, and a TC's own.
   - We convert the whole Ambrosia add-on archive ahead of time and post it as `.evn`, `.evo` and
     `.ev` files with an index. The project's author hosts it. The batch tool runs `unar` on our
@@ -627,6 +1071,12 @@ To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too
   write to for a takedown.
 - The archive's categories: the collection's own folders (Plug-ins, Cheats, Guides, Utilities, and
   Misc for Nova), as the site's design uses them.
+- Decided (2026-11-30): the launcher app picks the edition, and a TC is downloaded the first time
+  it's picked. Each edition has its own `Plugins/` and `Pilots/`, and remembers its last plug-ins
+  and pilot.
+- Decided (2026-11-30), see *In the game*: Settings and Controls buttons in space and on the main
+  menu; plug-ins shown and changed beside Open Pilot; an optional side panel in space with shortcuts
+  and, with an IFF outfit, the ships in the system.
 - Decided (2026-11-30): evedit.net is the project's home: the archive, the library of preserved
   documents, docs, and later EV Edit.
 - Decided (2026-11-30): the site's section for downloads is the Archive, not a Store. It uses EV
@@ -635,6 +1085,14 @@ To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too
 - `.evo` is also the HD DVD video extension. Keep it (recommended; the clash only affects
   double-clicking), or pick another.
 - One launcher UI for desktop and mobile (Tauri 2), or a separate mobile shell.
+- Captain Hector (see *Captain Hector, retired*):
+  - Decided (2026-12-01): the two TCs were downloaded for their credits.
+  - How often he comes: proposed 1 in 40 system entries, with a setting to turn him off.
+  - His subtitle: proposed "Shareware Enforcer (retired)".
+  - Any other TC: proposed no Hector, since we have no thank-yous for it. A TC can bring its own.
+  - Where EV Nova's manual and About screen spell a name differently (Phillip or Philip Chick,
+    Dalsoth or DalSoth, Rodger or Ralph Sutherland for Tools Programming), his lines follow the
+    About screen. Asking ATMOS would settle it.
 - Mobile releases (b): wait until permission is in writing. Desktop is decided: the launcher builds
   the game on the player's machine (a).
 - Who to contact:

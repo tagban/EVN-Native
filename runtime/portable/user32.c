@@ -121,13 +121,98 @@ static void shown(const Wnd* w, int* sw, int* sh)
 static uint32_t g_mouse_wnd;
 static int g_mouse_x, g_mouse_y;
 
-static int to_game_x(const Wnd* w, float x)
+/* The presenter: the game's finished frames (user32_present), drawn into its window with an SDL
+ * renderer, letterboxed at the frame's shape. A frame that comes faster than the screen can use, or
+ * from another thread, waits for the pump. */
+static struct
 {
-    return w->sw > 0 ? (int)(x * (float)w->w / (float)w->sw) : (int)x;
+    SDL_Window* win; /* the window the renderer belongs to */
+    SDL_Renderer* r;
+    SDL_Texture* tex;
+    int tw, th;      /* the texture's size */
+    uint32_t* px;    /* the last frame, 0x00RRGGBB */
+    int w, h;
+    size_t cap;
+    int dirty, failed;
+    uint64_t last_ns;  /* when a frame was last drawn */
+    uint64_t first_ns; /* when the first frame came: scripted input counts from it */
+    char wshot[256];   /* scripted input's "wshot": the window's picture, read back at the next draw */
+} g_pres;
+
+/* What user32_present gets is a canvas: the game's picture at g_frame in it, with whatever the
+ * shell (shell.c) draws around and over it. g_reserved_w: the width the canvas has beyond the
+ * game's screen (the side panel's), taken off the screen the game is told of. */
+static int g_reserved_w;
+/* the columns cut off the game's screen beyond that: the game draws its picture sheared at a width
+ * that isn't a multiple of 4 (1366, 1726), so it is told the width cut down to one */
+static int g_cut;
+static int canvas_extra(void) { return g_reserved_w + g_cut; }
+int user32_canvas_extra(void) { return canvas_extra(); }
+static struct
+{
+    int x, y, w, h, set;
+} g_frame;
+int (*user32_canvas_mouse)(int what, int x, int y, int button);
+
+void user32_reserve_width(int w) { g_reserved_w = w > 0 ? w : 0; }
+
+void user32_set_frame_rect(int x, int y, int w, int h)
+{
+    g_frame.x = x, g_frame.y = y, g_frame.w = w, g_frame.h = h, g_frame.set = w > 0 && h > 0;
 }
-static int to_game_y(const Wnd* w, float y)
+
+/* a point in the shown window (SDL's window coordinates) -> the canvas */
+static int to_canvas(const Wnd* w, float x, float y, float* cx, float* cy)
 {
-    return w->sh > 0 ? (int)(y * (float)w->h / (float)w->sh) : (int)y;
+    if (g_pres.r && g_pres.win == w->sdl && g_pres.w > 0 && g_pres.h > 0)
+        return SDL_RenderCoordinatesFromWindow(g_pres.r, x, y, cx, cy);
+    return 0;
+}
+
+/* a point in the shown window (SDL's window coordinates) -> the game's client (w x h) */
+static void to_game(const Wnd* w, float x, float y, int* gx, int* gy)
+{
+    float fx = x, fy = y;
+    if (to_canvas(w, x, y, &fx, &fy))
+    {
+        /* the canvas, then the game's picture in it, then the client (the same size, unless the
+         * game's window is another size) */
+        float px = 0, py = 0, pw = (float)g_pres.w, ph = (float)g_pres.h;
+        if (g_frame.set)
+            px = (float)g_frame.x, py = (float)g_frame.y, pw = (float)g_frame.w, ph = (float)g_frame.h;
+        fx = (fx - px) * (float)w->w / pw;
+        fy = (fy - py) * (float)w->h / ph;
+    }
+    else
+    {
+        fx = w->sw > 0 ? x * (float)w->w / (float)w->sw : x;
+        fy = w->sh > 0 ? y * (float)w->h / (float)w->sh : y;
+    }
+    /* over the bars around a letterboxed frame: its nearest edge */
+    *gx = fx < 0 ? 0 : w->w > 0 && fx >= (float)w->w ? w->w - 1 : (int)fx;
+    *gy = fy < 0 ? 0 : w->h > 0 && fy >= (float)w->h ? w->h - 1 : (int)fy;
+}
+
+/* the other way: a point in the game's client (or, canvas, in the canvas) -> SDL's window
+ * coordinates (scripted input) */
+static void from_game(const Wnd* w, int gx, int gy, int canvas, float* x, float* y)
+{
+    float fx = (float)gx + 0.5f, fy = (float)gy + 0.5f;
+    if (g_pres.r && g_pres.win == w->sdl && w->w > 0 && w->h > 0)
+    {
+        float cx = fx, cy = fy;
+        if (!canvas)
+        {
+            float px = 0, py = 0, pw = (float)g_pres.w, ph = (float)g_pres.h;
+            if (g_frame.set)
+                px = (float)g_frame.x, py = (float)g_frame.y, pw = (float)g_frame.w, ph = (float)g_frame.h;
+            cx = px + fx * pw / (float)w->w, cy = py + fy * ph / (float)w->h;
+        }
+        if (SDL_RenderCoordinatesToWindow(g_pres.r, cx, cy, x, y))
+            return;
+    }
+    *x = w->sw > 0 && w->w > 0 ? fx * (float)w->sw / (float)w->w : fx;
+    *y = w->sh > 0 && w->h > 0 ? fy * (float)w->sh / (float)w->h : fy;
 }
 
 static float ui_squeeze(const Wnd* w)
@@ -194,6 +279,11 @@ static void sdl_up(void)
      * (it starts SDL first, with the player's choice) */
     if (!SDL_GetHint(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES))
         SDL_SetHint(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, "0");
+    if (getenv("EVN_INPUT") && *getenv("EVN_INPUT")) /* scripted: shown, but not given the focus */
+    {
+        SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "0");
+        SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_RAISED, "0");
+    }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD))
         rt_log("[recomp] SDL_Init: %s\n", SDL_GetError());
     g_sdl_up = 1;
@@ -465,11 +555,38 @@ static uint16_t scan_of_vk(uint32_t vk)
     }
 }
 
-static uint32_t mouse_keys(SDL_MouseButtonFlags b)
+/* MK_ flags: the buttons as the game was last told them (scripted input included), Shift, Ctrl */
+static uint32_t mouse_keys(void)
 {
-    return ((b & SDL_BUTTON_LMASK) ? 1u : 0) | ((b & SDL_BUTTON_RMASK) ? 2u : 0) | ((b & SDL_BUTTON_MMASK) ? 0x10u : 0) |
-        (g_keys[0x10] ? 4u : 0) | (g_keys[0x11] ? 8u : 0);
+    return (g_keys[1] ? 1u : 0) | (g_keys[2] ? 2u : 0) | (g_keys[4] ? 0x10u : 0) | (g_keys[0x10] ? 4u : 0) | (g_keys[0x11] ? 8u : 0);
 }
+
+/* EVN_WINDOWED=1: a full-screen game is shown in a window instead (within 90% of the desktop, at
+ * the game's shape, resizable), and the game is not told: it keeps its mode and its window at 0,0.
+ * For working on the game without it taking over the screen. */
+static int windowed(void)
+{
+    static int v = -1;
+    if (v < 0)
+    {
+        const char* s = getenv("EVN_WINDOWED");
+        v = s && *s && *s != '0';
+    }
+    return v;
+}
+
+/* EVN_INPUT=<file>: scripted input (below). Such a run leaves the player's screen alone: its window
+ * does not take the focus, the game is kept active without it, and the real mouse and keyboard are
+ * ignored. */
+static const char* script_path(void)
+{
+    static const char* p;
+    static int init;
+    if (!init)
+        init = 1, p = getenv("EVN_INPUT");
+    return p && *p ? p : NULL;
+}
+#define SCRIPT_ID 0x5C1u /* the `which` of scripted mouse and keyboard events */
 
 /* Pumps SDL on the window's thread and turns its events into queued messages. */
 /* --- the player's window or full screen ------------------------------------------------------------
@@ -501,6 +618,26 @@ static void note_shown(Wnd* w)
 }
 
 static void make_resizable(Wnd* w, int on);
+static void host_desktop(uint32_t* w, uint32_t* h, uint32_t* hz);
+
+/* a window with a frame, at the game's shape: the game's size, within 90% of the desktop (a window
+ * the size of the desktop is no window), resizable, centered */
+static void fit_window(Wnd* w)
+{
+    SDL_SetWindowFullscreen(w->sdl, false);
+    SDL_SetWindowBordered(w->sdl, true);
+    make_resizable(w, 1);
+    uint32_t dw, dh, hz;
+    host_desktop(&dw, &dh, &hz);
+    int cw = w->w + (w == main_wnd() ? canvas_extra() : 0), ch = w->h; /* the canvas */
+    float k = 1.0f;
+    if (cw > (int)(dw * 0.9f))
+        k = (float)dw * 0.9f / (float)cw;
+    if (ch * k > dh * 0.9f)
+        k = (float)dh * 0.9f / (float)ch;
+    SDL_SetWindowSize(w->sdl, (int)(cw * k), (int)(ch * k));
+    SDL_SetWindowPosition(w->sdl, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+}
 
 static void apply_display_request(void)
 {
@@ -519,37 +656,427 @@ static void apply_display_request(void)
         SDL_SetWindowFullscreen(w->sdl, true);
     }
     else
-    {
-        SDL_SetWindowFullscreen(w->sdl, false);
-        SDL_SetWindowBordered(w->sdl, true);
-        make_resizable(w, 1);
-        /* a window the size of the desktop is no window: the game's size, within 90% of the desktop */
-        uint32_t dw, dh, hz;
-        user32_desktop_mode(&dw, &dh, &hz);
-        int cw = w->w, ch = w->h;
-        float k = 1.0f;
-        if (cw > (int)(dw * 0.9f))
-            k = (float)dw * 0.9f / (float)cw;
-        if (ch * k > dh * 0.9f)
-            k = (float)dh * 0.9f / (float)ch;
-        SDL_SetWindowSize(w->sdl, (int)(cw * k), (int)(ch * k));
-        SDL_SetWindowPosition(w->sdl, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-    }
+        fit_window(w);
     SDL_SyncWindow(w->sdl);
     note_shown(w);
+    g_pres.dirty = g_pres.px != NULL; /* drawn again at the new size */
     rt_log("[recomp] display: %s\n", full ? "full screen" : "a window");
 }
 
+/* --- the presenter -------------------------------------------------------------------------------- */
+int (*user32_save_png)(const char* path, const uint32_t* px, int w, int h);
+static void pres_drop(void)
+{
+    if (g_pres.tex)
+        SDL_DestroyTexture(g_pres.tex);
+    if (g_pres.r)
+        SDL_DestroyRenderer(g_pres.r);
+    g_pres.tex = NULL, g_pres.r = NULL, g_pres.win = NULL, g_pres.tw = g_pres.th = 0;
+}
+
+/* draws the last frame into the main window: on the thread its window belongs to */
+static void pres_draw(void)
+{
+    Wnd* w = main_wnd();
+    if (!w || !w->sdl || !g_pres.px || g_pres.failed)
+        return;
+    if (g_pres.win != w->sdl)
+        pres_drop();
+    if (!g_pres.r)
+    {
+        g_pres.r = SDL_CreateRenderer(w->sdl, NULL);
+        if (!g_pres.r)
+        {
+            rt_log("[recomp] SDL_CreateRenderer: %s (no picture)\n", SDL_GetError());
+            g_pres.failed = 1;
+            return;
+        }
+        g_pres.win = w->sdl;
+        SDL_SetRenderVSync(g_pres.r, 0); /* the game paces itself */
+        rt_log("[recomp] drawing frames with SDL's %s renderer\n", SDL_GetRendererName(g_pres.r));
+    }
+    if (!g_pres.tex || g_pres.tw != g_pres.w || g_pres.th != g_pres.h)
+    {
+        if (g_pres.tex)
+            SDL_DestroyTexture(g_pres.tex);
+        g_pres.tex = SDL_CreateTexture(g_pres.r, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, g_pres.w, g_pres.h);
+        if (!g_pres.tex)
+        {
+            rt_log("[recomp] SDL_CreateTexture %d x %d: %s\n", g_pres.w, g_pres.h, SDL_GetError());
+            g_pres.failed = 1;
+            return;
+        }
+        g_pres.tw = g_pres.w, g_pres.th = g_pres.h;
+        SDL_SetRenderLogicalPresentation(g_pres.r, g_pres.w, g_pres.h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    }
+    SDL_UpdateTexture(g_pres.tex, NULL, g_pres.px, g_pres.w * 4);
+    SDL_SetRenderDrawColor(g_pres.r, 0, 0, 0, 255);
+    SDL_RenderClear(g_pres.r);
+    SDL_RenderTexture(g_pres.r, g_pres.tex, NULL, NULL);
+    if (g_pres.wshot[0])
+    {
+        SDL_Surface* got = SDL_RenderReadPixels(g_pres.r, NULL);
+        SDL_Surface* rgb = got ? SDL_ConvertSurface(got, SDL_PIXELFORMAT_XRGB8888) : NULL;
+        int ok = 0;
+        if (rgb && user32_save_png)
+        {
+            uint32_t* tight = (uint32_t*)malloc((size_t)rgb->w * (size_t)rgb->h * 4);
+            if (tight)
+            {
+                for (int y = 0; y < rgb->h; ++y)
+                    memcpy(tight + (size_t)y * (size_t)rgb->w, (const char*)rgb->pixels + (size_t)y * (size_t)rgb->pitch, (size_t)rgb->w * 4);
+                ok = user32_save_png(g_pres.wshot, tight, rgb->w, rgb->h);
+                free(tight);
+            }
+        }
+        rt_log("[input] window %d x %d -> %s%s\n", rgb ? rgb->w : 0, rgb ? rgb->h : 0, g_pres.wshot, ok ? "" : " (failed)");
+        SDL_DestroySurface(rgb);
+        SDL_DestroySurface(got);
+        g_pres.wshot[0] = 0;
+    }
+    SDL_RenderPresent(g_pres.r);
+    g_pres.dirty = 0;
+    g_pres.last_ns = rt_monotonic_ns();
+}
+
+static int on_window_thread(void)
+{
+    Wnd* w = main_wnd();
+    return w && w->tid == gt_self()->tid;
+}
+
+void user32_present(const uint32_t* px, int w, int h)
+{
+    if (w <= 0 || h <= 0)
+        return;
+    size_t n = (size_t)w * (size_t)h;
+    if (n > g_pres.cap)
+    {
+        uint32_t* p = (uint32_t*)realloc(g_pres.px, n * 4);
+        if (!p)
+            return;
+        g_pres.px = p, g_pres.cap = n;
+    }
+    memcpy(g_pres.px, px, n * 4);
+    g_pres.w = w, g_pres.h = h, g_pres.dirty = 1;
+    uint64_t now = rt_monotonic_ns();
+    if (!g_pres.first_ns)
+        g_pres.first_ns = now;
+    /* at most one draw in 8 ms: the game's screen can change several times a frame */
+    if (on_window_thread() && now - g_pres.last_ns >= 8000000u)
+        pres_draw();
+}
+
+/* --- scripted input (EVN_INPUT=<file>) --------------------------------------------------------------
+ * For repeatable runs: one action a line, at a time in milliseconds from the first frame ("+ms": after
+ * the line before), at a point in the game's client (its screen):
+ *   2000 click 512 300          (+ "right" for the right button; held 100 ms)
+ *   +500 move 100 100
+ *   +500 down 10 10 / up 20 20  (a drag)
+ *   +500 cclick 40 300          (cclick, cmove, cdown, cup: at a point in the canvas, the whole
+ *                                picture with the shell's additions, not the game's screen)
+ *   +500 key Return             (an SDL key name: Escape, Space, Left, A, F1 ...; held 100 ms)
+ *   +500 key Up 1500            (held 1500 ms)
+ *   +500 type Kestrel
+ *   +500 shot out/menu.png      (the last frame, as a PNG)
+ *   +500 wshot out/win.png      (what the window shows: the frame as drawn there, bars and all)
+ *   +500 log reached the menu
+ *   +500 quit
+ * '#' starts a comment. The run's log marks each action with "[input]". */
+typedef struct Act
+{
+    uint64_t ms;
+    int line;
+    char op[8];
+    char arg[240];
+} Act;
+static Act* g_acts;
+static int g_nacts, g_next_act, g_acts_loaded;
+
+static int act_cmp(const void* a, const void* b)
+{
+    const Act *x = (const Act*)a, *y = (const Act*)b;
+    return x->ms < y->ms ? -1 : x->ms > y->ms ? 1 : x->line - y->line; /* stable */
+}
+
+static void script_add(uint64_t ms, int line, const char* op, const char* arg)
+{
+    Act* a = (Act*)realloc(g_acts, sizeof(Act) * (size_t)(g_nacts + 1));
+    if (!a)
+        return;
+    g_acts = a;
+    a = &g_acts[g_nacts++];
+    a->ms = ms, a->line = line;
+    snprintf(a->op, sizeof a->op, "%s", op);
+    snprintf(a->arg, sizeof a->arg, "%s", arg);
+}
+
+static void script_load(const char* path)
+{
+    FILE* f = fopen(path, "r");
+    if (!f)
+    {
+        rt_log("[input] cannot read %s\n", path);
+        return;
+    }
+    char buf[512];
+    uint64_t t = 0;
+    int line = 0;
+    while (fgets(buf, sizeof buf, f))
+    {
+        ++line;
+        char* p = buf;
+        char* hash = strchr(p, '#');
+        if (hash)
+            *hash = 0;
+        size_t n = strlen(p);
+        while (n && (p[n - 1] == '\n' || p[n - 1] == '\r' || p[n - 1] == ' ' || p[n - 1] == '\t'))
+            p[--n] = 0;
+        while (*p == ' ' || *p == '\t')
+            ++p;
+        if (!*p)
+            continue;
+        int rel = *p == '+';
+        char* end;
+        uint64_t ms = strtoull(p + rel, &end, 10);
+        if (end == p + rel)
+        {
+            rt_log("[input] %s:%d: no time\n", path, line);
+            continue;
+        }
+        t = rel ? t + ms : ms;
+        p = end;
+        while (*p == ' ' || *p == '\t')
+            ++p;
+        char op[16] = { 0 };
+        int k = 0;
+        while (*p && *p != ' ' && *p != '\t' && k < 15)
+            op[k++] = *p++;
+        while (*p == ' ' || *p == '\t')
+            ++p;
+        if (!strcmp(op, "click") || !strcmp(op, "cclick")) /* a press and, 100 ms on, its release */
+        {
+            script_add(t, line, op[0] == 'c' && op[1] == 'c' ? "cdown" : "down", p);
+            script_add(t + 100, line, op[0] == 'c' && op[1] == 'c' ? "cup" : "up", p);
+        }
+        else if (!strcmp(op, "key")) /* a key held, 100 ms or as long as given */
+        {
+            char name[64] = { 0 };
+            unsigned hold = 100;
+            if (sscanf(p, "%63s %u", name, &hold) < 1)
+                continue;
+            script_add(t, line, "kdown", name);
+            script_add(t + hold, line, "kup", name);
+        }
+        else
+            script_add(t, line, op, p);
+    }
+    fclose(f);
+    qsort(g_acts, (size_t)g_nacts, sizeof(Act), act_cmp);
+    rt_log("[input] %s: %d actions\n", path, g_nacts);
+}
+
+static void script_mouse(Wnd* w, const char* op, const char* arg)
+{
+    int canvas = op[0] == 'c'; /* cmove, cdown, cup: at a point in the canvas, not the game's screen */
+    if (canvas)
+        ++op;
+    int gx = 0, gy = 0;
+    char which[16] = { 0 };
+    if (sscanf(arg, "%d %d %15s", &gx, &gy, which) < 2)
+    {
+        rt_log("[input] %s: needs x y\n", op);
+        return;
+    }
+    float x, y;
+    from_game(w, gx, gy, canvas, &x, &y);
+    SDL_Event e;
+    memset(&e, 0, sizeof e);
+    e.type = SDL_EVENT_MOUSE_MOTION;
+    e.motion.windowID = SDL_GetWindowID(w->sdl);
+    e.motion.which = SCRIPT_ID;
+    e.motion.x = x, e.motion.y = y;
+    SDL_PushEvent(&e);
+    if (!strcmp(op, "move"))
+        return;
+    memset(&e, 0, sizeof e);
+    int down = !strcmp(op, "down");
+    e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+    e.button.windowID = SDL_GetWindowID(w->sdl);
+    e.button.which = SCRIPT_ID;
+    e.button.button = !strcmp(which, "right") ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT;
+    e.button.down = down;
+    e.button.clicks = 1;
+    e.button.x = x, e.button.y = y;
+    SDL_PushEvent(&e);
+}
+
+static void script_key(Wnd* w, const char* name, int down)
+{
+    /* SDL names a punctuation key by its own character; a script may spell it out ("Backslash") */
+    static const char* const ALIAS[][2] = { { "Backslash", "\\" }, { "Slash", "/" }, { "Comma", "," }, { "Period", "." },
+        { "Semicolon", ";" }, { "Apostrophe", "'" }, { "Quote", "'" }, { "Grave", "`" }, { "Backquote", "`" },
+        { "Minus", "-" }, { "Equals", "=" }, { "LeftBracket", "[" }, { "RightBracket", "]" } };
+    for (unsigned i = 0; i < sizeof ALIAS / sizeof ALIAS[0]; ++i)
+        if (!SDL_strcasecmp(name, ALIAS[i][0]))
+            name = ALIAS[i][1];
+    SDL_Scancode sc = SDL_GetScancodeFromName(name);
+    if (sc == SDL_SCANCODE_UNKNOWN)
+    {
+        rt_log("[input] no key named \"%s\"\n", name);
+        return;
+    }
+    {
+        SDL_Event e;
+        memset(&e, 0, sizeof e);
+        e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        e.key.windowID = SDL_GetWindowID(w->sdl);
+        e.key.which = SCRIPT_ID;
+        e.key.scancode = sc;
+        e.key.key = SDL_GetKeyFromScancode(sc, SDL_KMOD_NONE, false);
+        e.key.down = down;
+        SDL_PushEvent(&e);
+    }
+}
+
+static int g_tap_sc = -1;
+static uint64_t g_tap_up_ns;
+
+static void push_key(SDL_Scancode sc, int down)
+{
+    Wnd* w = main_wnd();
+    if (!w || !w->sdl)
+        return;
+    SDL_Event e;
+    memset(&e, 0, sizeof e);
+    e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+    e.key.windowID = SDL_GetWindowID(w->sdl);
+    e.key.which = SCRIPT_ID;
+    e.key.scancode = sc;
+    e.key.key = SDL_GetKeyFromScancode(sc, SDL_KMOD_NONE, false);
+    e.key.down = down;
+    SDL_PushEvent(&e);
+}
+
+void user32_tap_key(int scancode)
+{
+    if (g_tap_sc >= 0)
+        push_key((SDL_Scancode)g_tap_sc, 0);
+    push_key((SDL_Scancode)scancode, 1);
+    g_tap_sc = scancode;
+    g_tap_up_ns = rt_monotonic_ns() + 100000000u;
+}
+
+/* the actions that are due, as SDL events the pump then takes like any other */
+static void script_run(void)
+{
+    if (g_tap_sc >= 0 && rt_monotonic_ns() >= g_tap_up_ns)
+    {
+        push_key((SDL_Scancode)g_tap_sc, 0);
+        g_tap_sc = -1;
+    }
+    const char* path = script_path();
+    if (!path)
+        return;
+    if (!g_acts_loaded)
+        g_acts_loaded = 1, script_load(path);
+    Wnd* w = main_wnd();
+    if (!g_pres.first_ns || !w)
+        return;
+    uint64_t now = (rt_monotonic_ns() - g_pres.first_ns) / 1000000u;
+    while (g_next_act < g_nacts && g_acts[g_next_act].ms <= now)
+    {
+        Act* a = &g_acts[g_next_act++];
+        rt_log("[input] %llu ms: %s %s\n", (unsigned long long)now, a->op, a->arg);
+        if (!strcmp(a->op, "move") || !strcmp(a->op, "down") || !strcmp(a->op, "up") || !strcmp(a->op, "cmove") ||
+            !strcmp(a->op, "cdown") || !strcmp(a->op, "cup"))
+            script_mouse(w, a->op, a->arg);
+        else if (!strcmp(a->op, "kdown") || !strcmp(a->op, "kup"))
+            script_key(w, a->arg, a->op[1] == 'd');
+        else if (!strcmp(a->op, "type"))
+        {
+            SDL_Event e;
+            memset(&e, 0, sizeof e);
+            e.type = SDL_EVENT_TEXT_INPUT;
+            e.text.windowID = SDL_GetWindowID(w->sdl);
+            e.text.text = SDL_strdup(a->arg); /* the event keeps a pointer: kept for the run */
+            SDL_PushEvent(&e);
+        }
+        else if (!strcmp(a->op, "shot"))
+        {
+            if (!g_pres.px || !user32_save_png || !user32_save_png(a->arg, g_pres.px, g_pres.w, g_pres.h))
+                rt_log("[input] cannot write %s\n", a->arg);
+        }
+        else if (!strcmp(a->op, "wshot")) /* what the window shows, bars and all */
+        {
+            snprintf(g_pres.wshot, sizeof g_pres.wshot, "%s", a->arg);
+            g_pres.dirty = g_pres.px != NULL;
+        }
+        else if (!strcmp(a->op, "log"))
+            ;
+        else if (!strcmp(a->op, "quit"))
+        {
+            rt_log("[input] quit\n");
+            fflush(NULL);
+            _Exit(0);
+        }
+        else
+            rt_log("[input] line %d: no action \"%s\"\n", a->line, a->op);
+    }
+}
+
 static int (*g_close_handler)(void); /* host64: a logout before the run ends */
+int (*user32_input_held)(void);
+void (*user32_pump_hook)(void);
+
+/* The host's and the shell's turn, before the game's: what they take, the game never sees, its
+ * DirectInput view included. */
+static int hooked(const SDL_Event* e)
+{
+    float cx, cy;
+    Wnd* w;
+    switch (e->type)
+    {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+        return user32_key_hook && user32_key_hook((int)e->key.scancode, (int)e->key.mod, e->type == SDL_EVENT_KEY_DOWN);
+    case SDL_EVENT_MOUSE_MOTION:
+        w = wnd_of_sdl(e->motion.windowID);
+        return w && user32_canvas_mouse && to_canvas(w, e->motion.x, e->motion.y, &cx, &cy) &&
+            user32_canvas_mouse(0, (int)cx, (int)cy, 0);
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        w = wnd_of_sdl(e->button.windowID);
+        return w && user32_canvas_mouse && to_canvas(w, e->button.x, e->button.y, &cx, &cy) &&
+            user32_canvas_mouse(e->type == SDL_EVENT_MOUSE_BUTTON_DOWN ? 1 : 2, (int)cx, (int)cy, e->button.button);
+    case SDL_EVENT_TEXT_INPUT:
+    case SDL_EVENT_MOUSE_WHEEL:
+        return user32_input_held && user32_input_held();
+    default:
+        return 0;
+    }
+}
 
 static void pump(void)
 {
+    if (user32_pump_hook)
+        user32_pump_hook();
     apply_display_request();
     if (!g_sdl_up)
         return;
+    script_run();
+    int scripted = script_path() != NULL;
     SDL_Event e;
     while (SDL_PollEvent(&e))
     {
+        if (scripted && /* the real mouse and keyboard, in a scripted run: not the game's */
+            (((e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) && e.key.which != SCRIPT_ID) ||
+             (e.type == SDL_EVENT_MOUSE_MOTION && e.motion.which != SCRIPT_ID) ||
+             ((e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP) && e.button.which != SCRIPT_ID) ||
+             e.type == SDL_EVENT_MOUSE_WHEEL))
+            continue;
+        if (hooked(&e))
+            continue;
         if (overlay_event(&e)) /* the overlay's first (a click on its windows, its key): not the game's */
             continue;
         input_sdl_event(&e); /* DirectInput's view of the same events */
@@ -560,8 +1087,14 @@ static void pump(void)
         case SDL_EVENT_KEY_UP:
         {
             w = wnd_of_sdl(e.key.windowID);
-            if (user32_key_hook && user32_key_hook((int)e.key.scancode, (int)e.key.mod, e.type == SDL_EVENT_KEY_DOWN))
+            /* Alt+Enter, or Cmd+F on a Mac: a window or full screen, the player's; the game is not told */
+            if ((e.key.scancode == SDL_SCANCODE_RETURN && (e.key.mod & SDL_KMOD_ALT)) ||
+                (e.key.scancode == SDL_SCANCODE_F && (e.key.mod & SDL_KMOD_GUI)))
+            {
+                if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat)
+                    user32_request_display(2);
                 break;
+            }
             uint32_t vk = vk_of(e.key.scancode);
             if (!w || !vk)
                 break;
@@ -607,9 +1140,10 @@ static void pump(void)
             w = wnd_of_sdl(e.motion.windowID);
             if (w)
             {
-                int x = to_game_x(w, e.motion.x), y = to_game_y(w, e.motion.y);
+                int x, y;
+                to_game(w, e.motion.x, e.motion.y, &x, &y);
                 g_mouse_wnd = w->hwnd, g_mouse_x = x, g_mouse_y = y;
-                post(w->tid, w->hwnd, WM_MOUSEMOVE, mouse_keys(e.motion.state),
+                post(w->tid, w->hwnd, WM_MOUSEMOVE, mouse_keys(),
                     ((uint32_t)(uint16_t)y << 16) | (uint16_t)ui_unsqueeze_x(w, x, y));
             }
             break;
@@ -626,17 +1160,25 @@ static void pump(void)
                                                                  : 0;
             if (!msg)
                 break;
-            int bx = to_game_x(w, e.button.x), by = to_game_y(w, e.button.y);
+            int bx, by;
+            to_game(w, e.button.x, e.button.y, &bx, &by);
+            g_mouse_wnd = w->hwnd, g_mouse_x = bx, g_mouse_y = by;
+            /* VK_LBUTTON, VK_RBUTTON, VK_MBUTTON: what GetAsyncKeyState answers for the buttons */
+            g_keys[e.button.button == SDL_BUTTON_LEFT ? 1 : e.button.button == SDL_BUTTON_RIGHT ? 2 : 4] = down ? 0x80 : 0;
             uint32_t lp = ((uint32_t)(uint16_t)by << 16) | (uint16_t)ui_unsqueeze_x(w, bx, by);
-            g_mouse_held = SDL_GetMouseState(NULL, NULL) != 0;
-            post(w->tid, w->hwnd, msg, mouse_keys(SDL_GetMouseState(NULL, NULL)), lp);
+            g_mouse_held = (g_keys[1] | g_keys[2] | g_keys[4]) != 0;
+            post(w->tid, w->hwnd, msg, mouse_keys(), lp);
             break;
         }
         case SDL_EVENT_MOUSE_WHEEL:
             w = wnd_of_sdl(e.wheel.windowID);
             if (w)
+            {
+                int x, y;
+                to_game(w, e.wheel.mouse_x, e.wheel.mouse_y, &x, &y);
                 post(w->tid, w->hwnd, WM_MOUSEWHEEL, ((uint32_t)(uint16_t)(int16_t)(e.wheel.y * 120) << 16),
-                    ((uint32_t)(uint16_t)to_game_y(w, e.wheel.mouse_y) << 16) | (uint16_t)to_game_x(w, e.wheel.mouse_x));
+                    ((uint32_t)(uint16_t)y << 16) | (uint16_t)x);
+            }
             break;
         case SDL_EVENT_QUIT:
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
@@ -654,7 +1196,7 @@ static void pump(void)
         case SDL_EVENT_WINDOW_FOCUS_LOST:
         {
             w = wnd_of_sdl(e.window.windowID);
-            if (!w)
+            if (!w || scripted) /* a scripted run stays active, its window in the background */
                 break;
             int on = e.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
             post(w->tid, w->hwnd, WM_ACTIVATEAPP, (uint32_t)on, 0);
@@ -674,6 +1216,7 @@ static void pump(void)
             if (w)
             {
                 note_shown(w);
+                g_pres.dirty = g_pres.px != NULL;
                 /* a window the player sized: the launcher remembers it for next time */
                 if (w == main_wnd() && !(SDL_GetWindowFlags(w->sdl) & SDL_WINDOW_FULLSCREEN))
                 {
@@ -684,7 +1227,7 @@ static void pump(void)
             break;
         case SDL_EVENT_WINDOW_MOVED:
             w = wnd_of_sdl(e.window.windowID);
-            if (w)
+            if (w && !(windowed() && w == main_wnd())) /* shown in a window, the game's stays at 0,0 */
             {
                 w->x = e.window.data1;
                 w->y = e.window.data2;
@@ -694,6 +1237,16 @@ static void pump(void)
         default: break;
         }
     }
+    if (g_pres.dirty && on_window_thread() && rt_monotonic_ns() - g_pres.last_ns >= 8000000u)
+        pres_draw();
+}
+
+void user32_pump_once(void) { pump(); }
+
+int user32_is_fullscreen(void)
+{
+    Wnd* w = main_wnd();
+    return w && w->sdl && (SDL_GetWindowFlags(w->sdl) & SDL_WINDOW_FULLSCREEN) != 0;
 }
 
 /* --- window shims ---------------------------------------------------------------------------------- */
@@ -746,7 +1299,8 @@ static void make_resizable(Wnd* w, int on)
     if (!w->sdl)
         return;
     SDL_SetWindowResizable(w->sdl, on);
-    float a = on && w->h > 0 ? (float)w->w / (float)w->h : 0.0f;
+    int cw = w->w + (w == main_wnd() ? canvas_extra() : 0); /* the canvas's width */
+    float a = on && w->h > 0 ? (float)cw / (float)w->h : 0.0f;
     SDL_SetWindowAspectRatio(w->sdl, a, a);
 }
 
@@ -756,8 +1310,9 @@ static void restore_size(Wnd* w)
     if (g_window_pw < 320 || g_window_ph < 200 || w->h <= 0)
         return;
     uint32_t dw, dh, hz;
-    user32_desktop_mode(&dw, &dh, &hz);
-    int pw = g_window_pw, ph = (int)((float)pw * (float)w->h / (float)w->w + 0.5f); /* the game's shape */
+    host_desktop(&dw, &dh, &hz);
+    int cw = w->w + (w == main_wnd() ? canvas_extra() : 0);
+    int pw = g_window_pw, ph = (int)((float)pw * (float)w->h / (float)cw + 0.5f); /* the canvas's shape */
     if (dw && dh && (pw > (int)dw || ph > (int)dh))
         return;
     SDL_SetWindowSize(w->sdl, pw, ph);
@@ -782,6 +1337,13 @@ static void apply_frame(Wnd* w)
     uint32_t dw, dh, hz;
     user32_desktop_mode(&dw, &dh, &hz);
     int cover = popup && (uint32_t)w->w >= dw && (uint32_t)w->h >= dh, full = cover || w->fullscreen;
+    if (full && windowed())
+    {
+        fit_window(w);
+        SDL_SyncWindow(w->sdl);
+        note_shown(w);
+        return;
+    }
     /* a macOS Space is only for a window with a frame: full screen hides it anyway */
     int spaces = SDL_GetHintBoolean(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, false);
     SDL_SetWindowBordered(w->sdl, !popup || (full && spaces));
@@ -893,6 +1455,8 @@ static void destroy(Wnd* w)
 {
     call_wndproc(w, WM_DESTROY, 0, 0);
     call_wndproc(w, WM_NCDESTROY, 0, 0);
+    if (w->sdl && w->sdl == g_pres.win)
+        pres_drop();
     if (w->sdl)
         SDL_DestroyWindow(w->sdl);
     if (g_focus == w->hwnd)
@@ -1026,8 +1590,10 @@ static void sh_GetCursorPos(Guest* g)
     if (w && w->sdl && (w->sw || w->sh))
     {
         /* shown at another size: where the cursor is over the window, in the game's w x h */
+        int gx, gy;
         SDL_GetMouseState(&x, &y);
-        x = (float)(w->x + to_game_x(w, x)), y = (float)(w->y + to_game_y(w, y));
+        to_game(w, x, y, &gx, &gy);
+        x = (float)(w->x + gx), y = (float)(w->y + gy);
     }
     else if (g_sdl_up)
         SDL_GetGlobalMouseState(&x, &y);
@@ -1040,11 +1606,9 @@ static void sh_GetCursorPos(Guest* g)
 
 static void sh_GetSystemMetrics(Guest* g)
 {
-    int32_t cx = 1920, cy = 1080;
-    sdl_up();
-    const SDL_DisplayMode* dm = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
-    if (dm)
-        cx = dm->w, cy = dm->h;
+    uint32_t sw, sh, hz;
+    user32_desktop_mode(&sw, &sh, &hz);
+    int32_t cx = (int32_t)sw, cy = (int32_t)sh;
     switch (ARG(0))
     {
     case 0:  /* SM_CXSCREEN */
@@ -1243,7 +1807,7 @@ static void sh_MsgWaitForMultipleObjects(Guest* g)
 }
 
 /* --- WINMM timers ----------------------------------------------------------------------------------- */
-static void sh_timeGetTime(Guest* g) { RET((uint32_t)(rt_monotonic_ns() / 1000000u), 0); }
+static void sh_timeGetTime(Guest* g) { RET((uint32_t)(k32_game_ns() / 1000000u), 0); }
 static void sh_timeBeginPeriod(Guest* g) { RET(0, 1); }
 static void sh_timeEndPeriod(Guest* g) { RET(0, 1); }
 
@@ -1593,7 +2157,13 @@ static void move_window(Wnd* w, int32_t x, int32_t y, int32_t cx, int32_t cy)
 {
     int moved = x != w->x || y != w->y, sized = cx != w->w || cy != w->h;
     w->x = x, w->y = y, w->w = cx, w->h = cy;
-    if (w->sdl && (moved || sized))
+    if (w->sdl && sized && windowed() && w == main_wnd())
+    {
+        fit_window(w); /* shown in a window: only its shape follows the game's */
+        SDL_SyncWindow(w->sdl);
+        note_shown(w);
+    }
+    else if (w->sdl && (moved || sized))
     {
         SDL_SetWindowPosition(w->sdl, w->x, w->y);
         SDL_SetWindowSize(w->sdl, w->w, w->h);
@@ -2306,7 +2876,8 @@ void user32_client_origin(uint32_t hwnd, int32_t* x, int32_t* y)
         *x = w->x, *y = w->y;
 }
 
-void user32_desktop_mode(uint32_t* w, uint32_t* h, uint32_t* hz)
+/* the real desktop, for sizing our windows */
+static void host_desktop(uint32_t* w, uint32_t* h, uint32_t* hz)
 {
     *w = 1920, *h = 1080, *hz = 60;
     sdl_up();
@@ -2317,4 +2888,26 @@ void user32_desktop_mode(uint32_t* w, uint32_t* h, uint32_t* hz)
         if (dm->refresh_rate > 0)
             *hz = (uint32_t)(dm->refresh_rate + 0.5f);
     }
+}
+
+/* The screen as the game sees it: the desktop, or EVN_SCREEN=<w>x<h> (the game picks its mode from
+ * the screen's size, so a test run that clicks at fixed points sets it). */
+void user32_desktop_mode(uint32_t* w, uint32_t* h, uint32_t* hz)
+{
+    host_desktop(w, h, hz);
+    const char* s = getenv("EVN_SCREEN");
+    unsigned sw, sh;
+    if (s && sscanf(s, "%ux%u", &sw, &sh) == 2 && sw >= 640 && sh >= 480)
+        *w = sw, *h = sh;
+    *w -= (uint32_t)g_reserved_w; /* the side panel's (user32_reserve_width) */
+    g_cut = (int)(*w & 3u);      /* to a multiple of 4 (g_cut) */
+    *w -= (uint32_t)g_cut;
+}
+
+/* the whole screen, the reserved width included (the shell's layout) */
+void user32_screen_size(uint32_t* w, uint32_t* h)
+{
+    uint32_t hz;
+    user32_desktop_mode(w, h, &hz);
+    *w += (uint32_t)canvas_extra();
 }

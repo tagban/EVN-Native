@@ -1,6 +1,9 @@
 /* GDI text (gdi.h), drawn with stb_truetype in the face fonts.c finds for the name the game asks for.
  *
- * Strings are the ANSI code page (cp1252); each character's glyph is rendered once per size and kept.
+ * Text is Unicode inside (UTF-16 code units): the A calls' strings are the ANSI code page (cp1252),
+ * except two DrawTextA calls of the game's own text, which are Mac Roman (mac_text); DrawTextW's
+ * come as they are (CE turns the game's Mac Roman text into them, so pi and the other Mac
+ * characters 1252 lacks show). Each character's glyph is rendered once per size and kept.
  * Advances are whole pixels and there is no kerning, as with GDI's TextOut. Antialiased unless the
  * font asks for NONANTIALIASED_QUALITY; bold and italic are synthesized (one more pixel, a shear). */
 #include <math.h>
@@ -12,6 +15,7 @@
 #include "gdi.h"
 #include "gthread.h"
 #include "gwin.h"
+#include "k32.h"
 #include "thunk.h"
 
 typedef struct GGlyph
@@ -29,9 +33,17 @@ typedef struct GSize
     int bold, aa;
     float scale;
     int ascent, descent, ext_lead, avg, maxw;
-    GGlyph g[256];
+    GGlyph g[256];  /* U+0000..U+00FF */
+    struct More* more; /* the rest, as they come */
     struct GSize* next;
 } GSize;
+
+typedef struct More
+{
+    uint16_t cp;
+    GGlyph g;
+    struct More* next;
+} More;
 
 static GSize* g_sizes;
 
@@ -72,16 +84,57 @@ static GSize* size_for(GFace* face, int32_t height, int bold, int aa)
     return z;
 }
 
-static GGlyph* glyph(GSize* z, unsigned char c)
+/* a cp1252 byte as Unicode */
+static uint16_t from_1252(unsigned char c) { return c >= 0x80 && c < 0xA0 ? CP1252[c - 0x80] : c; }
+
+/* n cp1252 bytes as Unicode, malloc'd */
+static uint16_t* widen(const char* s, int n)
 {
-    GGlyph* g = &z->g[c];
+    uint16_t* w = (uint16_t*)malloc(sizeof *w * (size_t)(n > 0 ? n : 1));
+    for (int i = 0; i < n; ++i)
+        w[i] = from_1252((unsigned char)s[i]);
+    return w;
+}
+
+/* The game's own text is Mac Roman. CE converts it in its dialog text routine (the DrawTextA calls
+ * at 0x4BC943 and 0x4BC964 became DrawTextW); the routine's other two DrawTextA calls still pass
+ * the Mac bytes as they are: 0x4BCB9B draws button titles and the target's ship and class names,
+ * 0x4BCD0A measures a dialog's text before it's drawn. Their text is decoded as Mac Roman too, so
+ * a name's accents show and the measure fits what's drawn. (By the return addresses.) */
+static int mac_text(uint32_t from) { return from == 0x004bcb9bu || from == 0x004bcd0au; }
+
+static uint16_t* widen_mac(const char* s, int n)
+{
+    uint16_t* w = (uint16_t*)malloc(sizeof *w * (size_t)(n > 0 ? n : 1));
+    for (int i = 0; i < n; ++i)
+        w[i] = k32_mac_char((uint8_t)s[i]);
+    return w;
+}
+
+static GGlyph* glyph(GSize* z, uint16_t cp)
+{
+    GGlyph* g;
+    if (cp < 0x100)
+        g = &z->g[cp];
+    else
+    {
+        More* m = z->more;
+        while (m && m->cp != cp)
+            m = m->next;
+        if (!m)
+        {
+            m = (More*)calloc(1, sizeof *m);
+            m->cp = cp, m->next = z->more;
+            z->more = m;
+        }
+        g = &m->g;
+    }
     if (g->done)
         return g;
     g->done = 1;
-    if (c == '\r' || c == '\n' || c == 0)
+    if (cp == '\r' || cp == '\n' || cp == 0)
         return g;
     const stbtt_fontinfo* info = &z->face->info;
-    int cp = c >= 0x80 && c < 0xA0 ? CP1252[c - 0x80] : c;
     int gi = stbtt_FindGlyphIndex(info, cp);
     int aw, lsb;
     stbtt_GetGlyphHMetrics(info, gi, &aw, &lsb);
@@ -133,11 +186,19 @@ void gdi_font_metrics(GFont* f, int* ascent, int* descent, int* avg_width, int* 
     *weight = f->weight, *italic = f->italic;
 }
 
+static int width_w(GFont* f, const uint16_t* s, int n)
+{
+    int w = 0;
+    for (int i = 0; i < n; ++i)
+        w += glyph(f->sz, s[i])->adv;
+    return w;
+}
+
 int gdi_text_width(GFont* f, const char* s, int n)
 {
     int w = 0;
     for (int i = 0; i < n; ++i)
-        w += glyph(f->sz, (unsigned char)s[i])->adv;
+        w += glyph(f->sz, from_1252((unsigned char)s[i]))->adv;
     return w;
 }
 
@@ -196,7 +257,7 @@ static void fill(GObj* dc, GRect r, const GRect* box, uint32_t rgb)
 }
 
 /* n characters, the top-left of the first cell at device (x, y), clipped also to box when given */
-static void draw_run(GObj* dc, GFont* f, int32_t x, int32_t y, const unsigned char* s, int n, uint32_t rgb, const GRect* box)
+static void draw_run(GObj* dc, GFont* f, int32_t x, int32_t y, const uint16_t* s, int n, uint32_t rgb, const GRect* box)
 {
     GBitmap* b = gdi_dc_bitmap(dc);
     if (!b)
@@ -235,7 +296,9 @@ static void draw_run(GObj* dc, GFont* f, int32_t x, int32_t y, const unsigned ch
 
 void gdi_text_draw(GObj* dc, GFont* f, int32_t x, int32_t y, const char* s, int n, uint32_t rgb)
 {
-    draw_run(dc, f, x, y, (const unsigned char*)s, n, rgb, NULL);
+    uint16_t* w = widen(s, n);
+    draw_run(dc, f, x, y, w, n, rgb, NULL);
+    free(w);
 }
 
 static GFont* dc_font(GObj* d)
@@ -306,6 +369,33 @@ static void sh_GetTextExtentPoint32A(Guest* g)
     RET(1, 4);
 }
 
+/* EVN_TRACE_TEXT: where the A calls' text comes from (to find where the game's Mac Roman text comes
+ * in as it is): each caller's first string, and every string that isn't ASCII */
+static void trace_a(const char* call, Guest* g, const char* str, int n)
+{
+    static int on = -1;
+    static uint32_t seen[256];
+    static unsigned nseen;
+    if (on < 0)
+        on = getenv("EVN_TRACE_TEXT") != NULL;
+    if (!on)
+        return;
+    uint32_t from = rd32(g->esp);
+    int i = 0, first = 1;
+    while (i < n && (unsigned char)str[i] < 0x80)
+        ++i;
+    for (unsigned k = 0; k < nseen; ++k)
+        if (seen[k] == from)
+            first = 0;
+    if (first && nseen < 256)
+        seen[nseen++] = from;
+    static int all = -1;
+    if (all < 0)
+        all = !strcmp(getenv("EVN_TRACE_TEXT"), "all");
+    if (first || i < n || all)
+        rt_log("[text] %s from %08x%s: %.*s\n", call, from, i < n ? " (not ASCII)" : "", n > 160 ? 160 : n, str);
+}
+
 /* TextOutA(hdc, x, y, s, n): placed by the DC's text alignment, the background filled when OPAQUE */
 static void sh_TextOutA(Guest* g)
 {
@@ -316,6 +406,7 @@ static void sh_TextOutA(Guest* g)
     GFont* f = dc_font(d);
     const char* str = ARGS(3);
     int n = (int)ARG(4);
+    trace_a("TextOutA", g, str, n);
     int32_t x = (int32_t)ARG(1), y = (int32_t)ARG(2);
     int align = s->text_align;
     if (align & 1) /* TA_UPDATECP */
@@ -326,7 +417,9 @@ static void sh_TextOutA(Guest* g)
     left += s->vp_x, top += s->vp_y;
     if (s->bk_mode == 2)
         fill(d, (GRect){ left, top, left + w, top + h }, NULL, gdi_cr_to_rgb(s->bk_color));
-    draw_run(d, f, left, top, (const unsigned char*)str, n, gdi_cr_to_rgb(s->text_color), NULL);
+    uint16_t* w16 = widen(str, n);
+    draw_run(d, f, left, top, w16, n, gdi_cr_to_rgb(s->text_color), NULL);
+    free(w16);
     if (align & 1)
         s->cur_x = (align & 6) == 6 ? x : (align & 6) == 2 ? x - w : x + w;
     RET(1, 5);
@@ -352,16 +445,16 @@ typedef struct Line
     int start, len, w;
 } Line;
 
-static uint32_t draw_text(GObj* d, const unsigned char* src, int n, uint32_t rect, uint32_t flags)
+static uint32_t draw_text(GObj* d, const uint16_t* src, int n, uint32_t rect, uint32_t flags)
 {
     GDCState* s = &d->u.dc.s;
     GFont* f = dc_font(d);
     /* the text as drawn: prefixes taken out, tabs expanded */
-    unsigned char* t = (unsigned char*)malloc((size_t)n * 8 + 1);
+    uint16_t* t = (uint16_t*)malloc(sizeof *t * ((size_t)n * 8 + 1));
     int m = 0, col = 0;
     for (int i = 0; i < n; ++i)
     {
-        unsigned char c = src[i];
+        uint16_t c = src[i];
         if (c == '&' && !(flags & DT_NOPREFIX))
         {
             if (i + 1 < n && src[i + 1] == '&')
@@ -408,7 +501,7 @@ static uint32_t draw_text(GObj* d, const unsigned char* src, int n, uint32_t rec
         do
         {
             int b = pe;
-            if ((flags & DT_WORDBREAK) && !(flags & DT_SINGLELINE) && gdi_text_width(f, (char*)t + a, pe - a) > width)
+            if ((flags & DT_WORDBREAK) && !(flags & DT_SINGLELINE) && width_w(f, t + a, pe - a) > width)
             {
                 /* the most whole words that fit (at least one) */
                 int last_fit = -1, i = a;
@@ -416,18 +509,18 @@ static uint32_t draw_text(GObj* d, const unsigned char* src, int n, uint32_t rec
                 {
                     while (i < pe && t[i] != ' ')
                         ++i;
-                    if (gdi_text_width(f, (char*)t + a, i - a) <= width || last_fit < 0)
+                    if (width_w(f, t + a, i - a) <= width || last_fit < 0)
                         last_fit = i;
                     else
                         break;
-                    if (gdi_text_width(f, (char*)t + a, i - a) > width)
+                    if (width_w(f, t + a, i - a) > width)
                         break;
                     while (i < pe && t[i] == ' ')
                         ++i;
                 }
                 b = last_fit > a ? last_fit : pe;
             }
-            lines[nl].start = a, lines[nl].len = b - a, lines[nl].w = gdi_text_width(f, (char*)t + a, b - a);
+            lines[nl].start = a, lines[nl].len = b - a, lines[nl].w = width_w(f, t + a, b - a);
             ++nl;
             a = b;
             while (a < pe && t[a] == ' ')
@@ -492,28 +585,28 @@ static void sh_DrawTextA(Guest* g)
     if (!d || !ARG(3))
         RET(0, 5);
     int32_t n = text_len(ARG(1), (int32_t)ARG(2), 0);
-    RET(draw_text(d, (const unsigned char*)ARGS(1), n, ARG(3), ARG(4)), 5);
+    trace_a("DrawTextA", g, ARGS(1), n);
+    uint16_t* w = mac_text(rd32(g->esp)) ? widen_mac(ARGS(1), n) : widen(ARGS(1), n);
+    uint32_t r = draw_text(d, w, n, ARG(3), ARG(4));
+    free(w);
+    RET(r, 5);
 }
 
-/* DrawTextW: the same, its characters narrowed to cp1252 */
+/* DrawTextW: the same, its characters as they are */
 static void sh_DrawTextW(Guest* g)
 {
     GObj* d = gdi_obj(ARG(0), G_DC);
     if (!d || !ARG(3))
         RET(0, 5);
     int32_t n = text_len(ARG(1), (int32_t)ARG(2), 1);
-    unsigned char* s = (unsigned char*)malloc((size_t)n + 1);
+    uint16_t* w = (uint16_t*)malloc(sizeof *w * (size_t)(n > 0 ? n : 1));
+    char* narrow = (char*)malloc((size_t)(n > 0 ? n : 1));
     for (int32_t i = 0; i < n; ++i)
-    {
-        uint16_t c = rd16(ARG(1) + 2 * (uint32_t)i);
-        unsigned char o = c < 0x100 ? (unsigned char)c : '?';
-        for (int k = 0; k < 32 && c >= 0x100; ++k)
-            if (CP1252[k] == c)
-                o = (unsigned char)(0x80 + k);
-        s[i] = o;
-    }
-    uint32_t r = draw_text(d, s, n, ARG(3), ARG(4));
-    free(s);
+        w[i] = rd16(ARG(1) + 2 * (uint32_t)i), narrow[i] = w[i] < 0x80 ? (char)w[i] : '#';
+    trace_a("DrawTextW", g, narrow, n);
+    free(narrow);
+    uint32_t r = draw_text(d, w, n, ARG(3), ARG(4));
+    free(w);
     RET(r, 5);
 }
 

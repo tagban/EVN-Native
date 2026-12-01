@@ -11,6 +11,7 @@
 #include "kobj.h"
 #include "plat.h"
 #include "thunk.h"
+#include "vfile.h"
 #include "vfs.h"
 
 #define INVALID_HANDLE 0xFFFFFFFFu
@@ -40,7 +41,7 @@ static uint32_t win32_error(PlatError e)
     }
 }
 
-static void fail_plat(void) { gt_set_error(win32_error(plat_error())); }
+static void fail_plat(void) { gt_set_error(win32_error(vf_error())); }
 
 /* A guest path argument to a host path; sets ERROR_PATH_NOT_FOUND if it maps nowhere. */
 static int host_of(uint32_t guest_str, char* host, size_t n)
@@ -53,24 +54,14 @@ static int host_of(uint32_t guest_str, char* host, size_t n)
     return 1;
 }
 
-/* Host names (UTF-8) back to the guest's code page 1252; anything outside it becomes '?'. */
-static void to_guest_name(const char* utf8, char* out, size_t n)
+/* host_of, as the disk spells it (vf_spell): for the calls that go to plat_* directly. With tail,
+ * the last part may be missing (a file or folder to make). */
+static int disk_of(uint32_t guest_str, char* host, size_t n, int tail)
 {
-    size_t o = 0;
-    for (const unsigned char* p = (const unsigned char*)utf8; *p && o + 1 < n;)
-    {
-        unsigned c = *p++;
-        if (c >= 0x80)
-        {
-            unsigned len = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : 1;
-            unsigned v = c & (0x3F >> len);
-            for (unsigned k = 0; k < len && (*p & 0xC0) == 0x80; ++k)
-                v = (v << 6) | (*p++ & 0x3F);
-            c = v <= 0xFF ? v : '?';
-        }
-        out[o++] = (char)c;
-    }
-    out[o] = 0;
+    if (!host_of(guest_str, host, n))
+        return 0;
+    vf_spell(host, n, tail);
+    return 1;
 }
 
 /* --- time -------------------------------------------------------------------------------------- */
@@ -176,7 +167,7 @@ static void sh_GlobalMemoryStatus(Guest* g)
 
 static void file_close(void* f)
 {
-    plat_file_close((PlatFile*)f);
+    vf_close((VfFile*)f);
 }
 
 /* EVN_RECOMP_TRACE=1: the guest path of every file open or search that fails */
@@ -202,7 +193,7 @@ static void sh_CreateFileA(Guest* g)
         RET(INVALID_HANDLE, 7);
     }
     PlatStat st;
-    int existed = plat_stat(host, &st);
+    int existed = vf_stat(host, &st);
     /* EVN_FILELOG: every file the game opens */
     static int filelog = -1;
     if (filelog < 0)
@@ -219,7 +210,7 @@ static void sh_CreateFileA(Guest* g)
     case 5: flags |= PLAT_TRUNCATE; break;               /* TRUNCATE_EXISTING */
     default: gt_set_error(ERROR_INVALID_PARAMETER); RET(INVALID_HANDLE, 7);
     }
-    PlatFile* f = plat_file_open(host, flags);
+    VfFile* f = vf_open(host, flags);
     if (!f)
     {
         fail_plat();
@@ -244,7 +235,7 @@ static void sh_CreateFileA(Guest* g)
 
 static void sh_ReadFile(Guest* g)
 {
-    PlatFile* f = (PlatFile*)k_data(ARG(0), K_FILE);
+    VfFile* f = (VfFile*)k_data(ARG(0), K_FILE);
     uint32_t n = ARG(2), out = ARG(3);
     if (!f)
     {
@@ -253,7 +244,7 @@ static void sh_ReadFile(Guest* g)
     }
     gt_unlock(); /* file I/O may block: other guest threads run meanwhile */
     uint64_t read_t0 = rt_monotonic_ns();
-    int64_t got = plat_file_read(f, GUEST_PTR(ARG(1)), n);
+    int64_t got = vf_read(f, GUEST_PTR(ARG(1)), n);
     gt_note_read(rt_monotonic_ns() - read_t0, got > 0 ? (uint64_t)got : 0);
     gt_lock();
     if (out)
@@ -268,7 +259,7 @@ static void sh_ReadFile(Guest* g)
 
 static void sh_WriteFile(Guest* g)
 {
-    PlatFile* f = (PlatFile*)k_data(ARG(0), K_FILE);
+    VfFile* f = (VfFile*)k_data(ARG(0), K_FILE);
     uint32_t n = ARG(2), out = ARG(3);
     if (!f)
     {
@@ -278,7 +269,7 @@ static void sh_WriteFile(Guest* g)
         RET(ARG(0) ? 1 : 0, 5);
     }
     gt_unlock();
-    int64_t put = plat_file_write(f, GUEST_PTR(ARG(1)), n);
+    int64_t put = vf_write(f, GUEST_PTR(ARG(1)), n);
     gt_lock();
     if (out)
         wr32(out, put > 0 ? (uint32_t)put : 0);
@@ -292,7 +283,7 @@ static void sh_WriteFile(Guest* g)
 
 static void sh_SetFilePointer(Guest* g)
 {
-    PlatFile* f = (PlatFile*)k_data(ARG(0), K_FILE);
+    VfFile* f = (VfFile*)k_data(ARG(0), K_FILE);
     uint32_t hi_p = ARG(2);
     if (!f)
     {
@@ -300,10 +291,10 @@ static void sh_SetFilePointer(Guest* g)
         RET(0xFFFFFFFFu, 4);
     }
     int64_t off = hi_p ? (int64_t)(((uint64_t)rd32(hi_p) << 32) | ARG(1)) : (int64_t)(int32_t)ARG(1);
-    int64_t pos = plat_file_seek(f, off, (int)ARG(3));
+    int64_t pos = vf_seek(f, off, (int)ARG(3));
     if (pos < 0)
     {
-        gt_set_error(pos == -1 ? ERROR_INVALID_PARAMETER : win32_error(plat_error()));
+        gt_set_error(pos == -1 ? ERROR_INVALID_PARAMETER : win32_error(vf_error()));
         RET(0xFFFFFFFFu, 4);
     }
     if (hi_p)
@@ -314,13 +305,13 @@ static void sh_SetFilePointer(Guest* g)
 
 static void sh_GetFileSize(Guest* g)
 {
-    PlatFile* f = (PlatFile*)k_data(ARG(0), K_FILE);
+    VfFile* f = (VfFile*)k_data(ARG(0), K_FILE);
     if (!f)
     {
         gt_set_error(ERROR_INVALID_HANDLE);
         RET(0xFFFFFFFFu, 2);
     }
-    int64_t s = plat_file_size(f);
+    int64_t s = vf_size(f);
     if (ARG(1))
         wr32(ARG(1), (uint32_t)((uint64_t)s >> 32));
     gt_set_error(0);
@@ -329,14 +320,14 @@ static void sh_GetFileSize(Guest* g)
 
 static void sh_SetEndOfFile(Guest* g)
 {
-    PlatFile* f = (PlatFile*)k_data(ARG(0), K_FILE);
-    RET(f && plat_file_truncate(f), 1);
+    VfFile* f = (VfFile*)k_data(ARG(0), K_FILE);
+    RET(f && vf_truncate(f), 1);
 }
 
 static void sh_FlushFileBuffers(Guest* g)
 {
-    PlatFile* f = (PlatFile*)k_data(ARG(0), K_FILE);
-    RET(f && plat_file_flush(f), 1);
+    VfFile* f = (VfFile*)k_data(ARG(0), K_FILE);
+    RET(f && vf_flush(f), 1);
 }
 
 static void sh_GetFileType(Guest* g) { RET(k_data(ARG(0), K_FILE) ? 1u : 0u, 1); } /* FILE_TYPE_DISK, else UNKNOWN */
@@ -366,7 +357,7 @@ static void sh_DuplicateHandle(Guest* g)
 static void sh_DeleteFileA(Guest* g)
 {
     char host[1400];
-    if (!host_of(ARG(0), host, sizeof host))
+    if (!disk_of(ARG(0), host, sizeof host, 0))
         RET(0, 1);
     if (!plat_unlink(host))
     {
@@ -379,7 +370,7 @@ static void sh_DeleteFileA(Guest* g)
 static void sh_CreateDirectoryA(Guest* g)
 {
     char host[1400];
-    if (!host_of(ARG(0), host, sizeof host))
+    if (!disk_of(ARG(0), host, sizeof host, 1))
     {
         if (vfs_is_mount_ancestor(ARGS(0)))
         {
@@ -404,7 +395,7 @@ static void sh_CreateDirectoryA(Guest* g)
 static void sh_RemoveDirectoryA(Guest* g)
 {
     char host[1400];
-    if (!host_of(ARG(0), host, sizeof host))
+    if (!disk_of(ARG(0), host, sizeof host, 0))
         RET(0, 1);
     if (!plat_rmdir(host))
     {
@@ -417,7 +408,7 @@ static void sh_RemoveDirectoryA(Guest* g)
 static void sh_MoveFileA(Guest* g)
 {
     char a[1400], b[1400];
-    if (!host_of(ARG(0), a, sizeof a) || !host_of(ARG(1), b, sizeof b))
+    if (!disk_of(ARG(0), a, sizeof a, 0) || !disk_of(ARG(1), b, sizeof b, 1))
         RET(0, 2);
     if (!plat_rename(a, b))
     {
@@ -445,7 +436,7 @@ static void sh_GetFileAttributesA(Guest* g)
             RET(0x10u, 1); /* FILE_ATTRIBUTE_DIRECTORY: a folder above a mount */
         RET(0xFFFFFFFFu, 1);
     }
-    if (!plat_stat(host, &st))
+    if (!vf_stat(host, &st))
     {
         fail_plat();
         RET(0xFFFFFFFFu, 1);
@@ -455,22 +446,28 @@ static void sh_GetFileAttributesA(Guest* g)
 
 static void sh_SetFileAttributesA(Guest* g) { RET(1, 2); }
 
-/* FindFirstFileA / FindNextFileA: the directory is listed once, filtered by the wildcard, and
- * handed out one WIN32_FIND_DATAA (320 bytes) at a time. "." and ".." are listed for a
- * non-root directory, as Windows does. */
+/* FindFirstFileA / FindNextFileA: the folder is listed once (vfs_list: with the mounts in it, in
+ * NTFS's order, which is the order Nova loads plug-ins in), filtered by the wildcard, and handed
+ * out one WIN32_FIND_DATAA (320 bytes) at a time. "." and ".." are listed for a non-root folder,
+ * as Windows does. */
+typedef struct
+{
+    char* name; /* the guest's (code page 1252) */
+    char* host; /* NULL for "." and ".." */
+} FindEnt;
+
 typedef struct Find
 {
-    char dir_host[1400];
-    char** names;
-    unsigned n, next;
+    FindEnt* e;
+    unsigned n, cap, next;
 } Find;
 
 static void find_close(void* p)
 {
     Find* f = (Find*)p;
     for (unsigned i = 0; i < f->n; ++i)
-        free(f->names[i]);
-    free(f->names);
+        free(f->e[i].name), free(f->e[i].host);
+    free(f->e);
     free(f);
 }
 
@@ -499,20 +496,27 @@ static int wild(const char* pat, const char* s)
     return !*s;
 }
 
+static void find_add(Find* f, const char* name, const char* host)
+{
+    if (f->n == f->cap)
+        f->e = (FindEnt*)realloc(f->e, (f->cap = f->cap ? f->cap * 2 : 64) * sizeof *f->e);
+    f->e[f->n].name = strdup(name);
+    f->e[f->n].host = host ? strdup(host) : NULL;
+    f->n++;
+}
+
 static int find_fill(Find* f, uint32_t out)
 {
     while (f->next < f->n)
     {
-        const char* name = f->names[f->next++];
-        char host[1700];
+        const FindEnt* e = &f->e[f->next++];
         PlatStat st;
-        snprintf(host, sizeof host, "%s%c%s", f->dir_host, plat_path_sep, name);
-        if (!strcmp(name, ".") || !strcmp(name, ".."))
+        if (!e->host)
         {
             memset(&st, 0, sizeof st);
             st.is_dir = 1;
         }
-        else if (!plat_stat(host, &st))
+        else if (!vf_stat(e->host, &st))
             continue;
         memset(GUEST_PTR(out), 0, 320);
         wr32(out, attributes(&st));
@@ -521,7 +525,7 @@ static int find_fill(Find* f, uint32_t out)
         wr64(out + 20, ms_to_ft(st.mtime_ms));
         wr32(out + 28, (uint32_t)(st.size >> 32));
         wr32(out + 32, (uint32_t)st.size);
-        to_guest_name(name, (char*)GUEST_PTR(out + 44), 260);
+        snprintf((char*)GUEST_PTR(out + 44), 260, "%s", e->name);
         return 1;
     }
     return 0;
@@ -543,11 +547,7 @@ static void sh_FindFirstFileA(Guest* g)
     {
         /* one file a DAT overlay supplies (its folder may not exist in the install: ROM255\) */
         Find* f = (Find*)calloc(1, sizeof *f);
-        char* sep = strrchr(ov_host, plat_path_sep);
-        *sep = 0;
-        snprintf(f->dir_host, sizeof f->dir_host, "%s", ov_host);
-        f->names = (char**)malloc(sizeof *f->names);
-        f->names[f->n++] = strdup(sep + 1);
+        find_add(f, pattern, ov_host);
         if (find_fill(f, ARG(1)))
             RET(k_new(K_FIND, f, find_close), 2);
         find_close(f);
@@ -556,42 +556,23 @@ static void sh_FindFirstFileA(Guest* g)
         slash[1] = 0; /* the root keeps its backslash */
     else
         *slash = 0;
-    Find* f = (Find*)calloc(1, sizeof *f);
-    if (!vfs_host_path(full, f->dir_host, sizeof f->dir_host))
+    VfsEnt* ent;
+    int n = vfs_list(full, &ent);
+    if (n < 0)
     {
-        free(f);
-        gt_set_error(ERROR_PATH_NOT_FOUND);
-        RET(INVALID_HANDLE, 2);
-    }
-    int wildcard = strchr(pattern, '*') || strchr(pattern, '?');
-    PlatDir* d = plat_dir_open(f->dir_host);
-    if (!d)
-    {
-        free(f);
         trace_miss("FindFirstFileA", ARGS(0));
         gt_set_error(ERROR_PATH_NOT_FOUND);
         RET(INVALID_HANDLE, 2);
     }
-    unsigned cap = 0;
-    if (wildcard && strlen(full) > 3)
+    Find* f = (Find*)calloc(1, sizeof *f);
+    if ((strchr(pattern, '*') || strchr(pattern, '?')) && strlen(full) > 3)
         for (int k = 0; k < 2; ++k)
             if (wild(pattern, k ? ".." : "."))
-            {
-                if (f->n == cap)
-                    f->names = (char**)realloc(f->names, (cap = cap ? cap * 2 : 64) * sizeof *f->names);
-                f->names[f->n++] = strdup(k ? ".." : ".");
-            }
-    for (const char* e; (e = plat_dir_next(d));)
-    {
-        char gname[300];
-        to_guest_name(e, gname, sizeof gname);
-        if (!wild(pattern, gname)) /* without wildcards: a case-insensitive name match */
-            continue;
-        if (f->n == cap)
-            f->names = (char**)realloc(f->names, (cap = cap ? cap * 2 : 64) * sizeof *f->names);
-        f->names[f->n++] = strdup(e);
-    }
-    plat_dir_close(d);
+                find_add(f, k ? ".." : ".", NULL);
+    for (int i = 0; i < n; ++i)
+        if (wild(pattern, ent[i].name)) /* without wildcards: a case-insensitive name match */
+            find_add(f, ent[i].name, ent[i].host);
+    vfs_list_free(ent, n);
     if (!find_fill(f, ARG(1)))
     {
         find_close(f);
@@ -796,11 +777,11 @@ static void sh_CreateFileW(Guest* g)
 static void sh_CopyFileA(Guest* g)
 {
     char from[1400], to[1400];
-    if (!host_of(ARG(0), from, sizeof from) || !host_of(ARG(1), to, sizeof to))
+    if (!host_of(ARG(0), from, sizeof from) || !disk_of(ARG(1), to, sizeof to, 1))
         RET(0, 3);
     gt_unlock();
     size_t size = 0;
-    unsigned char* data = plat_read_file(from, &size);
+    unsigned char* data = vf_load(from, &size);
     PlatFile* f = data ? plat_file_open(to, PLAT_WRITE | PLAT_CREATE | PLAT_TRUNCATE | (ARG(2) ? PLAT_EXCL : 0)) : NULL;
     int ok = f && plat_file_write(f, data, (uint32_t)size) == (int64_t)size;
     PlatError e = plat_error();
@@ -822,7 +803,7 @@ static void sh_CopyFileA(Guest* g)
 typedef struct Mapping
 {
     uint32_t magic;
-    PlatFile* file; /* borrowed: the file handle stays the guest's */
+    VfFile* file; /* borrowed: the file handle stays the guest's */
     uint32_t size, shared;
     char name[64];
 } Mapping;
@@ -856,7 +837,7 @@ static void sh_CreateFileMappingA(Guest* g)
     m->size = ARG(4);
     if (ARG(0) != INVALID_HANDLE)
     {
-        m->file = (PlatFile*)k_data(ARG(0), K_FILE);
+        m->file = (VfFile*)k_data(ARG(0), K_FILE);
         if (!m->file)
         {
             free(m);
@@ -864,7 +845,7 @@ static void sh_CreateFileMappingA(Guest* g)
             RET(0, 6);
         }
         if (!m->size)
-            m->size = (uint32_t)plat_file_size(m->file);
+            m->size = (uint32_t)vf_size(m->file);
     }
     else if (!m->size || !(m->shared = gwin_alloc(m->size)))
     {
@@ -909,10 +890,10 @@ static void sh_MapViewOfFile(Guest* g)
         RET(0, 5);
     }
     gt_unlock();
-    int64_t at = plat_file_seek(m->file, 0, 1);
-    plat_file_seek(m->file, off, 0);
-    plat_file_read(m->file, GUEST_PTR(v), n);
-    plat_file_seek(m->file, at, 0);
+    int64_t at = vf_seek(m->file, 0, 1);
+    vf_seek(m->file, off, 0);
+    vf_read(m->file, GUEST_PTR(v), n);
+    vf_seek(m->file, at, 0);
     gt_lock();
     for (int i = 0; i < 64; ++i)
         if (!g_views[i])

@@ -10,6 +10,11 @@ void k32_set_args(const char* args);
  * and GetProcAddress answer for it. */
 void k32_add_module(const char* name, uint32_t base);
 /* Files, directories, synchronisation, threads, time (k32_io.c). */
+/* the game's clock (GetTickCount, QueryPerformanceCounter, timeGetTime, Microseconds): the
+ * monotonic clock less the time k32_clock_stop held it */
+uint64_t k32_game_ns(void);
+void k32_clock_stop(int on);
+uint16_t k32_mac_char(uint8_t b); /* a Mac Roman byte as Unicode (the game's text) */
 void k32_io_init(void);
 void k32_misc_init(void); /* k32_misc.c */
 

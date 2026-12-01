@@ -1,0 +1,41 @@
+# M3 check with a TC: EV Classic for Nova, played as an edition (its own folder, plug-ins and
+# pilots). Its sample pilot, Rick Hardslab, opens through the TC's Last Pilot; then land on Levo,
+# the spaceport's screens, take off, the map, and a jump to Vulcan. At a 1366 x 768 screen, so the
+# side panel is on (the TC's own status bar art). Set up the edition as the launcher will, with the
+# TC as downloaded inside it (from generated/run):
+#
+#   rm -rf ../home-tc && mkdir -p "../home-tc/EV Classic"
+#   cp -R "../../inputs/tcs/ev-classic/EV Classic for Nova" "../home-tc/EV Classic/"
+#   EVN_HOME=../home-tc EVN_EDITION="EV Classic" EVN_SCREEN=1366x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/m3-ev-classic.txt ../../build/boot "EV Nova"
+#
+# The TC is found in the edition's folder (or given as EVN_TC, or the second argument: its folder
+# or .nplay), mounted as C:\TC and passed to the game as its first argument, as a .nplay does.
+# "click" is on the game's screen (1172 wide); "cclick" on the canvas (1366 wide, the panel's 194
+# on the left in space). Checked 2026-12-01.
+
+1000 click 512 384
+16000 wshot m3-c1-menu.png      # its own menu, colors and font; the plug-ins plate lists its two
++200 click 641 410              # Enter Ship: in space by Levo
++4000 key l                     # clearance
++1500 key l                     # land
++5000 wshot m3-c2-port.png
++200 cclick 564 520             # Spaceport Bar
++2500 wshot m3-c3-bar.png
++200 key Escape
++1500 cclick 734 520            # Mission Computer
++2500 wshot m3-c4-missions.png
++200 key Escape
++1500 cclick 955 421            # Commodity Exchange
++2500 wshot m3-c5-trade.png
++200 key Escape
++1500 cclick 955 520            # Leave
++3000 wshot m3-c6-space.png
++200 key m                      # the map
++2500 cclick 755 318            # Vulcan
++1500 wshot m3-c7-route.png
++200 cclick 1021 659            # Done
++1500 key Up 7000               # away from the planet
++7200 key j 500                 # jump
++9000 wshot m3-c8-vulcan.png
++200 quit

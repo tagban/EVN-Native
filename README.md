@@ -13,8 +13,8 @@ stands and what's next.
 | --- | --- |
 | M0 Discovery: metadata for CE r4 with clean gates; the whole exe translates and compiles | done |
 | M1 Boot: the translated game runs with no window and reaches the main menu, saved as PNG frames | done |
-| M2 First frame in a window, with mouse and keyboard | next |
-| M3 Playable: flying, landing, missions, sound, music, movies, pilots, TCs | |
+| M2 First frame in a window, with mouse and keyboard: a new pilot, then into space, flying | done |
+| M3 Playable: flying, landing, missions, sound, music, movies, pilots, TCs | next |
 | M4 `EV Nova.app`: the launcher that downloads CE and builds the game on the player's Mac; signed and notarized | |
 | M5 Plug-ins: the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files and posted; the launcher browses and downloads it | |
 
@@ -28,7 +28,8 @@ What runs today, on macOS:
   - GDI and DirectDraw, in software
   - waveOut sound, over SDL3
   - the parts of GDI+ and QuickTime that it calls
-- Starting up, loading the data files and drawing the main menu, with its animation. Frames go to PNG files.
+- The game in a window, with the mouse and keyboard: the main menu, a new pilot, the intro, then in space, flying
+  (at Nova's 30 frames a second). Landing, trading and the rest are M3.
 
 ## How it works
 
@@ -110,33 +111,103 @@ mkdir -p generated/run && cp -R "<EV Nova folder>" "generated/run/EV Nova"
 ```
 
 ```bash
-cd generated/run && EVN_NOAUDIO=1 EVN_SHOT=../shots ../../build/boot "EV Nova"
+cd generated/run && EVN_WINDOWED=1 ../../build/boot "EV Nova"
 ```
+
+The game sets a full-screen mode at the desktop's size. It gets a window of its own shape instead with
+`EVN_WINDOWED=1`, and the game isn't told. Alt+Enter, or Cmd+F, switches between a window and full screen.
+Quit from the game's menu, or close the window (Cmd+Q). A Windows call that has no stand-in stops the run
+and names itself.
 
 | Variable | Effect |
 | --- | --- |
+| `EVN_WINDOWED=1` | a window instead of full screen (within 90% of the desktop, resizable) |
+| `EVN_SCREEN=<w>x<h>` | the screen size the game sees, so it picks that mode (`1024x768`) |
+| `EVN_SIDE_PANEL=0` or `1` | the side panel in space, overriding the setting (see *In the game* below) |
+| `EVN_HOME=<folder>` | the player's folder (default `~/EV Nova`; `0`: none, and the game's own folders serve) |
+| `EVN_EDITION=<name>` | the edition's folder in it (default `EV Nova`) |
+| `EVN_SETTINGS=<file>` | the settings file (default `settings.json` in the player's folder) |
+| `EVN_TC=<folder or .nplay>` | play a TC (as double-clicking its `.nplay` does); also the second argument |
+| `EVN_SEED=<n>` | the game's clock and random numbers start at the same place each run (tests) |
+| `EVN_HZ=<n>` | the display's rate that flips wait for (default the mode's, 60) |
+| `EVN_INPUT=<file>` | scripted input: clicks, keys, typing and screenshots at set times (see below) |
 | `EVN_SHOT=<folder>` | writes frames as PNG files, every `EVN_SHOT_EVERY`-th frame (default 60) |
+| `EVN_HEADLESS=1` | draws nothing in the window: the count and the PNG files only |
 | `EVN_NOAUDIO=1` | sound plays in silence, at the real rate |
 | `EVN_MAC_FONTS=1` | uses CE's `Geneva.ttf` and `Charcoal.ttf` instead of the built-in fonts |
 | `EVN_USER=<folder>` | the folder behind the guest's `C:` drive (default `./evn-user`) |
-| `EVN_TRACE=1` | logs every Windows call |
+| `EVN_RECOMP_TRACE=1` | logs every Windows call; or a name, to log only calls whose name contains it |
+| `EVN_RECOMP_FIRSTCALLS=1` | logs each Windows call the first time it's made |
 | `EVN_FILELOG=1` | logs every file the game opens |
+| `EVN_MSGLOG=1` | logs the keyboard, mouse and focus messages the game is sent |
+| `EVN_STACKSIG=1` | logs the return addresses on the game's stack at each frame, when they change (how the screens were found) |
 
-There is no window yet (M2), so the run doesn't end on its own, and Ctrl-C doesn't stop it yet. End it with
-`kill -9`, or run it under `timeout -s KILL <seconds>` (GNU coreutils, `brew install coreutils`). A Windows call
-that has no stand-in stops the run and names itself.
+**Scripted input** makes a run repeatable. Each line is a time in milliseconds from the first frame (`+ms`:
+after the line before) and an action, at a point on the game's screen. The actions are `click x y [right]`,
+`move`, `down` and `up` (a drag), `key <name> [ms]` (an SDL key name, held 100 ms or as long as given),
+`type <text>`, `shot <file>` (the frame as a PNG), `wshot <file>` (what the window shows), `log` and `quit`.
+`cclick`, `cmove`, `cdown` and `cup` take a point on the whole canvas instead: the game's screen with the side
+panel and the margins around it, where the runtime's own buttons are. A run that restarts the game (a plug-in
+change) goes on with `EVN_INPUT_RESTART` (`a;b`: script `a` after the first restart, `b` after the next).
+A scripted run leaves the player's screen alone: its window doesn't take the focus, and the real mouse and
+keyboard are ignored. [tests/m2-new-pilot.txt](tests/m2-new-pilot.txt) makes a pilot and flies:
 
-`python3 tools/build.py fonts-test` checks the font lookup on its own.
+```bash
+cd generated/run && EVN_HOME=../home-test EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+  EVN_INPUT=../../tests/m2-new-pilot.txt ../../build/boot "EV Nova"
+```
+
+It needs no pilot called "Test Pilot" in the edition's `Pilots` (`~/EV Nova/EV Nova/Pilots`); the game asks
+before replacing one. A test run keeps out of the player's folder with `EVN_HOME=../home-test`.
+
+## In the game
+
+The runtime adds a few things to Nova, drawn in the game's own art, fonts and colors (a TC's or a plug-in's
+own win):
+- **A side panel on a wide screen** (when there is room for 1024 + the status bar): in space, the game's
+  picture moves right and the status bar's art fills the left, mirrored, so your ship is at the screen's
+  center. It has shortcuts that press the keys you bound. On the menus the picture is centered.
+- **Settings and Controls**, at the bottom of the status bar and the main menu's bottom right: window or full
+  screen, the side panel, sound; and the keys as you've bound them. The game pauses while they're up.
+- **Plug-ins** beside Open Pilot: what's loaded, **Load Plug-ins** to pick from the edition's `Plugins`
+  folder, and **Unload**. A change restarts the game, which comes back with the same pilot.
+
+Each edition (EV Nova, or a TC: EV Classic, EV Override) has its own folder in the player's folder, with
+`Plugins/`, `Pilots/` and `edition.json` (the plug-ins chosen). A TC sits inside its edition's folder as
+downloaded (`~/EV Nova/EV Classic/EV Classic for Nova/`); `EVN_EDITION="EV Classic"` plays it.
+
+Plug-ins and TCs can stay zipped: a `.zip` reads as a folder (`runtime/portable/vfile.c`, with its own
+inflate), so `Plugins/Orange Menu.zip` is a plug-in and `EV Classic/EV Classic for Nova.zip` a TC, as
+downloaded. Nothing is unpacked; a member is decoded into memory when the game opens it. A Mac plug-in
+whose data is in resource forks still needs converting first (see *Plug-in files*). The chosen plug-ins
+are mounted into the game's `Nova Plug-ins` one by one, from wherever they are (no links), and a folder
+lists in the order NTFS gives, which is the order Nova loads plug-ins in, on every host. [tests/shell-wide.txt](tests/shell-wide.txt),
+[tests/shell-plugins-1.txt](tests/shell-plugins-1.txt) (with `python3 tools/test_plugins.py`) and
+[tests/shell-1080.txt](tests/shell-1080.txt) check them; [tests/m3-ev-classic.txt](tests/m3-ev-classic.txt)
+plays EV Classic for Nova, [tests/m3-ev-override.txt](tests/m3-ev-override.txt) EV Override for Nova,
+[tests/m3-nova.txt](tests/m3-nova.txt) lands in Nova, and [tests/m3-combat.txt](tests/m3-combat.txt)
+fights: `python3 tools/traffic_plugin.py` makes it a test plug-in that starts a new pilot in a system
+with only one kind of ship about.
+
+The game is told a screen width that's a multiple of 4 (it draws its picture sheared otherwise, at 1366 for
+one); the columns left over go to the side panel, or the margins.
+
+`python3 tools/build.py fonts-test` checks the font lookup on its own, and `python3 tools/build.py vfs-test`
+the guest's paths, mounts and zips (it writes a test zip with Python's `zipfile`). With
+`EVN_CS_DIR` set to a folder on a case-sensitive disk, it also checks that names match in any case,
+as on Windows.
 
 ## Layout
 
 ```
 crates/recomp/     the recompiler, x86 -> C
 discovery/         Ghidra (Jython) post-scripts, codeblocks.py, verdicts.py
-tools/             discover.py, build.py, imports.py, ce_names.py, nova_types.py
+tools/             discover.py, build.py, imports.py, ce_names.py, nova_types.py, test_plugins.py
 runtime/           what the generated C includes (guest.h, runtime.h, sse.h) and runtime.c
-runtime/portable/  the Windows stand-ins: kernel32, user32, GDI, fonts, DirectDraw, waveOut, GDI+, QuickTime...
-tests/             boot.c (the boot test), fonts_test.c
+runtime/portable/  the Windows stand-ins: kernel32, user32, GDI, fonts, DirectDraw, waveOut, GDI+, QuickTime...;
+                   shell.c, what the runtime adds in the game (side panel, Settings, Controls, plug-ins)
+tests/             boot.c (the boot test), fonts_test.c, vfs_test.c; m2-new-pilot.txt, m3-*.txt and shell-*.txt
+                   (scripted input)
 meta/              per-build metadata (addresses only)
 third_party/       stb_truetype; the built-in fonts and their licenses
 docs/              PLAN.md; plugin-format.md and plugin-types-nova.md (how plug-in files are built)

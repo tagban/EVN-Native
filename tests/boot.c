@@ -30,6 +30,7 @@
 #include "pe.h"
 #include "plat.h"
 #include "thunk.h"
+#include "shell.h"
 #include "user32.h"
 #include "vfs.h"
 #include "evn.h"
@@ -131,6 +132,7 @@ int main(int argc, char** argv)
     k32_io_init();
     k32_misc_init();
     user32_init();
+    shell_init(GAME_DIR, argc, argv);
     msvcrt_init();
     evn_misc_init();
     quicktime_init();

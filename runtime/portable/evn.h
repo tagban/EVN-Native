@@ -29,6 +29,8 @@ int png_write(const char* path, const uint32_t* px, int w, int h);
 
 /* wave.c: WINMM's waveOut on an SDL3 audio stream (EVN_NOAUDIO=1: silent, at the real rate). */
 void wave_init(void);
+/* the player's mute (the shell's Settings), over the game's own volume */
+void wave_mute(int on);
 
 /* gdiplus.c: the GDI+ calls Community Edition scales with. */
 void gdiplus_init(void);

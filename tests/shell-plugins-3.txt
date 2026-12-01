@@ -1,0 +1,5 @@
+# The plug-ins on the main menu, part 3 of 3 (see shell-plugins-1.txt): no plug-ins again.
+
+1000 click 586 384            # past the splash
+16000 wshot plug-6-unloaded.png
++200 quit

@@ -1,0 +1,45 @@
+# The shell on a wide screen: the side panel, Settings and Controls. Scripted input for the game
+# (EVN_INPUT) at a 1366 x 768 screen, so the game is given 1172 x 768 and the side panel takes 194.
+# Run it from generated/run with no pilots in the test edition's Pilots
+# (generated/home-test/EV Nova/Pilots):
+#
+#   EVN_HOME=../home-test EVN_SCREEN=1366x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/shell-wide.txt ../../build/boot "EV Nova"
+#
+# "click" is at a point of the game's screen (1172 wide: the menu's art 74 in from its left);
+# "cclick" at a point of the whole canvas (1366 wide). The shots land in generated/run.
+
+1000 click 586 384            # past the splash
+16000 wshot shell-1-menu.png  # the data loaded by now (the panels pause the loading too)
++200 cclick 1141 748          # Controls, at the menu's bottom right
++1500 wshot shell-2-controls.png
++200 key Escape
++800 cclick 1041 748          # Settings
++1500 wshot shell-3-settings.png
++200 cclick 683 461           # Close
++1000 click 466 438           # New Pilot
++2500 wshot shell-3a-pilot.png
++200 type Test Pilot
++400 key Tab
++300 type Tester
++400 click 696 469            # OK
++3000 wshot shell-3b-ship.png
++200 click 696 429            # the ship's name: OK
++3000 wshot shell-3c-menu-pilot.png
++200 click 696 438            # Enter Ship
++3000 click 586 384           # the intro's pages
++3000 click 586 384
++3000 click 586 384
++6000 wshot shell-4-space.png
++200 cclick 98 81             # the side panel: Player Info
++1500 wshot shell-5-player-info.png
++200 key Escape
++1000 cclick 1222 748         # Settings, at the status bar's bottom
++1500 wshot shell-6-settings-space.png
++200 key Escape
++500 cclick 1315 748          # Controls
++1500 wshot shell-7-controls-space.png
++200 key Escape
++500 key Up 1500              # thrust
++1700 wshot shell-8-flying.png
++200 quit

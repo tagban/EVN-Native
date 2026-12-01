@@ -1,15 +1,16 @@
-/* Where finished frames go (ddraw.c hands over the visible part of the screen as 0x00RRGGBB).
- *
- * For now: a count, and PNG files on request - the headless check that the game draws.
+/* Where finished frames go (ddraw.c hands over the visible part of the screen as 0x00RRGGBB):
+ * the game's window (user32_present), and PNG files on request.
  *   EVN_SHOT=<folder>      write <folder>/frame-NNNNNN.png ...
  *   EVN_SHOT_EVERY=<n>     ... every n-th frame (default 60), and the first
- * The window (SDL) comes with M2. */
+ *   EVN_HEADLESS=1         nothing drawn in the window (a count and the PNGs only) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "evn.h"
 #include "runtime.h"
+#include "shell.h"
+#include "user32.h"
 
 static uint32_t crc_table[256];
 
@@ -103,17 +104,29 @@ void present_frame(const uint32_t* px, int w, int h)
     static unsigned long long n;
     static const char* dir;
     static unsigned long long every;
-    static int init;
+    static int init, headless;
     if (!init)
     {
         init = 1;
+        headless = getenv("EVN_HEADLESS") && *getenv("EVN_HEADLESS") && *getenv("EVN_HEADLESS") != '0';
+        user32_save_png = png_write;
         dir = getenv("EVN_SHOT");
         every = getenv("EVN_SHOT_EVERY") ? strtoull(getenv("EVN_SHOT_EVERY"), NULL, 10) : 60;
         if (!every)
             every = 1;
     }
+    static uint64_t t_last;
     if (n % 600 == 0)
-        rt_log("[present] frame %llu: %d x %d\n", n, w, h);
+    {
+        uint64_t t = rt_monotonic_ns();
+        if (n)
+            rt_log("[present] frame %llu: %d x %d, %.1f a second\n", n, w, h, 600e9 / (double)(t - t_last));
+        else
+            rt_log("[present] frame %llu: %d x %d\n", n, w, h);
+        t_last = t;
+    }
+    if (!headless)
+        shell_present(px, w, h);
     if (dir && n % every == 0)
     {
         char path[1024];

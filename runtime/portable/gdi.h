@@ -106,6 +106,7 @@ uint32_t gdi_new_obj(GKind kind);
 
 /* Pixels (gdi32.c): 0x00RRGGBB in and out, whatever the bitmap's format. */
 uint32_t gdi_get_rgb(const GBitmap* b, int32_t x, int32_t y);
+uint32_t gdi_rgb16(uint32_t v, const uint32_t* masks);
 void gdi_put_rgb(GBitmap* b, int32_t x, int32_t y, uint32_t rgb);
 /* COLORREF (0x00BBGGRR) <-> 0x00RRGGBB */
 static inline uint32_t gdi_cr_to_rgb(uint32_t cr) { return ((cr & 0xFF) << 16) | (cr & 0xFF00) | ((cr >> 16) & 0xFF); }

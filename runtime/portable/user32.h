@@ -24,6 +24,33 @@ void user32_shown_size(uint32_t hwnd, uint32_t* w, uint32_t* h);
 /* The player's window or full screen, over what the game set up: 0 a window, 1 full screen (the
  * desktop's mode), 2 the other of the two. Done by the next message pump; any thread. */
 void user32_request_display(int mode);
+/* A finished frame (0x00RRGGBB, w x h) for the main window: drawn into it, letterboxed, the mouse
+ * mapped back to the frame's pixels. */
+void user32_present(const uint32_t* px, int w, int h);
+/* how scripted input's "shot" (EVN_INPUT) writes a PNG */
+extern int (*user32_save_png)(const char* path, const uint32_t* px, int w, int h);
+/* The shell (shell.c): what user32_present gets is a canvas, the game's picture at
+ * user32_set_frame_rect in it. user32_reserve_width takes that much off the screen the game is told
+ * of (the canvas is that much wider); user32_screen_size is the whole screen. user32_canvas_mouse
+ * sees the mouse first, in canvas pixels (what: 0 move, 1 down, 2 up): 1 when it took it, and the
+ * game must not see it. */
+void user32_reserve_width(int w);
+void user32_screen_size(uint32_t* w, uint32_t* h);
+/* the canvas's width beyond the game's screen: the reserved width and the columns cut off it to
+ * make the game's width a multiple of 4 */
+int user32_canvas_extra(void);
+void user32_set_frame_rect(int x, int y, int w, int h);
+extern int (*user32_canvas_mouse)(int what, int x, int y, int button);
+/* 1 while the shell holds the input (a panel of its up): typing and the wheel are not the game's */
+extern int (*user32_input_held)(void);
+/* at each pump of the game's messages, on its thread (ddraw: a frame held back, shown) */
+extern void (*user32_pump_hook)(void);
+/* the pump, for a panel of the shell's while the game waits (its own messages queue up) */
+void user32_pump_once(void);
+/* whether the game's window is full screen now */
+int user32_is_fullscreen(void);
+/* a key (an SDL scancode) pressed for the game, let go 100 ms later */
+void user32_tap_key(int scancode);
 void user32_desktop_mode(uint32_t* w, uint32_t* h, uint32_t* hz);
 /* --ui-aspect: the game's screen-space draws (its interface) keep width / height = aspect, centered
  * in a wider window, and the mouse is mapped to match. 0 (the default) is off. */

@@ -27,9 +27,11 @@ SDL = '/opt/homebrew'  # SDL3 from Homebrew
 RT_FLAGS = ['-std=c11', '-g', '-O1', '-Wall', '-DRT_GUEST_WINDOW', '-fno-strict-aliasing', '-I', 'runtime',
             '-I', 'runtime/portable', '-I', 'third_party/stb', '-I', SDL + '/include']
 RUNTIME = ['runtime/runtime.c'] + ['runtime/portable/%s.c' % f for f in (
-    'plat_posix', 'gwin', 'gthread', 'thunk', 'pe', 'k32', 'k32_io', 'k32_misc', 'kobj', 'vfs', 'reg', 'user32',
-    'input', 'overlay_none', 'gfx_null', 'msvcrt', 'evn_misc', 'quicktime', 'gdi32', 'fonts', 'gdi_text', 'ddraw', 'present', 'wave', 'gdiplus')]
+    'plat_posix', 'gwin', 'gthread', 'thunk', 'pe', 'k32', 'k32_io', 'k32_misc', 'kobj', 'vfs', 'vfile', 'inflate', 'reg', 'user32',
+    'input', 'overlay_none', 'gfx_null', 'msvcrt', 'evn_misc', 'quicktime', 'gdi32', 'fonts', 'gdi_text', 'ddraw', 'present', 'wave', 'gdiplus', 'shell', 'music')]
 LIBS = ['-L' + SDL + '/lib', '-lSDL3', '-Wl,-rpath,' + SDL + '/lib', '-lm', '-lpthread']
+if sys.platform == 'darwin':
+    LIBS += ['-framework', 'AudioToolbox', '-framework', 'CoreFoundation']  # music.c's decoder
 # No RT_GUEST_FIXED_BASE: the translation reads rt_guest_base, and this macOS ignores mmap's address
 # hint for a reservation this size (it answers 0x7000000000 whatever is asked).
 if sys.platform.startswith('linux'):
@@ -114,18 +116,63 @@ def boot(args):
 def fonts_test(args):
     """fonts.c's lookup, on its own (macOS: it names fonts installed there)"""
     if run(['clang'] + RT_FLAGS + ['-o', 'build/fonts_test', 'tests/fonts_test.c', 'runtime/portable/fonts.c',
+                                   'runtime/portable/vfile.c', 'runtime/portable/inflate.c',
                                    'runtime/portable/plat_posix.c', '-lm', '-lpthread']):
         raise SystemExit('build failed')
     raise SystemExit(run(['build/fonts_test', 'build/fonts_test_game']))
 
 
+def zip_fixture(d):
+    """build/vfs_test_files: a zip with each kind of member, and the same files unzipped to compare"""
+    import random
+    import shutil
+    import zipfile
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d + '/plain')
+    rnd = random.Random(7)
+    words = [''.join(rnd.choice('abcdefghij') for _ in range(rnd.randint(2, 9))) for _ in range(300)]
+    files = {
+        'a.txt': b'Escape Velocity Nova\n',  # short: fixed Huffman codes
+        'big.txt': ' '.join(rnd.choice(words) for _ in range(60000)).encode(),  # dynamic codes
+        'rand.bin': bytes(rnd.getrandbits(8) for _ in range(70000)),  # deflate stores it
+        'empty.txt': b'',
+        'Plug/Inner/x.rez': b'BRGR' + bytes(range(256)) * 40,  # its folders implied
+    }
+    with zipfile.ZipFile(d + '/Test.zip', 'w') as z:
+        for name, data in files.items():
+            z.writestr(zipfile.ZipInfo(name), data, zipfile.ZIP_DEFLATED, 9)
+            os.makedirs(os.path.dirname(d + '/plain/' + name), exist_ok=True)
+            with open(d + '/plain/' + name, 'wb') as f:
+                f.write(data)
+        z.writestr('stored.txt', b'kept as it is\n', zipfile.ZIP_STORED)
+        z.writestr('__MACOSX/Plug/Inner/._x.rez', b'AppleDouble')
+        z.writestr('Plug/._x.rez', b'AppleDouble')
+        z.writestr('Caf\u00e9/n.txt', b'utf-8 name')
+    with open(d + '/plain/stored.txt', 'wb') as f:
+        f.write(b'kept as it is\n')
+    with open(d + '/NotAZip.zip', 'wb') as f:
+        f.write(b'just bytes')
+
+
+def vfs_test(args):
+    """vfs.c's mount table and vfile.c's zips, on their own"""
+    if run(['clang'] + RT_FLAGS + ['-o', 'build/vfs_test', 'tests/vfs_test.c', 'runtime/portable/vfs.c',
+                                   'runtime/portable/vfile.c', 'runtime/portable/inflate.c',
+                                   'runtime/portable/plat_posix.c', '-lm', '-lpthread']):
+        raise SystemExit('build failed')
+    zip_fixture('build/vfs_test_files')
+    # EVN_CS_DIR: a folder on a disk that tells cases apart, for the any-case names
+    cs = os.environ.get('EVN_CS_DIR')
+    raise SystemExit(run(['build/vfs_test', 'build/vfs_test_files'] + ([cs] if cs else [])))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('target', choices=['boot', 'fonts-test'])
+    ap.add_argument('target', choices=['boot', 'fonts-test', 'vfs-test'])
     ap.add_argument('--game')
     ap.add_argument('--run', action='store_true')
     args = ap.parse_args()
-    {'boot': boot, 'fonts-test': fonts_test}[args.target](args)
+    {'boot': boot, 'fonts-test': fonts_test, 'vfs-test': vfs_test}[args.target](args)
 
 
 if __name__ == '__main__':

@@ -283,6 +283,12 @@ static int nearest_index(const GBitmap* b, uint32_t rgb)
     return best;
 }
 
+/* a 16-bit pixel's color, by its masks (as gdi_get_rgb reads it) */
+uint32_t gdi_rgb16(uint32_t v, const uint32_t* masks)
+{
+    return (unpack(v, masks[0]) << 16) | (unpack(v, masks[1]) << 8) | unpack(v, masks[2]);
+}
+
 uint32_t gdi_get_rgb(const GBitmap* b, int32_t x, int32_t y)
 {
     const unsigned char* p = row_ptr(b, y);

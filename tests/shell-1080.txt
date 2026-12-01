@@ -1,0 +1,16 @@
+# The side panel at 1920 x 1080 (taller than the status bar's art): Enter Ship with the pilot the
+# plug-ins test left (shell-plugins-1.txt), then space. Run from generated/run:
+#
+#   EVN_HOME=../home EVN_SCREEN=1920x1080 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/shell-1080.txt ../../build/boot "EV Nova"
+#
+# The game is given 1724 x 1080 (1726 cut to a multiple of 4); the menu's art is 350 in and 156 down.
+
+1000 click 863 540            # past the splash
+16000 wshot hd-1-menu.png
++200 click 973 594            # Enter Ship
++3000 click 863 540           # the intro's pages
++3000 click 863 540
++3000 click 863 540
++6000 wshot hd-2-space.png
++200 quit

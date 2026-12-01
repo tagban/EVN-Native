@@ -21,6 +21,8 @@ enum
 void input_sdl_event(const void* sdl_event);
 /* The window lost focus: every key and button comes up. */
 void input_release_all(void);
+/* the SDL scancode for a DIK code (0 if none): the shell presses the keys the game has bound */
+int input_scancode_of_dik(int dik);
 
 /* Keyboard: 256 bytes indexed by DIK code (set-1 scan code, 0x80 for the E0 keys), 0x80 = down. */
 void input_keyboard(uint8_t state[256]);

@@ -19,8 +19,10 @@
 #include "evn.h"
 #include "gdi.h"
 #include "gthread.h"
+#include "plat.h"
 #include "gwin.h"
 #include "thunk.h"
+#include "shell.h"
 #include "user32.h"
 
 #define DD_OK 0u
@@ -318,6 +320,21 @@ static void present(void)
             for (int x = 0; x < w; ++x)
                 out[x] &= 0xFFFFFFu;
         }
+        else if (p->bpp == 16) /* the game's mode: by a table, built once for the masks */
+        {
+            static uint32_t lut[65536], lut_masks[3];
+            static int lut_ok;
+            if (!lut_ok || memcmp(lut_masks, b.masks, sizeof lut_masks))
+            {
+                memcpy(lut_masks, b.masks, sizeof lut_masks);
+                for (uint32_t v = 0; v < 65536; ++v)
+                    lut[v] = gdi_rgb16(v, b.masks);
+                lut_ok = 1;
+            }
+            const unsigned char* q = row + 2 * r.l;
+            for (int x = 0; x < w; ++x)
+                out[x] = lut[(uint32_t)q[2 * x] | ((uint32_t)q[2 * x + 1] << 8)];
+        }
         else
             for (int x = 0; x < w; ++x)
                 out[x] = gdi_get_rgb(&b, r.l + x, r.t + y);
@@ -576,9 +593,100 @@ static void surf_BltFast(Guest* g)
 }
 
 /* Flip(this, target, flags): the chain's memory moves one along, the back buffer's to the front */
+/* EVN_STACKSIG=1 (finding where the game is): at each Flip, the return addresses on the guest stack
+ * (dwords in the code that follow a CALL), logged whenever the chain changes. */
+static void stack_sig(Guest* g)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("EVN_STACKSIG") && *getenv("EVN_STACKSIG") == '1';
+    if (!on)
+        return;
+    uint32_t lo = rt_image_base + rt_image_text_rva, hi = lo + rt_image_text_size;
+    uint32_t top = gt_self()->stack_hi, sig[48];
+    int n = 0;
+    for (uint32_t p = g->esp; p + 4 <= top && n < 48; p += 4)
+    {
+        uint32_t a = rd32(p);
+        if (a < lo + 7 || a >= hi)
+            continue;
+        const uint8_t* c = (const uint8_t*)GUEST_PTR(a);
+        if (c[-5] == 0xE8 || (c[-2] == 0xFF && (c[-1] & 0x38) == 0x10) || (c[-3] == 0xFF && (c[-2] & 0x38) == 0x10) ||
+            (c[-6] == 0xFF && (c[-5] & 0x38) == 0x10) || (c[-7] == 0xFF && (c[-6] & 0x38) == 0x10))
+            sig[n++] = a;
+    }
+    static uint32_t last[48];
+    static int nlast = -1;
+    if (n == nlast && !memcmp(sig, last, (size_t)n * 4))
+        return;
+    memcpy(last, sig, (size_t)n * 4), nlast = n;
+    char buf[48 * 9 + 1], *o = buf;
+    for (int i = 0; i < n; ++i)
+        o += sprintf(o, " %08x", sig[i]);
+    rt_log("[stack]%s\n", buf);
+    o = buf;
+    for (uint32_t a = 0x5914E0u; a < 0x591552u && o < buf + sizeof buf - 8; a += 2)
+        o += sprintf(o, " %d", (int)(int16_t)rd16(a));
+    rt_log("[keys]%s\n", buf);
+}
+
+/* the display's rate: the mode's, 60 Hz by default; EVN_HZ=<n> sets it (checking how the game
+ * keeps time at other rates) */
+static uint64_t hz(void)
+{
+    static int env = -1;
+    if (env < 0)
+        env = getenv("EVN_HZ") ? atoi(getenv("EVN_HZ")) : 0;
+    return (uint64_t)(env > 0 ? env : g_dd.hz ? g_dd.hz : 60);
+}
+static uint64_t tick_ns(void) { return 1000000000ull / hz(); }
+
+/* The vertical blank: a flip of the screen, or WaitForVerticalBlank, waits for the next tick of the
+ * display's rate (the mode's, 60 Hz by default), as DirectDraw waits for the display. Without it
+ * the menu and space, which draw as fast as they can, would present a thousand frames a second.
+ * The guest lock is let go meanwhile, as Sleep does.
+ *
+ * While loading (and at the splash, in fades: shell_paced) flips don't wait, as with cnc-ddraw,
+ * CE's own: only a frame per tick goes to the window, and a frame held back is shown at the next
+ * pump of messages once its tick comes (flush_held). */
+static void vblank(void)
+{
+    static uint64_t next;
+    uint64_t period = tick_ns(), now = rt_monotonic_ns();
+    if (!next || now > next + period) /* behind: from now on */
+        next = now;
+    if (next > now + 1000000)
+    {
+        gt_unlock();
+        plat_sleep_ms((uint32_t)((next - now) / 1000000));
+        gt_lock();
+    }
+    next += period;
+}
+
+static uint64_t g_shown_ns; /* when a frame last went to the window */
+static int g_held;          /* a flipped frame not shown yet */
+
+
+
+static void flush_held(void)
+{
+    if (g_held && rt_monotonic_ns() - g_shown_ns >= tick_ns())
+    {
+        g_held = 0;
+        g_shown_ns = rt_monotonic_ns();
+        present();
+    }
+}
+
 static void surf_Flip(Guest* g)
 {
+    stack_sig(g);
+    shell_flip(g);
     SELF(K_SURF, 3);
+    int paced = shell_paced();
+    if (is_visible(o) && paced)
+        vblank();
     Obj* t = ARG(1) ? obj_of(ARG(1), K_SURF) : NULL;
     if (t)
     {
@@ -600,7 +708,16 @@ static void surf_Flip(Guest* g)
         g_obj[ring[n - 1]].bits = front;
     }
     if (is_visible(o))
-        present();
+    {
+        if (!paced && rt_monotonic_ns() - g_shown_ns < tick_ns())
+            g_held = 1;
+        else
+        {
+            g_held = 0;
+            g_shown_ns = rt_monotonic_ns();
+            present();
+        }
+    }
     RET(DD_OK, 3);
 }
 
@@ -1249,7 +1366,11 @@ static void dd_GetScanLine(Guest* g)
     RET(DD_OK, 2);
 }
 
-static void dd_WaitForVerticalBlank(Guest* g) { RET(DD_OK, 3); }
+static void dd_WaitForVerticalBlank(Guest* g)
+{
+    vblank();
+    RET(DD_OK, 3);
+}
 static void dd_ok1(Guest* g) { RET(DD_OK, 1); } /* Compact, FlipToGDISurface, RestoreAllSurfaces, TestCooperativeLevel */
 
 static void dd_GetFourCCCodes(Guest* g)
@@ -1459,6 +1580,7 @@ void ddraw_init(void)
 {
     g_obj = (Obj*)calloc(MAX_OBJ, sizeof *g_obj);
     thunk_register(DDRAW);
+    user32_pump_hook = flush_held;
     for (int k = 0; k < 3; ++k)
         register_iface(DD_IFACE[k], DD_METHODS, DD_COUNT[k], DD_IMPL);
     register_iface("IDirectDrawSurface", SURF_METHODS, count_of(SURF_METHODS), SURF_IMPL);

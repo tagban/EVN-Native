@@ -1,0 +1,34 @@
+# M3 check: combat. A test plug-in starts a new pilot in Kania with only Leviathans about
+# (independent wimpy traders: big, slow, and they don't shoot back), so there's always a ship to
+# fight. The Shuttle targets one (`), turns to it (A) and flies at it (Up), all held, firing its gun (Space). At a
+# 1024 x 768 screen; make the plug-in's edition, then run from generated/run:
+#
+#   python3 tools/traffic_plugin.py          (generated/home-combat; --ship, --system, --ai...)
+#   cd generated/run && EVN_SEED=1 EVN_HOME=../home-combat EVN_SCREEN=1024x768 EVN_WINDOWED=1 \
+#     EVN_NOAUDIO=1 EVN_INPUT=../../tests/m3-combat.txt ../../build/boot "EV Nova"
+#
+# The shots land in generated/run.
+
+1000 click 512 384            # past the splash
+12000 shot c1-menu.png
++200 click 392 438            # New Pilot
++2500 type Combat Test
++400 key Tab
++300 type Tester
++400 click 622 469            # OK
++3000 click 622 429           # the ship's name: OK
++3000 click 622 438           # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++5000 shot c2-space.png       # Kania, with Leviathans about
++200 key `                    # target a ship
++800 shot c3-target.png
++200 key a 16000              # turn to it
++200 key Up 15000             # and thrust: A alone turns the ship but doesn't fly it there
++3000 key Space 12000         # fire
++3000 shot c4-firing.png
++3000 shot c5-hit.png
++3000 shot c6-after.png
++3000 shot c7-after.png
++200 quit

@@ -16,6 +16,7 @@
 #include "kobj.h"
 #include "plat.h"
 #include "thunk.h"
+#include "vfile.h"
 #include "vfs.h"
 
 #define EXE_HANDLE 0x00400000u
@@ -148,7 +149,7 @@ static void sh_SearchPathA(Guest* g)
         else
             snprintf(guest, sizeof guest, "%s\\%s", dirs[i], name);
         PlatStat st;
-        if (!vfs_full_path(guest, full, sizeof full) || !vfs_host_path(full, host, sizeof host) || !plat_stat(host, &st))
+        if (!vfs_full_path(guest, full, sizeof full) || !vfs_host_path(full, host, sizeof host) || !vf_stat(host, &st))
             continue;
         uint32_t len = (uint32_t)strlen(full);
         if (len + 1 > ARG(3))
@@ -241,7 +242,7 @@ static int ini_get(const char* file, const char* section, const char* key, char*
     if (!vfs_full_path(guest, full, sizeof full) || !vfs_host_path(full, host, sizeof host))
         return 0;
     size_t size = 0;
-    unsigned char* data = plat_read_file(host, &size);
+    unsigned char* data = vf_load(host, &size);
     if (!data)
         return 0;
     char* text = (char*)realloc(data, size + 1);

@@ -1,0 +1,47 @@
+# M3 check with EV Override for Nova, played as an edition (its own folder, plug-ins and pilots).
+# The TC has no sample pilot, so a new one: then by Earth, land, the spaceport (a UE officer in the
+# bar offers the first mission: No), take off, the map, `\` for the next system (Centauri) and the
+# jump. At a 1366 x 768 screen, so the side panel is on. Set up the edition as the launcher will,
+# with the TC as downloaded inside it (from generated/run):
+#
+#   rm -rf ../home-evo && mkdir -p "../home-evo/EV Override"
+#   cp -R "../../inputs/tcs/evo/EV Override for Nova" "../home-evo/EV Override/"
+#   EVN_HOME=../home-evo EVN_EDITION="EV Override" EVN_SCREEN=1366x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/m3-ev-override.txt ../../build/boot "EV Nova"
+#
+# "click" is on the game's screen (1172 wide); "cclick" on the canvas (1366 wide, the panel's 194
+# on the left in space). Checked 2026-12-01.
+
+1000 click 512 384
+16000 wshot m3-o1-menu.png
++200 click 466 438              # New Pilot
++2500 type Override Test
++400 click 673 438              # OK
++3000 wshot m3-o2-ship.png
++200 click 692 430              # the ship's name: OK
++3000 click 644 412             # Enter Ship
++3000 click 586 384             # the arrival pictures
++3000 click 586 384
++3000 click 586 384
++4000 wshot m3-o3-space.png
++200 key l                      # clearance
++1500 key l                     # land
++5000 wshot m3-o4-port.png
++200 cclick 564 520             # Spaceport Bar
++2500 wshot m3-o5-bar.png          # a UE officer offers the first mission
++200 cclick 728 404             # No
++1500 cclick 842 435            # leave the bar
++1500 cclick 734 520            # Mission Computer
++2500 wshot m3-o6-missions.png
++200 key Escape                 # close it
++1500 cclick 955 520            # Leave
++3000 wshot m3-o7-space.png
++200 key m                      # the map
++2500 wshot m3-o8-map.png
++200 key Escape                 # close it
++1000 key \                     # the next system: Centauri
++1000 wshot m3-o9-dest.png
++200 key Up 7000                # away from the planet
++7200 key j 500                 # jump
++9000 wshot m3-o10-jumped.png
++200 quit

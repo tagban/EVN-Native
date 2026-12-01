@@ -1,0 +1,33 @@
+# M2 check: a new pilot, then into space, flying. Scripted input for the game (EVN_INPUT), at a
+# 1024 x 768 screen; times in ms from the first frame, "+ms" after the line before. Run it from
+# generated/run, with no pilots in the edition's Pilots (an existing "Test Pilot" asks to be
+# replaced). EVN_HOME keeps the run out of the player's ~/EV Nova; its pilots go to
+# generated/home-test/EV Nova/Pilots:
+#
+#   EVN_HOME=../home-test EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/m2-new-pilot.txt ../../build/boot "EV Nova"
+#
+# The shots land in generated/run. Loading takes about 15 s on an M-series Mac; on a slower machine,
+# raise the first time.
+
+19000 shot m2-1-menu.png
++200 click 392 438            # New Pilot
++2500 type Test Pilot          # the full name, selected: typing replaces it
++400 key Tab
++300 type Tester               # the nickname
++400 shot m2-2-pilot.png
++300 click 622 469            # OK
++3000 shot m2-3-ship.png
++200 click 622 429            # the ship's name: OK
++3000 shot m2-4-menu-pilot.png
++200 click 622 438            # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++6000 shot m2-5-space.png
++200 key Left 400
++600 key Up 2000              # thrust
++2200 shot m2-6-flying.png
++300 key L                    # the nearest planet: "too far away to dock"
++1500 shot m2-7-land.png
++200 quit
