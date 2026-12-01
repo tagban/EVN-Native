@@ -6,7 +6,7 @@ use crate::nova;
 use crate::resource::{MacFile, OsType, ResourceFile};
 use crate::{fork, rez};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Game {
     Nova,
     Override,
@@ -238,7 +238,7 @@ pub fn classify(f: &MacFile) -> What {
                         return What::OtherGame {
                             resources: rf,
                             game: Some(g),
-                            why: format!("a {} plug-in", g.name()),
+                            why: format!("a plug-in for {}", g.name()),
                         };
                     }
                     None if nova::has_game_types(&rf) => return nova_or_other(rf, false),

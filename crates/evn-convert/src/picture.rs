@@ -14,8 +14,14 @@
 //! 4. a ship's target picture (`PICT` 3000 + ship − 128), in the same order as 1.
 //!
 //! A graphic counts only if the plug-in has it and it isn't byte for byte the game's.
+//!
+//! EV's and EV Override's plug-ins ([`pick_classic`]) keep their sprites as `PICT` sheets that a
+//! `spïn` points to, with reserved `spïn` IDs (the EV Override Bible): 128 to 191 for ships, 300 to
+//! 363 for planets and stations. Their ships come first in the same way; then planets, then outfit
+//! pictures (`PICT` 6000 and up). There are no target pictures.
 
 use evfiles::graphics::{self, Image};
+use evfiles::plugin::Game;
 use evfiles::{OsType, Resource, sha256_hex};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -135,6 +141,71 @@ pub fn pick<'a>(
             ships
                 .iter()
                 .find_map(|&s| p.picture("target", pict, offset(3000, s)?))
+        })
+}
+
+/// Ships the seed shuffles: those the game doesn't have first (`added`), then the others.
+fn shuffled_ships(p: &Picker, ships: BTreeSet<i16>, seed: &str) -> (Vec<i16>, Vec<i16>) {
+    let shuffled = |ids: Vec<i16>| {
+        let mut keyed: Vec<(String, i16)> = ids
+            .into_iter()
+            .map(|id| (sha256_hex(format!("{seed}:{id}").as_bytes()), id))
+            .collect();
+        keyed.sort();
+        keyed.into_iter().map(|(_, id)| id).collect::<Vec<i16>>()
+    };
+    let (added, changed): (Vec<i16>, Vec<i16>) = ships
+        .into_iter()
+        .partition(|&id| !p.in_base(kind("shïp"), id));
+    (shuffled(added), shuffled(changed))
+}
+
+/// An EV or EV Override plug-in's picture (the module's notes). `base` is the game EVN-Native plays
+/// it with (*EV Classic for Nova* or *EV Override for Nova*), whose ship IDs are the original's.
+pub fn pick_classic<'a>(
+    _game: Game,
+    resources: impl IntoIterator<Item = &'a Resource>,
+    base: Option<&Base>,
+    seed: &str,
+) -> Option<Picture> {
+    let res: BTreeMap<(OsType, i16), &Resource> =
+        resources.into_iter().map(|r| ((r.kind, r.id), r)).collect();
+    let p = Picker { res, base };
+    let (pict, ship, spin) = (kind("PICT"), kind("shïp"), kind("spïn"));
+    let mut ships: BTreeSet<i16> = p
+        .ids(ship)
+        .filter(|&id| id >= 128)
+        .chain(p.ids(spin).filter(|id| (128..=191).contains(id)))
+        .collect();
+    ships.extend(
+        p.ids(pict)
+            .filter(|id| (5000..=5063).contains(id))
+            .filter(|&id| p.own(pict, id).is_some())
+            .map(|id| id - 5000 + 128),
+    );
+    let (added, changed) = shuffled_ships(&p, ships, seed);
+    let from_spin = |of: &'static str, s: i16| {
+        let d = &p.res.get(&(spin, s))?.data;
+        p.sprite(of, word(d, 0)?, word(d, 2)?, word(d, 4)?, word(d, 6)?)
+    };
+    let shipyard = |s: i16| p.picture("shipyard", pict, 5000 + s - 128);
+    [&added, &changed]
+        .into_iter()
+        .find_map(|group| {
+            group
+                .iter()
+                .find_map(|&s| shipyard(s))
+                .or_else(|| group.iter().find_map(|&s| from_spin("ship", s)))
+        })
+        .or_else(|| {
+            p.ids(spin)
+                .filter(|id| (300..=363).contains(id))
+                .find_map(|s| from_spin("planet", s))
+        })
+        .or_else(|| {
+            p.ids(pict)
+                .filter(|&id| (6000..=6399).contains(&id) && id != 6100)
+                .find_map(|id| p.picture("outfit", pict, id))
         })
 }
 

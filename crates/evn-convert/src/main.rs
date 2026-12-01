@@ -1,8 +1,17 @@
-//! evn-convert: turns a folder of EV Nova add-on downloads into `.evn` files and an `index.json`.
+//! evn-convert: turns a folder of EV Nova add-on downloads into `.evn` files and an `index.json`,
+//! and lists EV Override's and Escape Velocity's add-ons in the same `index.json`.
 //!
 //! ```text
-//! evn-convert <downloads> <output> [--index "EVN Addons.html"] [--nova-files <dir>] [--unar <path> | --no-unar] [--only <text>]
+//! evn-convert <downloads> <output> [--index "EVN Addons.html"] [--nova-files <dir>]
+//!             [--evo <downloads> [--evo-index <page>] [--evo-files <dir>]]
+//!             [--ev <downloads> [--ev-index <page>] [--ev-files <dir>]]
+//!             [--unar <path> | --no-unar] [--only <text>]
 //! ```
+//!
+//! `--evo` and `--ev` are EV Override's and Escape Velocity's folders of downloads, laid out the
+//! same way; `--evo-files` and `--ev-files` the `Nova Files` of *EV Override for Nova* and *EV
+//! Classic for Nova*, the games EVN-Native plays them with. Their plug-ins are listed as
+//! `needs-port`: originals offered, with a picture, but no file of ours until they're ported.
 //!
 //! `<downloads>` holds one folder per category (`Plugins`, `Cheats`, `Guides`, `Utilities`,
 //! `Misc`), as Ambrosia's archive is laid out. Each file or folder in them is one item. Each item
@@ -18,7 +27,7 @@ mod picture;
 mod unar;
 
 use evfiles::evn::{self, Converted, Entry as EvnEntry, PluginJson, Source};
-use evfiles::plugin::{What, classify, stand_in};
+use evfiles::plugin::{Game, What, classify, stand_in};
 use evfiles::sniff::sniff;
 use evfiles::unpack::{Leaf, Unopened, Unpacker};
 use evfiles::{MacFile, OsType, ResourceFile, nova, rez, sha256_hex};
@@ -27,13 +36,22 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 const BY: &str = concat!("evn-convert ", env!("CARGO_PKG_VERSION"));
-const GAME: &str = "EV Nova";
 
 struct Args {
     input: PathBuf,
     output: PathBuf,
     index: Option<PathBuf>,
     nova_files: Option<PathBuf>,
+    /// EV Override's and Escape Velocity's downloads, index pages and TCs' `Nova Files`.
+    evo: Option<PathBuf>,
+    evo_index: Option<PathBuf>,
+    evo_files: Option<PathBuf>,
+    ev: Option<PathBuf>,
+    ev_index: Option<PathBuf>,
+    ev_files: Option<PathBuf>,
+    /// Where to write EV's and EV Override's plug-ins as they are, each as a `.rez`, for working
+    /// on the porter: `<dir>/<evo|ev>/<id>/<n> <name>.rez`.
+    keep_unported: Option<PathBuf>,
     unar: Option<PathBuf>,
     no_unar: bool,
     only: Option<String>,
@@ -44,7 +62,7 @@ struct Args {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: evn-convert <downloads> <output> [--index <saved index page>] [--nova-files <dir>] [--unar <path> | --no-unar] [--only <text>]\n       evn-convert --explain <file>... [--work <dir>]   (what a download unpacks to, and what each file is;\n                                   unar unpacks StuffIt and the like into <dir>, a new folder under generated/)"
+        "usage: evn-convert <downloads> <output> [--index <saved index page>] [--nova-files <dir>]\n                   [--evo <downloads> [--evo-index <page>] [--evo-files <dir>]] [--ev <downloads> [--ev-index <page>] [--ev-files <dir>]]\n                   [--unar <path> | --no-unar] [--only <text>] [--keep-unported <dir>]\n       evn-convert --explain <file>... [--work <dir>]   (what a download unpacks to, and what each file is;\n                                   unar unpacks StuffIt and the like into <dir>, a new folder under generated/)"
     );
     std::process::exit(2)
 }
@@ -56,6 +74,13 @@ fn parse_args() -> Args {
         output: PathBuf::new(),
         index: None,
         nova_files: None,
+        evo: None,
+        evo_index: None,
+        evo_files: None,
+        ev: None,
+        ev_index: None,
+        ev_files: None,
+        keep_unported: None,
         unar: None,
         no_unar: false,
         only: None,
@@ -69,6 +94,13 @@ fn parse_args() -> Args {
         match arg.as_str() {
             "--index" => a.index = Some(val().into()),
             "--nova-files" => a.nova_files = Some(val().into()),
+            "--evo" => a.evo = Some(val().into()),
+            "--evo-index" => a.evo_index = Some(val().into()),
+            "--evo-files" => a.evo_files = Some(val().into()),
+            "--ev" => a.ev = Some(val().into()),
+            "--ev-index" => a.ev_index = Some(val().into()),
+            "--ev-files" => a.ev_files = Some(val().into()),
+            "--keep-unported" => a.keep_unported = Some(val().into()),
             "--unar" => a.unar = Some(val().into()),
             "--no-unar" => a.no_unar = true,
             "--only" => a.only = Some(val()),
@@ -100,7 +132,8 @@ fn parse_args() -> Args {
 #[derive(Serialize)]
 struct Index {
     format: u32,
-    game: &'static str,
+    /// The games its items are for, in the order they're listed.
+    games: Vec<&'static str>,
     converter: &'static str,
     summary: Summary,
     items: Vec<Item>,
@@ -110,9 +143,19 @@ struct Index {
 struct Summary {
     items: usize,
     by_status: BTreeMap<String, usize>,
+    by_game: BTreeMap<String, BTreeMap<String, usize>>,
     by_category: BTreeMap<String, BTreeMap<String, usize>>,
     /// What the downloads that are zips hold, per category: the survey in docs/PLAN.md.
     zips: BTreeMap<String, ZipSurvey>,
+    /// Downloads left out of the library ([`LEFT_OUT`]).
+    left_out: Vec<LeftOut>,
+}
+
+#[derive(Serialize)]
+struct LeftOut {
+    id: String,
+    file: String,
+    why: &'static str,
 }
 
 #[derive(Serialize, Default, Clone)]
@@ -136,6 +179,10 @@ struct Item {
     author: Option<String>,
     category: String,
     game: &'static str,
+    /// The game whose add-ons Ambrosia filed it with, when that's another game (its Finder type
+    /// says which game it's for): where its original is found.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    filed_with: Option<&'static str>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     tc: bool,
     status: &'static str,
@@ -268,8 +315,14 @@ struct UnopenedOut {
 // ---------------------------------------------------------------------------------------------
 // Where the files live (site/design/spec.md, "Where the files live")
 
-/// The game's folder in the archive's addresses.
-const GAME_DIR: &str = "evn";
+/// A game's folder in the archive's addresses, and the extension of its files of ours.
+fn game_dir(g: Game) -> &'static str {
+    match g {
+        Game::Nova => "evn",
+        Game::Override => "evo",
+        Game::Classic => "ev",
+    }
+}
 
 /// Utilities are kept as they were downloaded, status `asis`, with no file of ours, even those
 /// holding game data (the owner, 2026-12-01).
@@ -283,6 +336,13 @@ const PAGES: [&str; 1] = ["Guides"];
 /// Total conversions EVN-Native plays as games of their own, from their newer 1.1.6 builds: their
 /// Nova versions offer only the original, and stay marked as TCs (the owner, 2026-12-01).
 const PLAYED_AS_GAMES: [(&str, &str); 2] = [("1584", "EV Classic"), ("1590", "EV Override")];
+
+/// Downloads left out of the library altogether (the owner): their number and why. They're listed
+/// in the summary's `left_out`.
+const LEFT_OUT: [(&str, &str); 1] = [(
+    "1845",
+    "\"Nova Files\": pilot files and two small plug-ins (Duchess, H-bomb) posted under the game's own folder name; left out (the owner, 2026-12-01)",
+)];
 
 /// A file name as it goes in an address: characters other than ASCII letters, digits, `.`, `-` and
 /// `_` become `_`, one for each character. (The download is still saved under its real name.)
@@ -306,9 +366,10 @@ fn url_safe(name: &str) -> String {
 
 /// `archive/<game>/<item id>/<first 12 hex digits of SHA-256>/<file name>`, relative to the files
 /// host. An address always serves the same bytes; a new version gets a new address.
-fn archive_path(id: &str, sha256: &str, name: &str) -> String {
+fn archive_path(game: Game, id: &str, sha256: &str, name: &str) -> String {
     format!(
-        "archive/{GAME_DIR}/{id}/{}/{}",
+        "archive/{}/{id}/{}/{}",
+        game_dir(game),
         &sha256[..12.min(sha256.len())],
         url_safe(name)
     )
@@ -575,6 +636,24 @@ fn stem(file_name: &str) -> String {
     windows_safe(s.trim())
 }
 
+/// A name for a download no index names (all of EV's): its stem without the add-on number, `_` as
+/// a space (`1036_ShipsGalore 1.12.sit` is "ShipsGalore 1.12").
+fn plain_name(file_name: &str) -> String {
+    let s = stem(file_name);
+    let digits = s.chars().take_while(char::is_ascii_digit).count();
+    let s = match ambrosia::number(&s) {
+        Some(_) => s[digits + 1..].to_string(),
+        None => s,
+    };
+    let s = s.replace('_', " ");
+    let s = s.trim();
+    if s.is_empty() {
+        stem(file_name)
+    } else {
+        s.to_string()
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Plug-ins in parts
 
@@ -753,9 +832,14 @@ fn combined(ambs: &[Option<ambrosia::Entry>]) -> Option<AmbrosiaInfo> {
 
 struct Ctx {
     output: PathBuf,
+    /// The game whose downloads are being converted, its index page and its own resources (each
+    /// type and ID's SHA-256): `Nova Files`, or for EV and EV Override their TC's.
+    game: Game,
     index: ambrosia::Index,
-    /// The game's own resources, each type and ID's SHA-256.
     nova: Option<picture::Base>,
+    /// Every game's own resources, for items filed with another game's add-ons.
+    bases: HashMap<Game, picture::Base>,
+    keep_unported: Option<PathBuf>,
     unar: Option<unar::Unar>,
     used_names: HashSet<String>,
     /// The slugs given so far: a later item with the same one gets `-2`, `-3`...
@@ -772,6 +856,8 @@ struct Plug {
     /// It was a Windows `.rez` (not a Mac resource fork).
     from_rez: bool,
     via: Vec<&'static str>,
+    /// The game its Finder type names, if it has one.
+    finder: Option<Game>,
 }
 
 #[derive(Default)]
@@ -816,7 +902,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         .as_ref()
         .map(|a| a.name.clone())
         .filter(|n| !n.is_empty())
-        .unwrap_or_else(|| stem(&d.file_name));
+        .unwrap_or_else(|| plain_name(&d.file_name));
     let mut item = Item {
         name: if joined { without_part(&name) } else { name },
         description: amb
@@ -829,7 +915,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
             .map(|a| a.author.clone())
             .find(|a| !a.is_empty() && a != "Anonymous"),
         category: d.category.clone(),
-        game: GAME,
+        game: ctx.game.name(),
         ambrosia: if joined {
             combined(&ambs)
         } else {
@@ -991,6 +1077,18 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         let stand = stand_in(&leaf.file);
         let what = classify(&leaf.file);
         holds |= stand.is_none() && !(leaf.file.data.is_empty() && leaf.file.rsrc.is_empty());
+        let finder_type = leaf.file.file_type;
+        if ctx.game != Game::Nova
+            && (matches!(what, What::Rez { .. })
+                || (matches!(what, What::NovaFork { .. })
+                    && Game::from_finder_type(leaf.file.file_type) == Some(Game::Nova)))
+        {
+            item.notes.push(format!(
+                "{}: an EV Nova plug-in, in {}'s archive",
+                leaf.path,
+                ctx.game.name()
+            ));
+        }
         match what {
             What::Rez { resources, repairs } => {
                 shape.rez = true;
@@ -1014,6 +1112,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
                         original,
                         from_rez: true,
                         via: leaf.via,
+                        finder: None,
                     });
                 }
             }
@@ -1040,8 +1139,22 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
                         original: None,
                         from_rez: false,
                         via: leaf.via,
+                        finder: Game::from_finder_type(finder_type),
                     });
                 }
+            }
+            What::OtherGame {
+                resources, game, ..
+            } if ctx.game != Game::Nova => {
+                plugs.push(Plug {
+                    part,
+                    path: leaf.path,
+                    resources,
+                    original: None,
+                    from_rez: false,
+                    via: leaf.via,
+                    finder: game,
+                });
             }
             What::OtherGame { why, .. } => other_game.push(format!("{}: {why}", leaf.path)),
             What::LostFork => {
@@ -1077,8 +1190,20 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
             What::Broken(why) => broken.push(format!("{}: {why}", leaf.path)),
         }
     }
+    // In EV's and EV Override's archives, a few uploads are the other game's: when the plug-ins'
+    // Finder types agree on it, the item is that game's.
+    let game = item_game(ctx.game, &plugs);
+    if game != ctx.game {
+        item.game = game.name();
+        item.filed_with = Some(ctx.game.name());
+        item.notes.push(format!(
+            "filed with {}'s add-ons, but its plug-ins' Finder type says {}",
+            ctx.game.name(),
+            game.name()
+        ));
+    }
     if holds {
-        let path = archive_path(&item.id, &item.source.sha256, &item.source.file);
+        let path = archive_path(game, &item.id, &item.source.sha256, &item.source.file);
         match &zipped {
             None => item.source.path = Some(path),
             Some(z) => {
@@ -1177,8 +1302,43 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         };
         return (item, shapes);
     }
-    // No file of ours for a utility, or for a guide without game data.
+    // EV and EV Override: listed, with a picture, but no file of ours until they're ported.
     let category = d.category.as_str();
+    if ctx.game != Game::Nova {
+        if AS_IS.contains(&category) || PAGES.contains(&category) {
+            return (item, shapes);
+        }
+        item.status = "needs-port";
+        if plugs.is_empty() {
+            item.notes.push("movies or music only; no resources".into());
+        }
+        plugs.sort_by_key(|p| p.path.to_lowercase());
+        if let Some(dir) = &ctx.keep_unported {
+            let dir = dir.join(game_dir(game)).join(&item.id);
+            for (n, p) in plugs.iter().enumerate() {
+                let leaf = p.path.rsplit('/').next().unwrap_or(&p.path);
+                let at = dir.join(format!("{n:02} {}.rez", windows_safe(leaf)));
+                if let Err(e) = std::fs::create_dir_all(&dir)
+                    .and_then(|_| std::fs::write(&at, rez::write(&p.resources)))
+                {
+                    eprintln!("can't write {}: {e}", at.display());
+                }
+            }
+        }
+        for p in &plugs {
+            for r in &p.resources.resources {
+                *item.resources.entry(r.kind.text()).or_default() += 1;
+            }
+        }
+        let loaded = plugs.iter().flat_map(|p| p.resources.resources.iter());
+        if let Some(p) =
+            picture::pick_classic(game, loaded, ctx.bases.get(&game), &item.source.sha256)
+        {
+            set_picture(&mut item, ctx, game, p);
+        }
+        return (item, shapes);
+    }
+    // No file of ours for a utility, or for a guide without game data.
     if AS_IS.contains(&category) {
         return (item, shapes);
     }
@@ -1289,7 +1449,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         name: item.name.clone(),
         version: None,
         author: item.author.clone(),
-        game: GAME.into(),
+        game: ctx.game.name().into(),
         game_min_version: None,
         category: d.category.clone(),
         tc: item.tc,
@@ -1355,7 +1515,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
                 "EVN-Native plays {game} as its own game, from the newer 1.1.6 build: only the original is offered"
             ));
         }
-        None => item.path = Some(archive_path(&item.id, &sha, &name)),
+        None => item.path = Some(archive_path(game, &item.id, &sha, &name)),
     }
     item.file = Some(name);
     item.size = Some(bytes.len());
@@ -1366,28 +1526,7 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         .iter()
         .flat_map(|&i| plugs[i].resources.resources.iter());
     if let Some(p) = picture::pick(loaded, ctx.nova.as_ref(), &item.source.sha256) {
-        let png = p.image.png();
-        let sha = sha256_hex(&png);
-        let file = format!("{}.png", item.id);
-        let at = ctx.output.join("pictures").join(&file);
-        match std::fs::create_dir_all(at.parent().unwrap()).and_then(|_| std::fs::write(&at, &png))
-        {
-            Ok(()) => {
-                item.picture = Some(PictureOut {
-                    path: archive_path(&item.id, &sha, &file),
-                    file,
-                    width: p.image.width,
-                    height: p.image.height,
-                    size: png.len(),
-                    sha256: sha,
-                    of: p.of,
-                    from: p.from,
-                })
-            }
-            Err(e) => item
-                .notes
-                .push(format!("can't write {}: {e}", at.display())),
-        }
+        set_picture(&mut item, ctx, game, p);
     }
     item.converted = Some(ItemConverted {
         from: from.into(),
@@ -1395,6 +1534,44 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         via,
     });
     (item, shapes)
+}
+
+/// The game an item in `archive`'s add-ons is for: another game when every plug-in with a Finder
+/// type names that one (Nova's archive is Nova's: its other games' plug-ins wait to be ported).
+fn item_game(archive: Game, plugs: &[Plug]) -> Game {
+    if archive == Game::Nova {
+        return archive;
+    }
+    let mut named = plugs.iter().filter_map(|p| p.finder);
+    match named.next() {
+        Some(g) if named.all(|h| h == g) && g != Game::Nova => g,
+        _ => archive,
+    }
+}
+
+/// Writes the item's picture to `pictures/<id>.png` and gives it its `picture`.
+fn set_picture(item: &mut Item, ctx: &Ctx, game: Game, p: picture::Picture) {
+    let png = p.image.png();
+    let sha = sha256_hex(&png);
+    let file = format!("{}.png", item.id);
+    let at = ctx.output.join("pictures").join(&file);
+    match std::fs::create_dir_all(at.parent().unwrap()).and_then(|_| std::fs::write(&at, &png)) {
+        Ok(()) => {
+            item.picture = Some(PictureOut {
+                path: archive_path(game, &item.id, &sha, &file),
+                file,
+                width: p.image.width,
+                height: p.image.height,
+                size: png.len(),
+                sha256: sha,
+                of: p.of,
+                from: p.from,
+            })
+        }
+        Err(e) => item
+            .notes
+            .push(format!("can't write {}: {e}", at.display())),
+    }
 }
 
 /// A utility's status is `asis` and a guide's `page`, whatever was found in it, or `missing` when
@@ -1569,24 +1746,6 @@ fn main() {
         };
         return explain(&args.explain, unar, args.work.as_deref());
     }
-    let index = match &args.index {
-        Some(p) => {
-            let html = std::fs::read(p).unwrap_or_else(|e| {
-                eprintln!("can't read {}: {e}", p.display());
-                std::process::exit(1)
-            });
-            let idx = ambrosia::Index::new(ambrosia::parse(&String::from_utf8_lossy(&html)));
-            eprintln!("index: {} entries from {}", idx.len(), p.display());
-            idx
-        }
-        None => ambrosia::Index::empty(),
-    };
-    let nova = args.nova_files.as_ref().map(|p| {
-        load_nova_files(p).unwrap_or_else(|e| {
-            eprintln!("can't read Nova Files: {e}");
-            std::process::exit(1)
-        })
-    });
     if let Err(e) = std::fs::create_dir_all(&args.output) {
         eprintln!("can't create {}: {e}", args.output.display());
         std::process::exit(1);
@@ -1605,75 +1764,156 @@ fn main() {
     }
     let mut ctx = Ctx {
         output: args.output.clone(),
-        index,
-        nova,
+        game: Game::Nova,
+        index: ambrosia::Index::empty(),
+        nova: None,
+        bases: HashMap::new(),
+        keep_unported: args.keep_unported.clone(),
         unar: unar.map(|p| unar::Unar::new(p, work.clone())),
         used_names: HashSet::new(),
         used_slugs: HashSet::new(),
     };
 
-    let downloads = list_downloads(&args.input).unwrap_or_else(|e| {
-        eprintln!("can't list {}: {e}", args.input.display());
-        std::process::exit(1)
-    });
-    let mut downloads = join_parts(downloads, &mut ctx);
-    if let Some(only) = &args.only {
-        downloads.retain(|d| {
-            d.file_name.contains(only.as_str())
-                || d.parts.iter().any(|p| p.file_name.contains(only.as_str()))
-        });
+    // Each game's downloads, its index page and its own resources.
+    let collections = [
+        (Game::Nova, Some(&args.input), &args.index, &args.nova_files),
+        (
+            Game::Override,
+            args.evo.as_ref(),
+            &args.evo_index,
+            &args.evo_files,
+        ),
+        (
+            Game::Classic,
+            args.ev.as_ref(),
+            &args.ev_index,
+            &args.ev_files,
+        ),
+    ];
+    for (game, input, _, base) in &collections {
+        if let (Some(_), Some(p)) = (input, base) {
+            let b = load_nova_files(p).unwrap_or_else(|e| {
+                eprintln!("can't read {}: {e}", p.display());
+                std::process::exit(1)
+            });
+            ctx.bases.insert(*game, b);
+        }
     }
-
     let mut summary = Summary::default();
     let mut items = Vec::new();
-    for (i, d) in downloads.iter().enumerate() {
-        let (mut item, shapes) = convert(d, &mut ctx);
-        archive_status(&mut item);
-        let any = |f: fn(&Shape) -> bool| shapes.iter().any(|(_, s)| f(s));
-        for (flag, word) in [
-            (any(|s| s.rez), "rez"),
-            (any(|s| s.appledouble), "appledouble"),
-            (any(|s| s.nested), "nested-archive"),
-            (any(|s| s.lost), "lost-fork"),
-        ] {
-            if flag {
-                item.source.holds.push(word);
+    let mut games = Vec::new();
+    for (game, input, index, _) in collections {
+        let Some(input) = input else { continue };
+        games.push(game.name());
+        ctx.game = game;
+        ctx.index = match index {
+            Some(p) => {
+                let html = std::fs::read(p).unwrap_or_else(|e| {
+                    eprintln!("can't read {}: {e}", p.display());
+                    std::process::exit(1)
+                });
+                let idx = ambrosia::Index::new(ambrosia::parse(&String::from_utf8_lossy(&html)));
+                eprintln!(
+                    "{}: index: {} entries from {}",
+                    game.name(),
+                    idx.len(),
+                    p.display()
+                );
+                idx
             }
+            None => ambrosia::Index::empty(),
+        };
+        ctx.nova = ctx.bases.get(&game).cloned();
+        let downloads = list_downloads(input).unwrap_or_else(|e| {
+            eprintln!("can't list {}: {e}", input.display());
+            std::process::exit(1)
+        });
+        let mut downloads = join_parts(downloads, &mut ctx);
+        if let Some(only) = &args.only {
+            downloads.retain(|d| {
+                d.file_name.contains(only.as_str())
+                    || d.parts.iter().any(|p| p.file_name.contains(only.as_str()))
+            });
         }
-        eprintln!(
-            "[{}/{}] {}/{}: {}",
-            i + 1,
-            downloads.len(),
-            d.category,
-            d.file_name,
-            item.status
-        );
-        summary.items += 1;
-        *summary.by_status.entry(item.status.into()).or_default() += 1;
-        *summary
-            .by_category
-            .entry(d.category.clone())
-            .or_default()
-            .entry(item.status.into())
-            .or_default() += 1;
-        // Counted by download: each part of a plug-in in parts on its own.
-        for (kind, shape) in &shapes {
-            if kind == "zip" {
-                let z = summary.zips.entry(d.category.clone()).or_default();
-                z.zips += 1;
-                z.with_rez += shape.rez as usize;
-                z.with_appledouble_forks += shape.appledouble as usize;
-                z.with_nested_mac_archives += shape.nested as usize;
-                z.with_lost_forks += shape.lost as usize;
+        downloads.retain(|d| {
+            let Some(n) = ambrosia::number(&d.file_name) else {
+                return true;
+            };
+            let id = n.to_string();
+            match LEFT_OUT.iter().find(|(x, _)| *x == id) {
+                Some(&(_, why)) => {
+                    eprintln!("{}/{}: left out: {why}", d.category, d.file_name);
+                    summary.left_out.push(LeftOut {
+                        id,
+                        file: d.file_name.clone(),
+                        why,
+                    });
+                    false
+                }
+                None => true,
             }
+        });
+        for (i, d) in downloads.iter().enumerate() {
+            let (mut item, shapes) = convert(d, &mut ctx);
+            archive_status(&mut item);
+            let any = |f: fn(&Shape) -> bool| shapes.iter().any(|(_, s)| f(s));
+            for (flag, word) in [
+                (any(|s| s.rez), "rez"),
+                (any(|s| s.appledouble), "appledouble"),
+                (any(|s| s.nested), "nested-archive"),
+                (any(|s| s.lost), "lost-fork"),
+            ] {
+                if flag {
+                    item.source.holds.push(word);
+                }
+            }
+            eprintln!(
+                "{} [{}/{}] {}/{}: {}",
+                game_dir(game),
+                i + 1,
+                downloads.len(),
+                d.category,
+                d.file_name,
+                item.status
+            );
+            summary.items += 1;
+            *summary.by_status.entry(item.status.into()).or_default() += 1;
+            *summary
+                .by_game
+                .entry(item.game.into())
+                .or_default()
+                .entry(item.status.into())
+                .or_default() += 1;
+            // By category within Nova's archive, as before; EV's and EVO's as "<game>/<category>".
+            let cat = match game {
+                Game::Nova => d.category.clone(),
+                g => format!("{}/{}", game_dir(g), d.category),
+            };
+            *summary
+                .by_category
+                .entry(cat.clone())
+                .or_default()
+                .entry(item.status.into())
+                .or_default() += 1;
+            // Counted by download: each part of a plug-in in parts on its own.
+            for (kind, shape) in &shapes {
+                if kind == "zip" {
+                    let z = summary.zips.entry(cat.clone()).or_default();
+                    z.zips += 1;
+                    z.with_rez += shape.rez as usize;
+                    z.with_appledouble_forks += shape.appledouble as usize;
+                    z.with_nested_mac_archives += shape.nested as usize;
+                    z.with_lost_forks += shape.lost as usize;
+                }
+            }
+            items.push(item);
         }
-        items.push(item);
     }
     let _ = std::fs::remove_dir_all(&work);
 
     let index = Index {
         format: 1,
-        game: GAME,
+        games,
         converter: BY,
         summary,
         items,
@@ -1741,7 +1981,7 @@ mod tests {
     fn addresses() {
         let sha = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
         assert_eq!(
-            archive_path("3396", sha, "3396_Indie Valk 2.evn"),
+            archive_path(Game::Nova, "3396", sha, "3396_Indie Valk 2.evn"),
             "archive/evn/3396/9f86d081884c/3396_Indie_Valk_2.evn"
         );
         // One `_` for each character, however many bytes it takes.

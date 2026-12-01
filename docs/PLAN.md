@@ -247,8 +247,10 @@ too: [EV](https://www.cytheraguides.com/archives/ambrosia_addons/ev/),
     `.ev` or `.evo`. **SpacePort** 1.3.2 does this port. It's by Michael Hewitt, Brian Norwood and
     andrews05, its source is published, and it was updated in April 2025. The community ported the
     EV Override plug-in library with it (about 300 files, on archive.org) and EV Classic's too.
-    - Build ours on SpacePort's rules, with its authors' OK, rather than from scratch: a port has
-      to match how *EV Override for Nova* and *EV Classic for Nova* numbered everything.
+    - We write our own porter (the owner, 2026-12-01), not on SpacePort's code: from the EV and
+      EV Override Bibles' layouts, with the numbering read off *EV Override for Nova* and *EV
+      Classic for Nova* by comparing their records with the originals'. A port has to match how
+      those TCs numbered everything, so the plug-ins play with them.
     - Porting isn't fully automatic. SpacePort comes with a porting guide. It writes music as AIFF,
       which Nova can't play, so the batch tool converts it to MP3. And the EVO library warns its
       plug-ins aren't fully debugged.
@@ -401,7 +403,8 @@ converter's porting rules all come from it, so they can't drift apart.
 - **Nova: done.** `tools/nova_types.py` reads ResForge's Nova templates (MIT) and writes
   [plugin-types-nova.md](plugin-types-nova.md): all 23 data types, every field with its offset.
   Each type's computed size matches its records in Nova's own files.
-- **EV and EV Override: to do,** from SpacePort's source, with its authors' OK.
+- **EV and EV Override: to do,** our own (the owner, 2026-12-01): the layouts from the EV and EV
+  Override Bibles, the mapping onto Nova's from comparing the originals' records with the TCs'.
 
 **One library for plug-in files.** A Rust crate reads and writes `.rez` files, resource forks, the
 simple archive formats and our own files. The batch converter, the launcher, the conflict view and
@@ -441,14 +444,19 @@ back, and every resource must come back the same.
   forks, 69 another Mac archive (mostly MacBinary, which the converter opens), 7 lost forks, 9
   something else. The survey above counted by name; these come from the files' bytes.
 - **Run it:** `evn-convert /Volumes/Nope/EVN_Files generated/plugins --index "/Volumes/Nope/EVN
-  Addons.html" --nova-files "<EV Nova>/Nova Files"`. StuffIt, Compact Pro, RAR and 7-Zip archives
+  Addons.html" --nova-files "<EV Nova>/Nova Files"`, and for EV Override's and EV's archives
+  `--evo /Volumes/Nope/EVO_Files --evo-index /Volumes/Nope/EVO_FilesList.htm --evo-files "<EV
+  Override for Nova>/Nova Files" --ev /Volumes/Nope/EV_Files --ev-files "<EV Classic for
+  Nova>/Nova Files"`. StuffIt, Compact Pro, RAR and 7-Zip archives
   need The Unarchiver's `unar` on the PATH (`brew install unar`); without it they're listed as
   `needs-unar`. `--explain <file> --work generated/explain` shows what one download unpacks to.
   What it found about the archive's files is in [plugin-format.md](plugin-format.md), sections 4
   to 6.
+- **EV and EV Override listed (2026-12-01):** 758 downloads (EV Override 237, EV 521), 540 of them
+  plug-ins marked `needs-port`, with their originals and pictures offered.
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
-  archives; EV and EV Override (`.ev`, `.evo`) after SpacePort's rules; the boot check on each
-  converted file.
+  archives; port EV and EV Override plug-ins (`.ev`, `.evo`) with our own porter; the boot check
+  on each converted file.
 
 **EV Edit** ([evedit.net](https://evedit.net), after M5). A plug-in editor for Windows, macOS and
 Linux:
@@ -662,8 +670,8 @@ To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too
   - We convert the whole Ambrosia add-on archive ahead of time and post it as `.evn`, `.evo` and
     `.ev` files with an index. The project's author hosts it. The batch tool runs `unar` on our
     machine, so the launcher never ships it.
-- The converter: build it on SpacePort and andrews05's converters, with their authors' OK
-  (recommended), or write our own from the formats.
+- The converter: decided (2026-12-01): our own, from the formats. For EV and EV Override plug-ins
+  too: we don't wait for SpacePort's authors.
 - Hosting for evedit.net: a static site plus object storage for the files (recommended:
   Cloudflare Pages and R2 under evedit.net, with an archive.org mirror), and the address authors
   write to for a takedown.
