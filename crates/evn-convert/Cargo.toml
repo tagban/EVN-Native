@@ -1,0 +1,13 @@
+[package]
+name = "evn-convert"
+version.workspace = true
+edition.workspace = true
+description = "Batch converter: a folder of EV Nova add-on downloads to .evn files and an index.json"
+license = "MIT"
+publish = false
+
+[dependencies]
+evfiles = { path = "../evfiles" }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }

@@ -1,0 +1,1127 @@
+//! evn-convert: turns a folder of EV Nova add-on downloads into `.evn` files and an `index.json`.
+//!
+//! ```text
+//! evn-convert <downloads> <output> [--index "EVN Addons.html"] [--nova-files <dir>] [--unar <path> | --no-unar] [--only <text>]
+//! ```
+//!
+//! `<downloads>` holds one folder per category (`Plugins`, `Cheats`, `Guides`, `Utilities`,
+//! `Misc`), as Ambrosia's archive is laid out. Each file or folder in them is one item. Each item
+//! that holds a Nova plug-in becomes `<output>/<category>/<name>.evn`; every item gets an entry in
+//! `<output>/index.json`, with its status. See docs/plugin-format.md section 6.
+//!
+//! The downloads are only read. StuffIt and the like are unpacked by `unar` into a scratch folder
+//! inside `<output>`, which is removed afterwards. Nothing from a download is run.
+
+mod ambrosia;
+mod unar;
+
+use evfiles::evn::{self, Converted, Entry as EvnEntry, PluginJson, Source};
+use evfiles::plugin::{What, classify};
+use evfiles::sniff::sniff;
+use evfiles::unpack::{Unpacked, Unpacker};
+use evfiles::{MacFile, OsType, ResourceFile, rez, sha256_hex};
+use serde::Serialize;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+
+const BY: &str = concat!("evn-convert ", env!("CARGO_PKG_VERSION"));
+const GAME: &str = "EV Nova";
+
+struct Args {
+    input: PathBuf,
+    output: PathBuf,
+    index: Option<PathBuf>,
+    nova_files: Option<PathBuf>,
+    unar: Option<PathBuf>,
+    no_unar: bool,
+    only: Option<String>,
+    explain: Vec<PathBuf>,
+}
+
+fn usage() -> ! {
+    eprintln!(
+        "usage: evn-convert <downloads> <output> [--index <saved index page>] [--nova-files <dir>] [--unar <path> | --no-unar] [--only <text>]\n       evn-convert --explain <file>...   (what a download unpacks to, and what each file is)"
+    );
+    std::process::exit(2)
+}
+
+fn parse_args() -> Args {
+    let mut pos = Vec::new();
+    let mut a = Args {
+        input: PathBuf::new(),
+        output: PathBuf::new(),
+        index: None,
+        nova_files: None,
+        unar: None,
+        no_unar: false,
+        only: None,
+        explain: Vec::new(),
+    };
+    let mut explain = false;
+    let mut it = std::env::args().skip(1);
+    while let Some(arg) = it.next() {
+        let mut val = || it.next().unwrap_or_else(|| usage());
+        match arg.as_str() {
+            "--index" => a.index = Some(val().into()),
+            "--nova-files" => a.nova_files = Some(val().into()),
+            "--unar" => a.unar = Some(val().into()),
+            "--no-unar" => a.no_unar = true,
+            "--only" => a.only = Some(val()),
+            "--explain" => explain = true,
+            "-h" | "--help" => usage(),
+            s if s.starts_with("--") => usage(),
+            _ => pos.push(PathBuf::from(arg)),
+        }
+    }
+    if explain {
+        a.explain = pos;
+        if a.explain.is_empty() {
+            usage();
+        }
+        return a;
+    }
+    if pos.len() != 2 {
+        usage();
+    }
+    a.output = pos.pop().unwrap();
+    a.input = pos.pop().unwrap();
+    a
+}
+
+// ---------------------------------------------------------------------------------------------
+// index.json
+
+#[derive(Serialize)]
+struct Index {
+    format: u32,
+    game: &'static str,
+    converter: &'static str,
+    summary: Summary,
+    items: Vec<Item>,
+}
+
+#[derive(Serialize, Default)]
+struct Summary {
+    items: usize,
+    by_status: BTreeMap<String, usize>,
+    by_category: BTreeMap<String, BTreeMap<String, usize>>,
+    /// What the downloads that are zips hold, per category: the survey in docs/PLAN.md.
+    zips: BTreeMap<String, ZipSurvey>,
+}
+
+#[derive(Serialize, Default, Clone)]
+struct ZipSurvey {
+    zips: usize,
+    with_rez: usize,
+    with_appledouble_forks: usize,
+    with_nested_mac_archives: usize,
+    with_lost_forks: usize,
+}
+
+#[derive(Serialize, Default)]
+struct Item {
+    /// The Ambrosia add-on number: the number the file name starts with.
+    id: Option<u32>,
+    name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    author: Option<String>,
+    category: String,
+    game: &'static str,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    tc: bool,
+    status: &'static str,
+    /// The `.evn`, relative to index.json.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    size: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sha256: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    files: Vec<String>,
+    /// Resources by type, over all its `.rez` files.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    resources: BTreeMap<String, usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    changes: Option<Changes>,
+    source: ItemSource,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    converted: Option<ItemConverted>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ambrosia: Option<AmbrosiaInfo>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    unopened: Vec<UnopenedOut>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    notes: Vec<String>,
+}
+
+/// Against the game's own Nova Files: resources it adds, and resources it replaces.
+#[derive(Serialize, Default)]
+struct Changes {
+    added: BTreeMap<String, usize>,
+    replaced: BTreeMap<String, usize>,
+}
+
+#[derive(Serialize, Default)]
+struct ItemSource {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ambrosia_id: Option<u32>,
+    file: String,
+    size: u64,
+    sha256: String,
+    /// What the download is: `zip`, `binhex`, `stuffit5`, `rez`, `folder`...
+    kind: String,
+    /// What was found inside: `rez` (Windows .rez files), `appledouble` (Mac forks kept as `._`
+    /// files), `nested-archive` (another Mac archive inside), `lost-fork` (Mac files that lost
+    /// their forks).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    holds: Vec<&'static str>,
+}
+
+#[derive(Serialize)]
+struct ItemConverted {
+    from: String,
+    by: &'static str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    via: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct AmbrosiaInfo {
+    category: String,
+    size: String,
+    date: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rating: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    votes: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    downloads: Option<u32>,
+}
+
+#[derive(Serialize)]
+struct UnopenedOut {
+    path: String,
+    kind: &'static str,
+    size: usize,
+    why: String,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reading the downloads
+
+struct Download {
+    category: String,
+    path: PathBuf,
+    file_name: String,
+}
+
+fn list_downloads(input: &Path) -> std::io::Result<Vec<Download>> {
+    let mut out = Vec::new();
+    let mut top: Vec<_> = std::fs::read_dir(input)?.collect::<std::io::Result<_>>()?;
+    top.sort_by_key(|e| e.file_name());
+    for cat in top {
+        let cat_name = cat.file_name().to_string_lossy().to_string();
+        if cat_name.starts_with('.') {
+            continue;
+        }
+        if !cat.file_type()?.is_dir() {
+            out.push(Download {
+                category: "Other".into(),
+                path: cat.path(),
+                file_name: cat_name,
+            });
+            continue;
+        }
+        let mut items: Vec<_> = std::fs::read_dir(cat.path())?.collect::<std::io::Result<_>>()?;
+        items.sort_by_key(|e| e.file_name());
+        for e in items {
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') {
+                continue;
+            }
+            out.push(Download {
+                category: cat_name.clone(),
+                path: e.path(),
+                file_name: name,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// A file as the Mac has it: on macOS, its own resource fork too (files players bring may have one).
+fn read_mac_file(path: &Path, name: String) -> std::io::Result<MacFile> {
+    let data = std::fs::read(path)?;
+    #[cfg(target_os = "macos")]
+    let rsrc = std::fs::read(path.join("..namedfork/rsrc")).unwrap_or_default();
+    #[cfg(not(target_os = "macos"))]
+    let rsrc = Vec::new();
+    Ok(MacFile {
+        name,
+        data,
+        rsrc,
+        ..Default::default()
+    })
+}
+
+/// The download's files with their paths, its size, and its SHA-256. A folder's SHA-256 is that of
+/// a listing of its files' paths and SHA-256s.
+/// A download's files (with their paths), its size, its SHA-256 and what kind of file it is.
+type Read = (Vec<(String, MacFile)>, u64, String, String);
+
+fn read_download(d: &Download) -> std::io::Result<Read> {
+    if !d.path.is_dir() {
+        let f = read_mac_file(&d.path, d.file_name.clone())?;
+        let kind = if f.data.is_empty() {
+            "empty"
+        } else {
+            sniff(&f.name, &f.data).label()
+        };
+        let (size, sha) = (f.data.len() as u64, sha256_hex(&f.data));
+        return Ok((vec![(d.file_name.clone(), f)], size, sha, kind.into()));
+    }
+    let mut files = Vec::new();
+    let mut stack = vec![(d.path.clone(), d.file_name.clone())];
+    while let Some((dir, rel)) = stack.pop() {
+        let mut entries: Vec<_> = std::fs::read_dir(&dir)?.collect::<std::io::Result<_>>()?;
+        entries.sort_by_key(|e| e.file_name());
+        for e in entries {
+            let name = e.file_name().to_string_lossy().to_string();
+            let path = format!("{rel}/{name}");
+            let ft = e.file_type()?;
+            if ft.is_dir() {
+                stack.push((e.path(), path));
+            } else if ft.is_file() {
+                files.push((path, read_mac_file(&e.path(), name)?));
+            }
+        }
+    }
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    let listing: String = files
+        .iter()
+        .map(|(p, f)| format!("{p}\0{}\n", sha256_hex(&f.data)))
+        .collect();
+    let size = files.iter().map(|(_, f)| f.data.len() as u64).sum();
+    Ok((files, size, sha256_hex(listing.as_bytes()), "folder".into()))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Naming files inside the .evn
+
+/// A path component Windows accepts, so the unpacked `.evn` works in CE on Windows.
+fn windows_safe(c: &str) -> String {
+    let s: String = c
+        .chars()
+        .map(|ch| {
+            if ch.is_control() || "\\:*?\"<>|".contains(ch) {
+                '_'
+            } else {
+                ch
+            }
+        })
+        .collect();
+    let s = s.trim_end_matches(['.', ' ']).trim_start().to_string();
+    if s.is_empty() { "_".into() } else { s }
+}
+
+fn with_suffix(path: &str, n: usize) -> String {
+    let (dir, base) = match path.rfind('/') {
+        Some(i) => (&path[..=i], &path[i + 1..]),
+        None => ("", path),
+    };
+    match base.rfind('.') {
+        Some(dot) if dot > 0 => format!("{dir}{} {n}{}", &base[..dot], &base[dot..]),
+        _ => format!("{dir}{base} {n}"),
+    }
+}
+
+/// Strips folders every path shares (except `Nova Files` and `Nova Plug-ins`, which mean something
+/// to the game), makes each part Windows-safe, and makes the paths unique ignoring case.
+fn tidy_paths(paths: &[String]) -> Vec<String> {
+    let mut parts: Vec<Vec<String>> = paths
+        .iter()
+        .map(|p| p.split('/').map(str::to_string).collect())
+        .collect();
+    while let Some(first) = parts.first().and_then(|p| p.first()).cloned() {
+        let meaningful =
+            ["nova files", "nova plug-ins", "plug-ins"].contains(&first.to_lowercase().as_str());
+        if meaningful || !parts.iter().all(|p| p.len() >= 2 && p[0] == first) {
+            break;
+        }
+        for p in &mut parts {
+            p.remove(0);
+        }
+    }
+    let mut seen = HashSet::new();
+    parts
+        .into_iter()
+        .map(|p| {
+            let path = p
+                .iter()
+                .map(|c| windows_safe(c))
+                .collect::<Vec<_>>()
+                .join("/");
+            let mut candidate = path.clone();
+            let mut n = 2;
+            while !seen.insert(candidate.to_lowercase()) {
+                candidate = with_suffix(&path, n);
+                n += 1;
+            }
+            candidate
+        })
+        .collect()
+}
+
+fn looks_like_archive_name(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    [".hqx", ".bin", ".sit", ".sitx", ".sea", ".zip", ".cpt"]
+        .iter()
+        .any(|e| lower.ends_with(e))
+}
+
+/// The output name: the download's name without its wrapper extensions.
+fn stem(file_name: &str) -> String {
+    let exts = [
+        ".hqx", ".bin", ".sit", ".sitx", ".sea", ".zip", ".cpt", ".rez", ".gz", ".dmg", ".rar",
+        ".7z", ".macbin",
+    ];
+    let mut s = file_name.to_string();
+    loop {
+        let lower = s.to_lowercase();
+        match exts
+            .iter()
+            .find(|e| lower.ends_with(*e) && s.len() > e.len())
+        {
+            Some(e) => s.truncate(s.len() - e.len()),
+            None => break,
+        }
+    }
+    windows_safe(s.trim())
+}
+
+// ---------------------------------------------------------------------------------------------
+// Converting one download
+
+struct Ctx {
+    output: PathBuf,
+    index: ambrosia::Index,
+    nova: Option<HashSet<(OsType, i16)>>,
+    unar: Option<unar::Unar>,
+    used_names: HashSet<String>,
+}
+
+struct Plug {
+    path: String,
+    resources: ResourceFile,
+    /// The original `.rez` bytes, kept as they are; `None` for a converted fork or a repaired `.rez`.
+    original: Option<Vec<u8>>,
+    /// It was a Windows `.rez` (not a Mac resource fork).
+    from_rez: bool,
+    via: Vec<&'static str>,
+}
+
+#[derive(Default)]
+struct Shape {
+    rez: bool,
+    appledouble: bool,
+    nested: bool,
+    lost: bool,
+}
+
+const MAC_WRAPPERS: [&str; 9] = [
+    "binhex",
+    "macbinary",
+    "stuffit",
+    "stuffit5",
+    "stuffitx",
+    "compactpro",
+    "rar",
+    "7z",
+    "disk image",
+];
+
+fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
+    let mut shape = Shape::default();
+    let amb = ctx.index.find(&d.file_name).cloned();
+    let id = ambrosia::number(&d.file_name);
+    let mut item = Item {
+        id,
+        name: amb
+            .as_ref()
+            .map(|a| a.name.clone())
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| stem(&d.file_name)),
+        description: amb
+            .as_ref()
+            .map(|a| a.description.clone())
+            .filter(|s| !s.is_empty()),
+        author: amb
+            .as_ref()
+            .map(|a| a.author.clone())
+            .filter(|a| !a.is_empty() && a != "Anonymous"),
+        category: d.category.clone(),
+        game: GAME,
+        ambrosia: amb.as_ref().map(|a| AmbrosiaInfo {
+            category: a.category.clone(),
+            size: a.size.clone(),
+            date: a.date.clone(),
+            rating: a.rating,
+            votes: a.votes,
+            downloads: a.downloads,
+        }),
+        ..Default::default()
+    };
+
+    let (files, size, sha, kind) = match read_download(d) {
+        Ok(x) => x,
+        Err(e) => {
+            item.status = "error";
+            item.notes.push(format!("can't read the download: {e}"));
+            return (item, shape);
+        }
+    };
+    item.source = ItemSource {
+        ambrosia_id: id,
+        file: d.file_name.clone(),
+        size,
+        sha256: sha.clone(),
+        kind,
+        holds: Vec::new(),
+    };
+    if files
+        .iter()
+        .all(|(_, f)| f.data.is_empty() && f.rsrc.is_empty())
+    {
+        item.status = "missing";
+        item.notes.push("the download is empty (0 bytes)".into());
+        return (item, shape);
+    }
+
+    let unpacked: Unpacked = match ctx.unar.as_mut() {
+        Some(u) => Unpacker::with_external(u).unpack_files(files),
+        None => Unpacker::new().unpack_files(files),
+    };
+    item.notes.extend(unpacked.problems.iter().cloned());
+    for u in &unpacked.unopened {
+        item.unopened.push(UnopenedOut {
+            path: u.path.clone(),
+            kind: u.kind.label(),
+            size: u.size,
+            why: u.why.clone(),
+        });
+    }
+    shape.nested = !unpacked.unopened.is_empty();
+
+    let mut plugs: Vec<Plug> = Vec::new();
+    let (mut media, mut docs) = (Vec::new(), Vec::new());
+    let (mut other_game, mut lost, mut broken, mut programs) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for leaf in unpacked.leaves {
+        if leaf.via.iter().skip(1).any(|w| MAC_WRAPPERS.contains(w)) {
+            shape.nested = true;
+        }
+        if leaf.via.contains(&"appledouble") && !leaf.file.rsrc.is_empty() {
+            shape.appledouble = true;
+        }
+        match classify(&leaf.file) {
+            What::Rez { resources, repairs } => {
+                shape.rez = true;
+                if resources.is_empty() {
+                    item.notes
+                        .push(format!("{}: a .rez with no resources; left out", leaf.path));
+                } else {
+                    // A .rez that needed repairs is written anew; any other is kept byte for byte.
+                    let original = if repairs.is_empty() {
+                        Some(leaf.file.data)
+                    } else {
+                        None
+                    };
+                    for r in &repairs {
+                        item.notes.push(format!("{}: repaired: {r}", leaf.path));
+                    }
+                    plugs.push(Plug {
+                        path: leaf.path,
+                        resources,
+                        original,
+                        from_rez: true,
+                        via: leaf.via,
+                    });
+                }
+            }
+            What::NovaFork { resources, warning } => {
+                if let Some(w) = warning {
+                    item.notes.push(format!("{}: {w}", leaf.path));
+                }
+                if resources.is_empty() {
+                    item.notes.push(format!(
+                        "{}: a resource fork with no resources; left out",
+                        leaf.path
+                    ));
+                } else {
+                    plugs.push(Plug {
+                        path: leaf.path,
+                        resources,
+                        original: None,
+                        from_rez: false,
+                        via: leaf.via,
+                    });
+                }
+            }
+            What::OtherGame { why, .. } => other_game.push(format!("{}: {why}", leaf.path)),
+            What::LostFork => lost.push(leaf.path),
+            What::Pilot => item.notes.push(format!(
+                "{}: a Nova pilot (a saved game), not a plug-in",
+                leaf.path
+            )),
+            What::Media { ext } => {
+                let path = if leaf.path.to_lowercase().ends_with(ext) {
+                    leaf.path
+                } else {
+                    format!("{}{ext}", leaf.path)
+                };
+                media.push((path, leaf.file.data));
+            }
+            What::Document => docs.push((leaf.path, leaf.file.data)),
+            What::Program => programs.push(leaf.path),
+            What::Junk => {}
+            What::Broken(why) => broken.push(format!("{}: {why}", leaf.path)),
+        }
+    }
+    shape.lost = !lost.is_empty();
+
+    for p in &plugs {
+        let mut ids = HashSet::new();
+        let dups = p
+            .resources
+            .resources
+            .iter()
+            .filter(|r| !ids.insert((r.kind, r.id)))
+            .count();
+        if dups > 0 {
+            item.notes.push(format!("{}: {dups} resources share a type and ID with another in the same file; kept as they are", p.path));
+        }
+    }
+    // A download can hold the same plug-in twice (a Mac copy and a Windows one): keep one.
+    plugs.sort_by_key(|p| !p.from_rez);
+    let mut seen: HashMap<String, String> = HashMap::new();
+    plugs.retain(|p| {
+        let digest = p.resources.digest();
+        if let Some(first) = seen.get(&digest) {
+            item.notes.push(format!(
+                "{}: the same resources as {first}; left out",
+                p.path
+            ));
+            return false;
+        }
+        seen.insert(digest, p.path.clone());
+        true
+    });
+    if plugs.iter().any(|p| p.from_rez) && plugs.iter().any(|p| !p.from_rez) {
+        item.notes.push("holds both Windows .rez files and Mac plug-ins that differ; check they aren't two copies of one plug-in".into());
+    }
+    for x in &other_game {
+        item.notes.push(format!(
+            "{x}; not converted (EV and EV Override plug-ins are ported later)"
+        ));
+    }
+    for x in &broken {
+        item.notes.push(x.clone());
+    }
+    for x in &lost {
+        item.notes.push(format!(
+            "{x}: 0 bytes; a Mac file whose resource fork was lost"
+        ));
+    }
+    for x in &programs {
+        item.notes.push(format!("{x}: a program; left out"));
+    }
+
+    if plugs.is_empty() && media.is_empty() {
+        let needs_unar = unpacked.unopened.iter().any(|u| u.kind.needs_unar());
+        item.status = if !other_game.is_empty() {
+            "needs-port"
+        } else if needs_unar {
+            "needs-unar"
+        } else if !unpacked.unopened.is_empty() {
+            "unsupported"
+        } else if !lost.is_empty() {
+            "missing"
+        } else if !broken.is_empty() || (!unpacked.problems.is_empty() && docs.is_empty()) {
+            "error"
+        } else if item.source.kind == "other" && looks_like_archive_name(&d.file_name) {
+            item.notes.push(format!(
+                "named like an archive, but it's {} bytes of something else: a broken download",
+                item.source.size
+            ));
+            "missing"
+        } else {
+            "not-a-plugin"
+        };
+        return (item, shape);
+    }
+    if plugs.is_empty() {
+        item.notes.push("movies or music only; no resources".into());
+    }
+
+    // Lay out the .evn: the .rez files in load order, then movies and music, then documents.
+    let mut raw_paths: Vec<String> = Vec::new();
+    for p in &plugs {
+        let lower = p.path.to_lowercase();
+        raw_paths.push(if !p.from_rez && !lower.ends_with(".rez") {
+            format!("{}.rez", p.path)
+        } else {
+            p.path.clone()
+        });
+    }
+    raw_paths.extend(media.iter().map(|(p, _)| p.clone()));
+    raw_paths.extend(docs.iter().map(|(p, _)| p.clone()));
+    item.tc = raw_paths
+        .iter()
+        .any(|p| p.split('/').any(|c| c.eq_ignore_ascii_case("Nova Files")));
+    let paths = tidy_paths(&raw_paths);
+    let (rez_paths, rest) = paths.split_at(plugs.len());
+    let (media_paths, doc_paths) = rest.split_at(media.len());
+
+    let mut order: Vec<usize> = (0..plugs.len()).collect();
+    order.sort_by_key(|&i| rez_paths[i].to_lowercase());
+    let mut entries: Vec<EvnEntry> = Vec::new();
+    for &i in &order {
+        let data = plugs[i]
+            .original
+            .clone()
+            .unwrap_or_else(|| rez::write(&plugs[i].resources));
+        entries.push(EvnEntry {
+            path: rez_paths[i].clone(),
+            data,
+        });
+    }
+    let mut m: Vec<(String, Vec<u8>)> = media_paths
+        .iter()
+        .cloned()
+        .zip(media.into_iter().map(|(_, d)| d))
+        .collect();
+    m.sort_by_key(|(p, _)| p.to_lowercase());
+    let mut dc: Vec<(String, Vec<u8>)> = doc_paths
+        .iter()
+        .cloned()
+        .zip(docs.into_iter().map(|(_, d)| d))
+        .collect();
+    dc.sort_by_key(|(p, _)| p.to_lowercase());
+    item.files = entries
+        .iter()
+        .map(|e| e.path.clone())
+        .chain(m.iter().map(|(p, _)| p.clone()))
+        .collect();
+    entries.extend(m.into_iter().map(|(path, data)| EvnEntry { path, data }));
+    entries.extend(dc.into_iter().map(|(path, data)| EvnEntry { path, data }));
+
+    let from = if plugs.is_empty() {
+        "media"
+    } else if plugs.iter().any(|p| !p.from_rez) {
+        "mac-resource-fork"
+    } else {
+        "rez"
+    };
+    let mut via: Vec<String> = Vec::new();
+    for p in &plugs {
+        for w in &p.via {
+            if !via.iter().any(|v| v == w) {
+                via.push(w.to_string());
+            }
+        }
+    }
+    let mut resources: BTreeMap<String, usize> = BTreeMap::new();
+    let mut changes = Changes::default();
+    for p in &plugs {
+        for r in &p.resources.resources {
+            *resources.entry(r.kind.text()).or_default() += 1;
+            if let Some(nova) = &ctx.nova {
+                let side = if nova.contains(&(r.kind, r.id)) {
+                    &mut changes.replaced
+                } else {
+                    &mut changes.added
+                };
+                *side.entry(r.kind.text()).or_default() += 1;
+            }
+        }
+    }
+    item.resources = resources;
+    if ctx.nova.is_some() {
+        item.changes = Some(changes);
+    }
+
+    let plugin = PluginJson {
+        format: evn::FORMAT,
+        name: item.name.clone(),
+        version: None,
+        author: item.author.clone(),
+        game: GAME.into(),
+        game_min_version: None,
+        category: d.category.clone(),
+        tc: item.tc,
+        files: item.files.clone(),
+        source: Some(Source {
+            ambrosia_id: id,
+            file: d.file_name.clone(),
+            sha256: sha,
+        }),
+        converted: Some(Converted {
+            from: from.into(),
+            by: BY.into(),
+            status: "converted".into(),
+            via: via.clone(),
+        }),
+    };
+    let bytes = match evn::write(&plugin, &entries) {
+        Ok(b) => b,
+        Err(e) => {
+            item.status = "error";
+            item.notes.push(format!("writing the .evn failed: {e}"));
+            return (item, shape);
+        }
+    };
+    // Read it back: every resource must be there, the same.
+    if let Err(e) = verify(
+        &bytes,
+        &plugin,
+        &order.iter().map(|&i| &plugs[i]).collect::<Vec<_>>(),
+    ) {
+        item.status = "error";
+        item.notes
+            .push(format!("the .evn didn't read back the same: {e}"));
+        return (item, shape);
+    }
+
+    let mut name = format!("{}/{}.evn", windows_safe(&d.category), stem(&d.file_name));
+    let mut n = 2;
+    while !ctx.used_names.insert(name.to_lowercase()) {
+        name = format!(
+            "{}/{} {n}.evn",
+            windows_safe(&d.category),
+            stem(&d.file_name)
+        );
+        n += 1;
+    }
+    let out_path = ctx.output.join(&name);
+    if let Err(e) = std::fs::create_dir_all(out_path.parent().unwrap())
+        .and_then(|_| std::fs::write(&out_path, &bytes))
+    {
+        item.status = "error";
+        item.notes
+            .push(format!("can't write {}: {e}", out_path.display()));
+        return (item, shape);
+    }
+    item.status = "converted";
+    item.file = Some(name);
+    item.size = Some(bytes.len());
+    item.sha256 = Some(sha256_hex(&bytes));
+    item.converted = Some(ItemConverted {
+        from: from.into(),
+        by: BY,
+        via,
+    });
+    (item, shape)
+}
+
+fn verify(bytes: &[u8], plugin: &PluginJson, plugs: &[&Plug]) -> Result<(), String> {
+    let (back, entries) = evn::read(bytes).map_err(|e| e.to_string())?;
+    if &back != plugin {
+        return Err("plugin.json differs".into());
+    }
+    for f in &plugin.files {
+        if !entries.iter().any(|e| &e.path == f) {
+            return Err(format!("{f} is listed but missing"));
+        }
+    }
+    let rez_entries: Vec<&EvnEntry> = entries.iter().filter(|e| rez::is_rez(&e.data)).collect();
+    if rez_entries.len() < plugs.len() {
+        return Err(format!(
+            "{} .rez files written, {} read back",
+            plugs.len(),
+            rez_entries.len()
+        ));
+    }
+    for (p, e) in plugs.iter().zip(rez_entries) {
+        let rf = rez::read(&e.data).map_err(|err| format!("{}: {err}", e.path))?;
+        p.resources
+            .compare(&rf)
+            .map_err(|err| format!("{}: {err}", e.path))?;
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------------------------
+
+fn load_nova_files(dir: &Path) -> std::io::Result<HashSet<(OsType, i16)>> {
+    let mut set = HashSet::new();
+    for e in std::fs::read_dir(dir)? {
+        let p = e?.path();
+        if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("rez")) {
+            let rf = rez::read(&std::fs::read(&p)?)
+                .map_err(|e| std::io::Error::other(format!("{}: {e}", p.display())))?;
+            set.extend(rf.resources.iter().map(|r| (r.kind, r.id)));
+        }
+    }
+    Ok(set)
+}
+
+fn explain(paths: &[PathBuf], unar: Option<PathBuf>) {
+    let work = std::env::temp_dir().join(format!("evn-convert-explain-{}", std::process::id()));
+    let mut unar = unar.map(|p| unar::Unar::new(p, work.clone()));
+    for path in paths {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let d = Download {
+            category: String::new(),
+            path: path.clone(),
+            file_name: name,
+        };
+        let (files, size, sha, kind) = match read_download(&d) {
+            Ok(x) => x,
+            Err(e) => {
+                println!("{}: {e}", path.display());
+                continue;
+            }
+        };
+        println!("{} ({kind}, {size} bytes, sha256 {sha})", path.display());
+        let u = match unar.as_mut() {
+            Some(x) => Unpacker::with_external(x).unpack_files(files),
+            None => Unpacker::new().unpack_files(files),
+        };
+        for l in &u.leaves {
+            let f = &l.file;
+            let what = match classify(f) {
+                What::Rez { resources, repairs } => format!(
+                    "Windows .rez, {} resources{}",
+                    resources.len(),
+                    if repairs.is_empty() {
+                        String::new()
+                    } else {
+                        format!("; repaired: {}", repairs.join("; "))
+                    }
+                ),
+                What::NovaFork { resources, warning } => format!(
+                    "Nova plug-in (fork), {} resources{}",
+                    resources.len(),
+                    warning.map(|w| format!("; {w}")).unwrap_or_default()
+                ),
+                What::OtherGame { resources, why, .. } => {
+                    format!("other game ({why}), {} resources", resources.len())
+                }
+                What::LostFork => "lost fork".into(),
+                What::Pilot => "pilot".into(),
+                What::Media { ext } => format!("movie or music ({ext})"),
+                What::Document => "document".into(),
+                What::Program => "program".into(),
+                What::Junk => "left out".into(),
+                What::Broken(why) => format!("broken: {why}"),
+            };
+            let t = |o: Option<OsType>| o.map(|t| t.text()).unwrap_or_else(|| "-".into());
+            println!(
+                "  {}  [{}]  type {} creator {}  data {} rsrc {}  -> {what}",
+                l.path,
+                l.via.join(" > "),
+                t(f.file_type),
+                t(f.creator),
+                f.data.len(),
+                f.rsrc.len()
+            );
+            if matches!(classify(f), What::Document | What::Junk)
+                && !f.rsrc.is_empty()
+                && let Ok(rf) = evfiles::fork::read(&f.rsrc)
+            {
+                let types: Vec<String> = rf
+                    .count_by_type()
+                    .iter()
+                    .map(|(k, v)| format!("{k}x{v}"))
+                    .collect();
+                println!("      fork: {}", types.join(" "));
+            }
+        }
+        for x in &u.unopened {
+            println!(
+                "  unopened: {} ({}, {} bytes): {}",
+                x.path,
+                x.kind.label(),
+                x.size,
+                x.why
+            );
+        }
+        for p in &u.problems {
+            println!("  problem: {p}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&work);
+}
+
+fn main() {
+    let args = parse_args();
+    if !args.explain.is_empty() {
+        let unar = if args.no_unar {
+            None
+        } else {
+            args.unar.clone().or_else(unar::Unar::find)
+        };
+        return explain(&args.explain, unar);
+    }
+    let index = match &args.index {
+        Some(p) => {
+            let html = std::fs::read(p).unwrap_or_else(|e| {
+                eprintln!("can't read {}: {e}", p.display());
+                std::process::exit(1)
+            });
+            let idx = ambrosia::Index::new(ambrosia::parse(&String::from_utf8_lossy(&html)));
+            eprintln!("index: {} entries from {}", idx.len(), p.display());
+            idx
+        }
+        None => ambrosia::Index::empty(),
+    };
+    let nova = args.nova_files.as_ref().map(|p| {
+        load_nova_files(p).unwrap_or_else(|e| {
+            eprintln!("can't read Nova Files: {e}");
+            std::process::exit(1)
+        })
+    });
+    if let Err(e) = std::fs::create_dir_all(&args.output) {
+        eprintln!("can't create {}: {e}", args.output.display());
+        std::process::exit(1);
+    }
+    let work = args.output.join(".unar-work");
+    let unar = if args.no_unar {
+        None
+    } else {
+        args.unar.clone().or_else(unar::Unar::find)
+    };
+    match &unar {
+        Some(p) => eprintln!("unar: {}", p.display()),
+        None => eprintln!(
+            "unar: not found; StuffIt, Compact Pro, RAR and disk images are listed as needs-unar"
+        ),
+    }
+    let mut ctx = Ctx {
+        output: args.output.clone(),
+        index,
+        nova,
+        unar: unar.map(|p| unar::Unar::new(p, work.clone())),
+        used_names: HashSet::new(),
+    };
+
+    let mut downloads = list_downloads(&args.input).unwrap_or_else(|e| {
+        eprintln!("can't list {}: {e}", args.input.display());
+        std::process::exit(1)
+    });
+    if let Some(only) = &args.only {
+        downloads.retain(|d| d.file_name.contains(only.as_str()));
+    }
+
+    let mut summary = Summary::default();
+    let mut items = Vec::new();
+    for (i, d) in downloads.iter().enumerate() {
+        let (mut item, shape) = convert(d, &mut ctx);
+        for (flag, word) in [
+            (shape.rez, "rez"),
+            (shape.appledouble, "appledouble"),
+            (shape.nested, "nested-archive"),
+            (shape.lost, "lost-fork"),
+        ] {
+            if flag {
+                item.source.holds.push(word);
+            }
+        }
+        eprintln!(
+            "[{}/{}] {}/{}: {}",
+            i + 1,
+            downloads.len(),
+            d.category,
+            d.file_name,
+            item.status
+        );
+        summary.items += 1;
+        *summary.by_status.entry(item.status.into()).or_default() += 1;
+        *summary
+            .by_category
+            .entry(d.category.clone())
+            .or_default()
+            .entry(item.status.into())
+            .or_default() += 1;
+        if item.source.kind == "zip" {
+            let z = summary.zips.entry(d.category.clone()).or_default();
+            z.zips += 1;
+            z.with_rez += shape.rez as usize;
+            z.with_appledouble_forks += shape.appledouble as usize;
+            z.with_nested_mac_archives += shape.nested as usize;
+            z.with_lost_forks += shape.lost as usize;
+        }
+        items.push(item);
+    }
+    let _ = std::fs::remove_dir_all(&work);
+
+    let index = Index {
+        format: 1,
+        game: GAME,
+        converter: BY,
+        summary,
+        items,
+    };
+    let json = serde_json::to_string_pretty(&index).unwrap() + "\n";
+    let index_path = args.output.join("index.json");
+    if let Err(e) = std::fs::write(&index_path, json) {
+        eprintln!("can't write {}: {e}", index_path.display());
+        std::process::exit(1);
+    }
+
+    let s = &index.summary;
+    println!("{} items -> {}", s.items, index_path.display());
+    println!("by status:");
+    for (k, v) in &s.by_status {
+        println!("  {k:<14} {v:>5}");
+    }
+    println!("by category:");
+    for (cat, m) in &s.by_category {
+        let parts: Vec<String> = m.iter().map(|(k, v)| format!("{k} {v}")).collect();
+        println!("  {cat:<10} {}", parts.join(", "));
+    }
+    println!("zips:");
+    for (cat, z) in &s.zips {
+        println!(
+            "  {cat:<10} {} zips: {} with .rez, {} with AppleDouble forks, {} with nested Mac archives, {} with lost forks",
+            z.zips,
+            z.with_rez,
+            z.with_appledouble_forks,
+            z.with_nested_mac_archives,
+            z.with_lost_forks
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names() {
+        assert_eq!(stem("1558_Desc_Fixer.zip"), "1558_Desc_Fixer");
+        assert_eq!(
+            stem("1451_AdditiveColorTtab.bin.sit.hqx"),
+            "1451_AdditiveColorTtab"
+        );
+        assert_eq!(
+            stem("2087_StarWarsMap_1.0zip.zip"),
+            "2087_StarWarsMap_1.0zip"
+        );
+        assert_eq!(windows_safe("Plug: The Sequel?. "), "Plug_ The Sequel_");
+        let t = tidy_paths(&[
+            "Arpia v1.1/Arpia.rez".into(),
+            "Arpia v1.1/Read Me.txt".into(),
+            "Arpia v1.1/read me.txt".into(),
+        ]);
+        assert_eq!(t, vec!["Arpia.rez", "Read Me.txt", "read me 2.txt"]);
+        let t = tidy_paths(&["TC/Nova Files/a.rez".into(), "TC/Nova Files/b.rez".into()]);
+        assert_eq!(t, vec!["Nova Files/a.rez", "Nova Files/b.rez"]);
+    }
+}

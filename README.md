@@ -132,6 +132,8 @@ that has no stand-in stops the run and names itself.
 
 ```
 crates/recomp/     the recompiler, x86 -> C
+crates/evfiles/    plug-in files: .rez, resource forks, BinHex, MacBinary, AppleDouble, .evn
+crates/evn-convert/ the batch converter: a folder of add-on downloads to .evn files and index.json
 discovery/         Ghidra (Jython) post-scripts, codeblocks.py, verdicts.py
 tools/             discover.py, build.py, imports.py, ce_names.py, nova_types.py
 runtime/           what the generated C includes (guest.h, runtime.h, sse.h) and runtime.c

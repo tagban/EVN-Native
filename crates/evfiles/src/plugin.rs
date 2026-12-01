@@ -1,0 +1,281 @@
+//! What each file in a download is: a Nova plug-in (Windows `.rez` or Mac resource fork), an EV or
+//! EV Override plug-in, a Mac plug-in whose fork was lost, a movie or music file, a document, or
+//! something to leave out.
+
+use crate::nova;
+use crate::resource::{MacFile, OsType, ResourceFile};
+use crate::{fork, rez};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Game {
+    Nova,
+    Override,
+    Classic,
+}
+
+impl Game {
+    pub fn name(self) -> &'static str {
+        match self {
+            Game::Nova => "EV Nova",
+            Game::Override => "EV Override",
+            Game::Classic => "Escape Velocity",
+        }
+    }
+
+    /// The game a Mac file's Finder type says it's a plug-in for.
+    pub fn from_finder_type(t: Option<OsType>) -> Option<Game> {
+        let t = t?;
+        [
+            (nova::NOVA_PLUGIN, Game::Nova),
+            (nova::OVERRIDE_PLUGIN, Game::Override),
+            (nova::CLASSIC_PLUGIN, Game::Classic),
+        ]
+        .into_iter()
+        .find(|(code, _)| OsType::parse(code) == Some(t))
+        .map(|(_, g)| g)
+    }
+}
+
+#[derive(Debug)]
+pub enum What {
+    /// A Windows Nova `.rez`, read, with anything that had to be repaired to read it
+    /// ([`rez::read_repairing`]).
+    Rez {
+        resources: ResourceFile,
+        repairs: Vec<String>,
+    },
+    /// A Mac Nova plug-in: its resource fork, read, with a warning if its records look odd.
+    NovaFork {
+        resources: ResourceFile,
+        warning: Option<String>,
+    },
+    /// A Mac plug-in for another game, or with records in another layout: to be ported, later.
+    OtherGame {
+        resources: ResourceFile,
+        game: Option<Game>,
+        why: String,
+    },
+    /// A Mac file with neither fork: almost always a plug-in that lost its resource fork.
+    LostFork,
+    /// A Nova pilot (a saved game, Finder type `NpïL`), not a plug-in.
+    Pilot,
+    /// A movie or music file the game finds by name beside the `.rez` files, with the extension
+    /// the game expects (`.mov` or `.mp3`), which the name may lack.
+    Media { ext: &'static str },
+    /// A readme, picture or other document: kept as the author wrote it.
+    Document,
+    /// An application or other program: left out.
+    Program,
+    /// Desktop leftovers (`.DS_Store`, `Icon\r`...): left out.
+    Junk,
+    /// Claims to be a plug-in but can't be read.
+    Broken(String),
+}
+
+fn is_junk_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    matches!(
+        lower.as_str(),
+        ".ds_store"
+            | "icon\r"
+            | "thumbs.db"
+            | "desktop.ini"
+            | "desktop db"
+            | "desktop df"
+            | ".localized"
+    ) || lower.starts_with("._")
+        || lower == "icon"
+}
+
+const PROGRAM_TYPES: [&str; 9] = [
+    "APPL", "appl", "APPC", "APPD", "cdev", "INIT", "thng", "dfil", "FNDR",
+];
+
+fn is_program(f: &MacFile) -> bool {
+    let d = &f.data;
+    if d.starts_with(b"MZ") || d.starts_with(b"\x7fELF") || d.starts_with(b"Joy!peff") {
+        return true;
+    }
+    if d.len() >= 4 {
+        let m = u32::from_be_bytes(d[0..4].try_into().unwrap());
+        if matches!(
+            m,
+            0xFEEDFACE | 0xFEEDFACF | 0xCEFAEDFE | 0xCFFAEDFE | 0xCAFEBABE
+        ) {
+            return true;
+        }
+    }
+    f.file_type
+        .is_some_and(|t| PROGRAM_TYPES.iter().any(|p| OsType::parse(p) == Some(t)))
+}
+
+/// Empty files with these extensions are just empty, not plug-ins that lost their fork.
+const DOCUMENT_EXTENSIONS: [&str; 16] = [
+    ".txt", ".rtf", ".doc", ".pdf", ".htm", ".html", ".xml", ".css", ".js", ".jpg", ".gif", ".png",
+    ".md", ".log", ".ini", ".cfg",
+];
+
+fn is_pilot(f: &MacFile, rf: Option<&ResourceFile>) -> bool {
+    let pilot = OsType::parse("NpïL").unwrap();
+    f.file_type == Some(pilot)
+        || rf.is_some_and(|rf| !rf.is_empty() && rf.resources.iter().all(|r| r.kind == pilot))
+}
+
+/// `.mov` or `.mp3`, by name, Finder type or content (a Mac file often has no extension).
+fn media_ext(f: &MacFile) -> Option<&'static str> {
+    let lower = f.name.to_ascii_lowercase();
+    let d = &f.data;
+    let has_ext = lower.rsplit_once('.').is_some_and(|(_, e)| {
+        (1..=4).contains(&e.len()) && e.chars().all(|c| c.is_ascii_alphanumeric())
+    });
+    if lower.ends_with(".mov") || f.file_type == Some(OsType(*b"MooV")) {
+        return Some(".mov");
+    }
+    if lower.ends_with(".mp3")
+        || f.file_type == Some(OsType(*b"MPG3"))
+        || f.file_type == Some(OsType(*b"MP3 "))
+    {
+        return Some(".mp3");
+    }
+    if has_ext {
+        return None;
+    }
+    if d.starts_with(b"ID3") || (d.len() > 4 && d[0] == 0xFF && d[1] & 0xE0 == 0xE0) {
+        return Some(".mp3");
+    }
+    if d.len() >= 8
+        && [
+            b"moov", b"mdat", b"ftyp", b"wide", b"free", b"skip", b"pnot",
+        ]
+        .iter()
+        .any(|m| &d[4..8] == *m)
+    {
+        return Some(".mov");
+    }
+    None
+}
+
+pub fn classify(f: &MacFile) -> What {
+    if is_junk_name(&f.name) {
+        return What::Junk;
+    }
+    if rez::is_rez(&f.data) {
+        return match rez::read_repairing(&f.data) {
+            Ok((resources, repairs)) => What::Rez { resources, repairs },
+            Err(e) => What::Broken(format!(".rez doesn't read: {e}")),
+        };
+    }
+    let game = Game::from_finder_type(f.file_type);
+    if !f.rsrc.is_empty() {
+        match fork::read(&f.rsrc) {
+            Ok(rf) => {
+                if is_pilot(f, Some(&rf)) {
+                    return What::Pilot;
+                }
+                if is_program(f) && game.is_none() {
+                    return What::Program;
+                }
+                match game {
+                    Some(Game::Nova) => return nova_or_other(rf, true),
+                    Some(g) => {
+                        return What::OtherGame {
+                            resources: rf,
+                            game: Some(g),
+                            why: format!("a {} plug-in", g.name()),
+                        };
+                    }
+                    None if nova::has_game_types(&rf) => return nova_or_other(rf, false),
+                    // No Finder type (lost on the way), no data fork, no code, and resources the
+                    // game reads, such as a dialog or sounds: a plug-in.
+                    None if f.data.is_empty()
+                        && !nova::has_code(&rf)
+                        && nova::has_plugin_types(&rf) =>
+                    {
+                        let warning = Some(
+                            "no Finder type; taken as a Nova plug-in by its resources".to_string(),
+                        );
+                        return What::NovaFork {
+                            resources: rf,
+                            warning,
+                        };
+                    }
+                    None => {} // a readme's styles, an icon: the data fork is what matters
+                }
+            }
+            Err(e) if game.is_some() => {
+                return What::Broken(format!("resource fork doesn't read: {e}"));
+            }
+            Err(_) => {}
+        }
+    } else if f.data.is_empty() {
+        let lower = f.name.to_ascii_lowercase();
+        if is_pilot(f, None) || DOCUMENT_EXTENSIONS.iter().any(|e| lower.ends_with(e)) {
+            return What::Junk; // just an empty file
+        }
+        return What::LostFork;
+    }
+    if f.data.is_empty() {
+        return What::Junk; // a fork with nothing for the game, and no data
+    }
+    // A resource fork saved as an ordinary file (by a tool that copied the fork, not the file).
+    if fork::looks_like_fork(&f.data)
+        && let Ok(rf) = fork::read(&f.data)
+    {
+        if is_pilot(f, Some(&rf)) {
+            return What::Pilot;
+        }
+        if game.is_some() || nova::has_game_types(&rf) {
+            let mut as_fork = f.clone();
+            as_fork.rsrc = std::mem::take(&mut as_fork.data);
+            return match classify(&as_fork) {
+                What::NovaFork { resources, warning } => {
+                    let note = "a resource fork saved as a plain file";
+                    let warning = Some(match warning {
+                        Some(w) => format!("{note}; {w}"),
+                        None => note.to_string(),
+                    });
+                    What::NovaFork { resources, warning }
+                }
+                other => other,
+            };
+        }
+    }
+    if is_program(f) {
+        return What::Program;
+    }
+    if let Some(ext) = media_ext(f) {
+        return What::Media { ext };
+    }
+    What::Document
+}
+
+/// A Nova plug-in's fork, unless most of its records aren't Nova's sizes.
+fn nova_or_other(rf: ResourceFile, typed_nova: bool) -> What {
+    let (good, total) = nova::layout_matches(&rf);
+    if total > 0 && good * 2 < total {
+        let why = format!(
+            "{} of {total} records aren't Nova's sizes{}",
+            total - good,
+            if typed_nova {
+                " (though its Finder type says Nova)"
+            } else {
+                "; probably EV or EV Override"
+            }
+        );
+        if !typed_nova {
+            return What::OtherGame {
+                resources: rf,
+                game: None,
+                why,
+            };
+        }
+        return What::NovaFork {
+            resources: rf,
+            warning: Some(why),
+        };
+    }
+    What::NovaFork {
+        resources: rf,
+        warning: None,
+    }
+}
