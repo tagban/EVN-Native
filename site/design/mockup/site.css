@@ -183,6 +183,10 @@ h3 { font-size: 14px; }
 .status.converted { color: var(--converted); } .status.converted::before { background: var(--converted); }
 .status.ported { color: var(--ported); }   .status.ported::before { border: 2px solid var(--ported); width: 4px; height: 4px; }
 .status.missing { color: var(--text-dim); } .status.missing::before { content: "✕"; width: auto; height: auto; border-radius: 0; font-size: 10px; color: var(--text-dim); }
+/* index.json's other statuses: kept as they were, being ported, or not opened yet */
+.status.page, .status.asis, .status.not-a-plugin { color: var(--converted); } .status.page::before, .status.asis::before, .status.not-a-plugin::before { border: 1px solid var(--converted); width: 6px; height: 6px; border-radius: 0; }
+.status.needs-port { color: var(--ported); } .status.needs-port::before { border: 1px dashed var(--ported); width: 6px; height: 6px; }
+.status.unsupported { color: var(--text-dim); } .status.unsupported::before { content: "?"; width: auto; height: auto; border-radius: 0; font-size: 10px; color: var(--text-dim); }
 
 /* ---------- sprites: one strip of rotation frames per ship ---------- */
 .spr {

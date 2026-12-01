@@ -6,7 +6,7 @@ paths into this repository. This copies everything into one folder that works on
 
     generated/site-upload/
         index.html archive.html item.html library-doc.html submit.html key.html
-        site.css site.js keys.js
+        site.css site.js keys.js archive.js
         fonts/   the open fonts and their licences
         art/     the game's sprites, the TCs' scenes and their Sillycon font (run extract_art.py first)
         art/pics/  the sample items' own pictures (<id>-<sha256 first 12>.png) and pictures.js
@@ -51,16 +51,21 @@ AddCharset utf-8 .css .js
 </IfModule>
 
 <IfModule mod_headers.c>
-  <FilesMatch "\\.(html|css|js)$">
+  <FilesMatch "\\.(html|css|js|json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
+
+# archive/index.json is 3.3 MB; compressed, about a fifth of that
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE application/json
+</IfModule>
 """
 ROBOTS = "User-agent: *\nDisallow: /\n"
-# Pages, the stylesheet and the scripts are checked with the host on every visit, and each page asks
-# for site.css, site.js and keys.js by their content (site.css?v=<hash>), so a browser can never
-# pair a new page with an old stylesheet or script it kept from an earlier upload.
-VERSIONED = ['site.css', 'site.js', 'keys.js']
+# Pages, the stylesheet, the scripts and index.json are checked with the host on every visit, and
+# each page asks for site.css and its scripts by their content (site.css?v=<hash>), so a browser can
+# never pair a new page with an old stylesheet or script it kept from an earlier upload.
+VERSIONED = ['site.css', 'site.js', 'keys.js', 'archive.js']
 
 
 def main():

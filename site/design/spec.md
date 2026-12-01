@@ -13,6 +13,8 @@ The site should feel like landing at a spaceport in EV Nova. Each section is one
 
 Mockups: [mockup/](mockup/) (`index.html`, `archive.html`, `item.html`, `library-doc.html`), with
 `site.css` as the design system and `site.js` for the starfield, sprites and Cap'n Hector.
+`archive.js` reads the real archive for `archive.html` and `item.html` (`item.html?id=<id>`), so
+those two pages show every item; the library page is still a mockup.
 
 The section is called **Archive**, not Store, because nothing on the site costs anything (decided
 2026-11-30). The launcher's tab uses the same name.
@@ -171,6 +173,22 @@ stays still for anyone who asks for reduced motion.
 From `index.json` (fields sketched in [plugin-format.md](../../docs/plugin-format.md) section 6 and
 the plan). The saved Ambrosia index pages add the date, rating, votes and download count.
 
+- **Where the pages get it:** `evedit.net/archive/index.json`, else `files.evedit.net/archive/index.json`
+  when DreamHost doesn't answer, then `added.json` from the service and `ratings.json` for "Rating
+  now". Downloads and pictures load from `files.evedit.net`, at the items' paths. The Archive shows
+  120 tiles at a time, with "Show more" for the next. On this computer, `?index=/path/to/index.json`
+  reads a local copy.
+- **Statuses** as `index.json` gives them, with the words the site uses: `tested` Tested,
+  `converted` Converted, `ported` Ported, `needs-port` Porting (being moved onto Nova's engine, held
+  back until it's ready), `page` Web page, `asis` As is, `not-a-plugin` Not a plug-in (a saved pilot
+  or a program), `unsupported` Can't open (the converter can't open the original yet), and
+  `missing` Missing.
+- **The main download** is ours when the item has a `path`. Without one, the original is the main
+  download (utilities, guides with no game data, and items not converted). EV Classic for Nova and
+  EV Override for Nova have no `path` of ours, so their original zip is offered.
+- **Names** drop a StuffIt, BinHex, MacBinary or zip extension Ambrosia's index left on them
+  ("0 Mass Outfits.sit" shows as "0 Mass Outfits").
+
 | `index.json` field | Where it shows |
 | --- | --- |
 | `name`, `version` | tile, item title |
@@ -209,10 +227,10 @@ for Nova* and *EV Classic for Nova*.
   `path` is on R2. `of` is `shipyard`, `ship`, `planet`, `outfit` or `target`; the item page's
   caption says which ("The plug-in's own shipyard picture"). The converter also keeps a copy at
   `generated/plugins/pictures/<file>`.
-- **Where pages load it from.** The site's own files, not R2. The site's build copies each picture
-  into `pics/<id>-<first 12 hex digits of its SHA-256>.png` beside the pages. A page never waits
-  on R2, and a changed picture gets a new name, so it can be cached for a year. The launcher, and
-  anything else that reads `index.json`, uses the R2 address.
+- **Where pages load it from.** `files.evedit.net`, at its `path`, as the launcher does (decided
+  2026-12-01, with the live archive). The address holds the start of the picture's SHA-256, so a
+  changed picture gets a new address. Only `extract_art.py`'s stand-ins, which have no `path`, load
+  from the site's own `art/pics/`.
 - **How it's drawn.** Fitted to its box, with its width and height set so nothing jumps while it
   loads. A card's box is 164 x 92, the detail panel's 300 x 176, the item page's shipyard 240 x
   220. A smaller picture grows by whole steps, up to 3x on a card and 4x elsewhere, with sharp
@@ -403,8 +421,7 @@ Asked for 2026-12-01: players can rate every item, with no accounts.
   `npx wrangler d1 execute evedit-ratings --remote --command` and this SQL:
   `DELETE FROM ratings WHERE item = '…' AND at BETWEEN … AND …; DELETE FROM totals; INSERT INTO
   totals SELECT item, SUM(stars), COUNT(*) FROM ratings GROUP BY item;`
-- **Not yet set up.** It needs the owner's Cloudflare login (`npx wrangler login`), a D1 database,
-  the secret, and `archive/ids.txt` in the bucket. `wrangler.toml` lists the steps.
+- **Live** since 2026-12-01. The site reads and sets ratings at `api.evedit.net`.
 
 ## Thanks
 
@@ -707,12 +724,12 @@ the bytes if they don't match.
   vote, each on a pretend network of its own, sent as `X-Dev-IP`) to `generated/api-dev-keys.json`. Open the pages with `?api=http://127.0.0.1:8787`, which
   works only on `localhost` and `127.0.0.1`. `node site/api/test.mjs` tests ratings, the file
   checks, submitting, voting, key requests and the owner's tools.
-- **Until the service is live** (`API.live` in `site.js`), the submit page keeps what's sent in the
-  browser, with sample submissions, and the archive shows a sample published plug-in.
+- **With `API.live` false** in `site.js`, the submit and key pages keep what's sent in the browser,
+  with sample submissions, and ratings stay in the browser.
 
-**Not yet set up.** It needs, from the owner: the Cloudflare login, a second R2 bucket for waiting
-files (`evedit-pending`, private), a Turnstile site key and secret, the owner's launcher key, and
-the launcher's plug-ins screen option and owner's tools. `wrangler.toml` lists the steps.
+**Live** since 2026-12-01: `tools/setup_api.sh` put the service up, and `site.js` has `API.live` true
+and the Turnstile site key. Still to come: the launcher's plug-ins screen option and the owner's
+tools.
 
 ## To decide
 

@@ -1,26 +1,28 @@
 // evedit.net design mockup: starfield, phone menu, Cap'n Hector's visits.
 // Sprites are read from generated/site-art (the player's own game files, never committed).
 const ART = '../../../generated/site-art/';
+// Downloads, pictures and index.json's copy on Cloudflare R2 (spec: "Where the files live")
+const FILES = 'https://files.evedit.net/';
 
 /* ---------- api.evedit.net (spec: "Ratings", "Submitting a plug-in") ----------
-   live is false until the owner sets the service up: until then the submit page keeps what you send
-   in this browser, and the archive shows a sample of a published plug-in. turnstile is the bot
-   check's site key, from Cloudflare. On this computer only, ?api=http://127.0.0.1:8787 points the
-   pages at site/api/dev.mjs, for the rest of the visit. */
+   The service is live. With live false, the submit and key pages keep what you send in this browser
+   and ratings stay in it. turnstile is the bot check's site key, from Cloudflare (public: it's
+   meant to be in the page). On this computer only, ?api=http://127.0.0.1:8787 points the pages at
+   site/api/dev.mjs, for the rest of the visit. */
 /* ---------- the porting tracker (spec: "The porting tracker") ----------
    The converter publishes archive/porting.json on files.evedit.net. The home page shows a sample,
    marked as one, until the file loads: when the bucket doesn't yet let evedit.net read it (CORS),
    or with live false. On this computer only, ?porting=<path to a .json on this server> reads a
    local copy. */
 const PORTING = (() => {
-  const conf = { url: 'https://files.evedit.net/archive/porting.json', live: true };
+  const conf = { url: FILES + 'archive/porting.json', live: true };
   if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return conf;
   const dev = new URLSearchParams(location.search).get('porting');
   return dev && /^\/[\w./-]+\.json$/.test(dev) && !dev.includes('..') ? { url: dev, live: true } : conf;
 })();
 
 const API = (() => {
-  const conf = { base: 'https://api.evedit.net', live: false, turnstile: '' };
+  const conf = { base: 'https://api.evedit.net', live: true, turnstile: '0x4AAAAAAGbzBHHgExET1zIY' };
   if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return conf;
   let dev = new URLSearchParams(location.search).get('api');
   try { if (dev) sessionStorage.setItem('evedit-api', dev); else dev = sessionStorage.getItem('evedit-api'); } catch (e) {}
@@ -97,12 +99,11 @@ document.querySelectorAll('[data-ship]').forEach(ship);
 
 /* ---------- A plug-in's own picture ----------
    index.json's `picture` on an item: {file, path, width, height, size, sha256, of, from} (spec:
-   "Each plug-in's own picture"). The site keeps its own copy, pics/<id>-<first 12 of sha256>.png,
-   so pages never wait on R2. The mockup reads the pictures from pics/pictures.js (extract_art.py).
+   "Each plug-in's own picture"). Pages load it from files.evedit.net, at its path. Without a path
+   (extract_art.py's stand-ins) it's the site's own copy, art/pics/<id>-<first 12 of sha256>.png.
    A picture is drawn to fit a box: a smaller one grows by whole steps (2x, 3x), kept sharp, as the
    game's own sprites are; a bigger one shrinks to fit. */
-const PICTURES = window.PICTURES || {};
-function picURL(id, p) { return ART + 'pics/' + id + '-' + p.sha256.slice(0, 12) + '.png'; }
+function picURL(id, p) { return p.path ? FILES + p.path : ART + 'pics/' + id + '-' + p.sha256.slice(0, 12) + '.png'; }
 const PICTURE_OF = { shipyard: 'shipyard picture', ship: 'ship', planet: 'planet', outfit: 'outfit picture', target: 'targeting picture' };
 function fitPic(w, h, boxW, boxH, maxUp) {
   let k = Math.min(boxW / w, boxH / h);
@@ -275,30 +276,45 @@ function hail(who) {
   });
 }
 /* ---------- ratings: <div class="rate" data-rate="<item id>" data-avg="4.4" data-count="12"> ----------
-   One rating per item from each network, no account (spec: Ratings). The real site asks
-   api.evedit.net (GET and POST /v1/rating/<id>); the mockup keeps your rating in this browser and
-   starts from sample numbers. */
+   One rating per item from each network, no account (spec: Ratings). With the service live it reads
+   and sets the rating at api.evedit.net (GET and POST /v1/rating/<id>), starting from data-avg and
+   data-count (ratings.json) until it answers; otherwise it keeps your rating in this browser. */
 function rating(el) {
   const id = el.dataset.rate, key = 'rate-' + id;
-  let sum = (+el.dataset.avg || 0) * (+el.dataset.count || 0), count = +el.dataset.count || 0, mine = 0;
-  try { mine = +localStorage.getItem(key) || 0; } catch (e) {}
-  if (mine) { sum += mine; count += 1; }
+  // average and count include `mine`
+  let avg = +el.dataset.avg || 0, count = +el.dataset.count || 0, mine = 0, said = '';
+  if (!API.live) {
+    try { mine = +localStorage.getItem(key) || 0; } catch (e) {}
+    if (mine) { avg = (avg * count + mine) / (count + 1); count += 1; }
+  }
   function draw(hover) {
     const show = hover || mine;
     el.innerHTML = `
       <div class="row"><span class="lbl">Rating now</span>
-        <span class="now">${count ? `<b>${(sum / count).toFixed(1)}</b> of 5 · ${count} ${count === 1 ? 'player' : 'players'}` : 'No ratings yet'}</span></div>
+        <span class="now">${count ? `<b>${avg.toFixed(1)}</b> of 5 · ${count} ${count === 1 ? 'player' : 'players'}` : 'No ratings yet'}</span></div>
       <div class="row"><span class="stars-in" role="group" aria-label="Your rating">${[1, 2, 3, 4, 5].map(n =>
         `<button type="button" data-n="${n}" class="${n <= show ? 'lit' : ''}" aria-pressed="${n === mine}" aria-label="${n} of 5">★</button>`).join('')}</span>
-        <span class="mine">${mine ? `Yours: ${mine}. Change it any time, or <button type="button" data-n="0">take it back</button>.` : 'Rate it: no account needed.'}</span></div>`;
+        <span class="mine">${said || (mine ? `Yours: ${mine}. Change it any time, or <button type="button" data-n="0">take it back</button>.` : 'Rate it: no account needed.')}</span></div>`;
   }
-  el.addEventListener('click', e => {
+  function took(out) { avg = out.average || 0; count = out.count || 0; mine = out.mine || 0; }
+  async function send(n) {
+    const r = await fetch(API.base + '/v1/rating/' + encodeURIComponent(id),
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stars: n }) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(out.error ? out.error.charAt(0).toUpperCase() + out.error.slice(1) + '.' : 'Your rating wasn’t saved. Try again in a while.');
+    return out;
+  }
+  el.addEventListener('click', async e => {
     const b = e.target.closest('[data-n]'); if (!b) return;
     const n = +b.dataset.n;
-    if (mine) { sum -= mine; count -= 1; }
-    mine = n;
-    if (mine) { sum += mine; count += 1; }
-    try { mine ? localStorage.setItem(key, mine) : localStorage.removeItem(key); } catch (e) {}
+    said = '';
+    if (API.live) {
+      try { took(await send(n)); } catch (err) { said = String(err.message || 'Your rating wasn’t saved. Try again in a while.').replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'); }
+    } else {
+      const sum = avg * count - mine + n;
+      count += (n ? 1 : 0) - (mine ? 1 : 0); avg = count ? sum / count : 0; mine = n;
+      try { mine ? localStorage.setItem(key, mine) : localStorage.removeItem(key); } catch (e) {}
+    }
     draw();
     const again = el.querySelector(`.stars-in [data-n="${mine || 1}"]`); if (again) again.focus();
   });
@@ -306,6 +322,8 @@ function rating(el) {
   el.addEventListener('mouseleave', () => light(mine));
   function light(n) { el.querySelectorAll('.stars-in [data-n]').forEach(b => b.classList.toggle('lit', +b.dataset.n <= n)); }
   draw();
+  if (API.live) fetch(API.base + '/v1/rating/' + encodeURIComponent(id), { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : null).then(out => { if (out) { took(out); draw(); } }).catch(() => {});
 }
 document.querySelectorAll('[data-rate]').forEach(rating);
 

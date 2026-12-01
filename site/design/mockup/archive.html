@@ -57,7 +57,12 @@
   .tool-ico { width: 56px; height: 44px; background: linear-gradient(#3a3a42, #16161a); border-color: #6a6a72; border-radius: 4px; }
   .tool-ico::before { content: ""; position: absolute; inset: 7px 9px; border: 2px solid var(--accent); box-shadow: 0 0 6px var(--accent-dim); }
   .tile .tag { position: absolute; right: 6px; top: 8px; }
-  .empty { padding: 40px; text-align: center; color: var(--text-dim); }
+  .empty { padding: 40px; text-align: center; color: var(--text-dim); grid-column: 1 / -1; }
+  .tile .meta > span:last-child { white-space: nowrap; }
+  .more { padding: 14px; display: flex; justify-content: center; border-top: 1px solid var(--grid); }
+  .more[hidden] { display: none; }
+  .detail .parts { font-size: 11.5px; color: var(--text-dim); margin: 0; padding: 0 4px 6px; list-style: none; }
+  .bar .fill.plain { background: linear-gradient(90deg, #26262c, #55555e); box-shadow: none; }
 
   .detail { position: sticky; top: 84px; }
   .detail .viewport { height: 200px; display: grid; place-items: center; border-bottom: 2px solid var(--accent); }
@@ -125,7 +130,7 @@
   <div class="arch-head">
     <div>
       <h1>Archive</h1>
-      <p class="dim">1,962 files from the Ambrosia add-on archive, converted for EVN-Native. Free, as they always were.</p>
+      <p class="dim" id="arch-sum">The add-ons from Ambrosia’s archive, converted for EVN-Native. Free, as they always were.</p>
     </div>
     <div class="head-acts">
       <a class="btn" href="submit.html">Submit a plug-in</a>
@@ -134,11 +139,11 @@
   </div>
 
   <div class="tabs" role="tablist" aria-label="Game">
-    <button role="tab" data-game="all" aria-selected="true">All<span class="n">1,962</span></button>
-    <button role="tab" data-game="evn">EV Nova<span class="n">1,204</span></button>
-    <button role="tab" data-game="evo">EV Override<span class="n">235</span></button>
-    <button role="tab" data-game="ev">Escape Velocity<span class="n">523</span></button>
-    <button role="tab" data-game="tc">Other TCs</button>
+    <button role="tab" data-game="all" aria-selected="true">All<span class="n"></span></button>
+    <button role="tab" data-game="evn">EV Nova<span class="n"></span></button>
+    <button role="tab" data-game="evo">EV Override<span class="n"></span></button>
+    <button role="tab" data-game="ev">Escape Velocity<span class="n"></span></button>
+    <button role="tab" data-game="tc">Other TCs<span class="n"></span></button>
   </div>
 
   <button class="btn block filters-btn" id="filters-btn" aria-expanded="false">Filters</button>
@@ -149,14 +154,7 @@
       <ul class="list" id="cats"></ul>
       <div class="divider"></div>
       <h3>Status</h3>
-      <div class="checks" id="statuses">
-        <label><input type="checkbox" value="tested" checked><span class="status tested">Tested</span></label>
-        <label><input type="checkbox" value="converted" checked><span class="status converted">Converted</span></label>
-        <label><input type="checkbox" value="ported" checked><span class="status ported">Ported</span></label>
-        <label><input type="checkbox" value="page" checked><span class="status converted">Web page</span></label>
-        <label><input type="checkbox" value="asis" checked><span class="status converted">As is</span></label>
-        <label><input type="checkbox" value="missing" checked><span class="status missing">Missing</span></label>
-      </div>
+      <div class="checks" id="statuses"></div>
       <div class="checks"><label><input type="checkbox" id="tconly"> TCs only</label></div>
       <div class="divider"></div>
       <h3>Sort</h3>
@@ -170,19 +168,14 @@
       </select>
       <div class="divider"></div>
       <h3>The archive so far</h3>
-      <div class="bars">
-        <div class="bar"><span class="lbl">Tested</span><span class="track"><span class="fill tested" style="width:9%;display:block"></span></span><span class="v">170</span></div>
-        <div class="bar"><span class="lbl">Converted</span><span class="track"><span class="fill converted" style="width:52%;display:block"></span></span><span class="v">1,020</span></div>
-        <div class="bar"><span class="lbl">Ported</span><span class="track"><span class="fill ported" style="width:23%;display:block"></span></span><span class="v">451</span></div>
-        <div class="bar"><span class="lbl">Missing</span><span class="track"><span class="fill missing" style="width:2%;display:block"></span></span><span class="v">21</span></div>
-      </div>
-      <p class="note">Sample numbers. On the real site they come from index.json.</p>
+      <div class="bars" id="so-far"></div>
     </div></aside>
 
     <section class="results frame" aria-live="polite"><div class="in">
       <div class="plate"><span class="led"></span><h2 id="rtitle">Everything</h2></div>
       <div class="banner" id="banner" hidden></div>
-      <div class="tiles" id="tiles" role="listbox" aria-label="Results"></div>
+      <div class="tiles" id="tiles" role="listbox" aria-label="Results"><div class="empty">Loading the archive…</div></div>
+      <div class="more" id="more" hidden><button class="btn" id="more-btn">Show more</button></div>
     </div></section>
 
     <aside class="detail frame" id="detail"><div class="in"></div></aside>
@@ -195,235 +188,166 @@
       <h3>About these files</h3>
       <p>Every plug-in belongs to its author. Ambrosia hosted them; these are converted copies, offered beside the original files, with each readme kept inside. To have one taken down, write to <span class="mono">takedown@evedit.net</span>.</p>
     </div>
-    <div><h3>Archive</h3><a href="submit.html">Submit a plug-in</a><a href="#">index.json</a><a href="#">Originals</a><a href="#">Mirror on archive.org</a></div>
+    <div><h3>Archive</h3><a href="submit.html">Submit a plug-in</a><a href="archive/index.json">index.json</a></div>
     <div><h3>Statuses</h3><a href="#">What they mean</a><a href="#">Report a problem</a></div>
     <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
   </div>
 </footer>
 </div>
-<div class="mock-note">Mockup · real entries from the saved Ambrosia index; statuses are samples</div>
-<script src="../../../generated/site-art/pics/pictures.js"></script>
 <script src="site.js"></script>
+<script src="archive.js"></script>
 <script>
-// A slice of index.json, as the real site would load it. Entries are from Ambrosia's saved
-// index (names, sizes, dates, downloads, ratings); statuses and thumbnails are samples.
-// orig: the original file's format and size, from the owner's archive (null: nothing in it to offer).
-const GAMES = { evn: 'EV Nova', evo: 'EV Override', ev: 'Escape Velocity', tc: 'Other TCs' };
-const EXT = { evn: '.evn', evo: '.evo', ev: '.ev', tc: '.evn' };
-const CATS = {
-  all: [['Plug-ins', 1289], ['Cheats', 363], ['Guides', 106], ['Utilities', 196], ['Misc', 8]],
-  evn: [['Plug-ins', 832], ['Cheats', 208], ['Guides', 60], ['Utilities', 96], ['Misc', 8]],
-  evo: [['Plug-ins', 60], ['Cheats', 90], ['Guides', 30], ['Utilities', 55]],
-  ev:  [['Plug-ins', 397], ['Cheats', 65], ['Guides', 16], ['Utilities', 45]],
-  tc:  [['Plug-ins', 0]],
-};
-const SAY = {
-  tested: 'Loads, and someone has played it.',
-  converted: 'Only the format changed. It loads; nobody has played it here yet.',
-  ported: 'Moved from the original game onto the Nova engine. Nobody has played it yet.',
-  missing: 'The saved original is broken or empty, so there’s nothing to convert. Have a good copy? Send it in.',
-  missingKept: 'Our converter can’t open the saved original. It’s offered as it is, in case it opens on an old Mac. Have a good copy? Send it in.',
-  page: 'Readable as a web page in the library. The original file is kept too.',
-  asis: 'Kept as downloaded, for history. Most need classic Mac OS or old Windows.',
-};
-const STATUS_WORD = { tested: 'Tested', converted: 'Converted', ported: 'Ported', missing: 'Missing', page: 'Web page', asis: 'As is' };
-const ITEMS = [
-  { id: 1891, name: 'PlugPack V18', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '14 MB', orig: ['.zip', '14 MB'], date: '2008-02-13', dl: 44417, rating: 4.19, votes: 318, author: 'unnamed in the index', thumb: { ship: 'starbridge', f: 40, s: 2 },
-    desc: 'A package of 10 separate plug-ins, so you can choose your favourite features: 201 new outfits (bank accounts, Starbridge D/E upgrades, fake IDs, crew quarters, Vell-os abilities and more), new ships for escorts and for you, your own shipyard in Spica, and new starting characters.' },
-  { id: 2024, name: 'Ship Variants 1.0.6', game: 'evn', cat: 'Plug-ins', status: 'tested', size: '56 KB', orig: ['.sit.hqx', '56 KB'], date: '2003-07-15', dl: 52715, rating: 4.08, votes: 254, author: 'unnamed in the index', thumb: { ship: 'valkyrie', f: 320, s: 2 },
-    desc: 'Lets you buy every variant of every ship in Nova, and variant fighter bays. Not a cheat: you have to be able to buy the regular version of a ship before you can buy its variants.' },
-  { id: 1183, name: 'All Ships Available', game: 'evn', cat: 'Cheats', status: 'converted', size: '18 KB', orig: ['.bin', '18 KB'], date: '2002-03-23', dl: 38193, rating: 3.46, votes: 52, author: 'JB', thumb: { ship: 'leviathan', f: 220 },
-    desc: 'Buy any ship at any shipyard. Prices and capabilities are unchanged.' },
-  { id: 1171, name: '1 Million', game: 'evn', cat: 'Cheats', status: 'converted', size: '5.9 KB', orig: ['.sit', '5.9 KB'], date: '2002-04-05', dl: 34148, rating: 3.20, votes: 50, author: 'Mr. Guru', thumb: { ship: 'krypt-pod', f: 90, s: 1.6 },
-    desc: 'Accept the mission in the Mission BBS, land on the same planet, and collect a million credits. As many times as you like.' },
-  { id: 1908, name: 'Polycon EV 1.0', game: 'evn', cat: 'Plug-ins', tc: true, status: 'converted', size: '7.7 MB', orig: ['.sit.hqx', '7.7 MB'], date: '2002-10-21', dl: 33746, rating: 3.87, votes: 172, author: 'AnubisTTP', thumb: { ship: 'arachnid', f: 140 },
-    needs: 'PolyconShips 1.0, PolyconGraphics 1 to 4',
-    desc: 'A total conversion for EV Nova, with all new ships, outfits and systems.' },
-  { id: 1590, name: 'EV Override for Nova 1.1.1', game: 'evn', cat: 'Plug-ins', tc: true, status: 'tested', size: '8.6 MB', orig: ['.zip', '8.6 MB'], date: '2011-02-13', dl: 32173, rating: 4.18, votes: 114, author: 'Andrew Simmonds', thumb: { ship: 'evo-ue-cruiser', f: 30 },
-    desc: 'Ambrosia Software’s EV Override on the EV Nova engine: a faithful reproduction of the second game in the series, made to look and feel like the original.' },
-  { id: 1584, name: 'EV Classic for Nova 1.1.1', game: 'evn', cat: 'Plug-ins', tc: true, status: 'tested', size: '7.5 MB', orig: ['.zip', '7.5 MB'], date: '2011-02-13', dl: 31220, rating: 4.20, votes: 123, author: 'Andrew Simmonds', thumb: { ship: 'ev-confederate-cruiser', f: 60, s: 1.3 },
-    desc: 'The original Escape Velocity on the EV Nova engine: a faithful reproduction of the first game in the series, with the same classic gameplay.' },
-  { id: 1445, name: 'Paint Station Prime', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '580 KB', orig: ['.sit.hqx', '580 KB'], date: '2002-03-25', dl: 28325, rating: 3.78, votes: 64, author: 'AAC', thumb: { art: 'station-d' },
-    desc: 'Two new stations, one in Sol and one in Kel’ariy, each with 17 paint outfits.' },
-  { id: 1567, name: 'Doomsday 1.5', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '3.5 MB', orig: ['.sit.hqx', '3.5 MB'], date: '2002-04-30', dl: 27759, rating: 3.57, votes: 61, author: 'unnamed in the index', thumb: { art: 'station-a' },
-    desc: 'Replaces a system to the north with Wormwood and its station Apocalypse, home of Doomsday Industries: advanced technology, eight expensive ships, and the first five missions of a storyline.' },
-  { id: 1471, name: 'ARPIA2', game: 'evn', cat: 'Plug-ins', status: 'missing', size: '83 B', orig: null, date: '2007-06-08', dl: 25693, rating: 4.30, votes: 214, author: 'Peter “Pace” Craddock', thumb: { ship: 'vellos-arrow', f: 20, s: 1.6 },
-    desc: 'A massive plug-in with three storylines woven in parallel. The saved download is only an 83-byte link page; the plug-in itself still has to be found.' },
-  { id: 1402, name: 'EVN Walkthroughs', game: 'evn', cat: 'Guides', status: 'page', size: '192 KB', orig: ['.zip', '192 KB'], date: '2007-06-19', dl: 24440, rating: 4.14, votes: 14, author: 'unnamed in the index', thumb: { doc: 1 },
-    desc: 'Walkthroughs for EV Nova’s mission strings: how to begin each storyline, and how to carry on from any point.' },
-  { id: 1441, name: '3-D Shield Bubbles 1.0.7', game: 'evn', cat: 'Plug-ins', status: 'converted', size: '239 KB', orig: ['.hqx', '239 KB'], date: '2004-01-06', dl: 23641, rating: 3.97, votes: 115, author: 'Alexander Salokat', thumb: { ship: 'thunderhead', f: 300, s: 2 },
-    desc: 'A 3-D shield glow for all 288 of EV Nova 1.0.7’s ships, in 15 sizes.' },
-  { id: 2202, name: 'EVNEW 1.0.4', game: 'evn', cat: 'Utilities', status: 'asis', size: '493 KB', orig: ['.zip', '493 KB'], date: '2004-08-12', dl: 19555, rating: 4.19, votes: 32, author: 'unnamed in the index', thumb: { tool: 1 },
-    desc: 'Escape Velocity: Nova Editor for Windows. Edits all 23 of Nova’s own resource types, plus pictures, sprites, sounds and strings.' },
-  { id: 2244, name: 'NovaTools', game: 'evn', cat: 'Utilities', status: 'asis', size: '143 KB', orig: ['.sit', '143 KB'], date: '2002-03-15', dl: 17031, rating: 4.00, votes: 16, author: 'wOOtWare', thumb: { tool: 1 },
-    desc: 'ResEdit editors for EV Nova’s resources.' },
-  { id: 3216, name: 'NeoPlanets Beta 2', game: 'evn', cat: 'Plug-ins', status: 'tested', size: '4.5 MB', orig: ['.zip', '4.5 MB'], date: '2009-03-14', dl: 15225, rating: 4.19, votes: 129, author: 'TheBluePlanet', thumb: { art: 'planet-c' },
-    desc: 'Replaces the planet graphics with new, larger ones. A beta, but a major graphical upgrade.' },
-  { id: 1558, name: 'Dësc Fixer', game: 'evn', cat: 'Plug-ins', status: 'missing', size: '123 B', orig: null, date: '2003-11-10', dl: 2091, rating: 3.00, votes: 2, author: 'unnamed in the index', thumb: { ship: 'shuttle', f: 90, s: 2.5 },
-    desc: 'Fixes typos and grammar in over 60 of EV Nova’s descriptions. The saved file is 123 bytes, so a good copy is needed.' },
-  { id: 2404, name: 'Aliens 1.2.2', game: 'evo', cat: 'Plug-ins', status: 'ported', size: '6.5 KB', orig: ['.sit.hqx', '6.7 KB'], date: '', dl: 0, author: 'from the EVO index', thumb: { ship: 'evo-azdgari-warship', f: 220, s: 1.3 }, desc: 'Description to come from the saved EV Override index.' },
-  { id: 2394, name: 'Warblade', game: 'evo', cat: 'Plug-ins', status: 'ported', size: '113 KB', orig: ['.bin', '116 KB'], date: '', dl: 0, author: 'from the EVO index', thumb: { ship: 'evo-krait', f: 50, s: 2.6 }, desc: 'Description to come from the saved EV Override index.' },
-  { id: 1089, name: 'The Frontier', game: 'ev', cat: 'Plug-ins', status: 'ported', size: '2.9 MB', orig: ['.sea.hqx', '3 MB'], date: '', dl: 0, author: 'from the EV index', thumb: { ship: 'ev-bulk-freighter', f: 130, s: 1.3 }, desc: 'Description to come from the saved EV index.' },
-  { id: 780, name: 'Brotherhood of the Kestrel', game: 'ev', cat: 'Plug-ins', status: 'ported', size: '6.9 MB', orig: ['.sit', '7.3 MB'], date: '', dl: 0, author: 'from the EV index', thumb: { ship: 'ev-kestrel', f: 45, s: 2 }, desc: 'Description to come from the saved EV index.' },
-  { id: 887, name: 'Flight Academy', game: 'ev', cat: 'Plug-ins', status: 'ported', size: '55 KB', orig: ['.sit.hqx', '56 KB'], date: '', dl: 0, author: 'from the EV index', thumb: { ship: 'ev-shuttlecraft', f: 0, s: 3 }, desc: 'Description to come from the saved EV index.' },
-];
-// Plug-ins sent in and published since: added.json (spec: "Going live: added.json"), in index.json's
-// shape. They go after the archive's items, in the order they were published. The mockup shows a
-// sample until the service is live.
-const SAMPLE_ADDED = [{
-  id: 'red-wing', name: 'Red Wing', version: '1.0', category: 'Plugins', game: 'EV Nova', status: 'tested',
-  description: 'A fast courier with a cockpit view and a shipyard picture of its own. Sold at Earth and at New Ceylon.\n\nSample: this is how a plug-in sent in and voted in shows.',
-  file: 'redwing.zip', size: 405120, path: 'archive/evn/red-wing/000000000000/redwing.zip', source: { file: 'redwing.zip', size: 405120, kind: 'submitted' },
-  author: 'Wing Maker', credits: [{ what: 'shield sprites', from: '3-D Shield Bubbles', by: 'Alexander Salokat' }],
-  submitted: { nickname: 'Wing Maker', seq: 1 },
-}];
-const CAT_WORD = { Plugins: 'Plug-ins', Cheats: 'Cheats', Guides: 'Guides', Misc: 'Misc' };
-const GAME_CODE = { 'EV Nova': 'evn', 'EV Override': 'evo', 'Escape Velocity': 'ev' };
-const SENT_SHIP = { Plugins: 'shuttle', Cheats: 'krypt-pod', Misc: 'shuttle' };
-function human(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
-function fromAdded(a) {
-  const game = GAME_CODE[a.game] || 'tc', ext = f => (f.match(/(\.(sit|zip|hqx|bin|rez|evn|evo|ev))+$/i) || [''])[0].toLowerCase();
-  return {
-    id: a.id, name: a.name + (a.version ? ' ' + a.version : ''), game, tc: game === 'tc', tcName: game === 'tc' ? a.game : null,
-    cat: CAT_WORD[a.category] || a.category, status: a.status, size: human(a.size),
-    orig: a.source && a.source.path ? [ext(a.source.file), human(a.source.size)] : null,
-    dl: 0, date: '', author: a.author, sentBy: a.submitted && a.submitted.nickname, credits: a.credits || [], ext: ext(a.file),
-    desc: a.description || '', thumb: a.category === 'Guides' ? { doc: 1 } : { ship: SENT_SHIP[a.category] || 'shuttle', f: 90, s: 2 }, isNew: true,
-  };
-}
-async function loadAdded() {
-  if (!API.live) return SAMPLE_ADDED;
-  try { const r = await fetch(API.base + '/v1/added.json'); return r.ok ? (await r.json()).items || [] : []; } catch (e) { return []; }
-}
-const same = (a, b) => String(a) === String(b);
+// The archive: index.json's items, then the plug-ins published since (archive.js). Ratings now come
+// from ratings.json. A page of tiles at a time; "Show more" adds the next.
+let ITEMS = [], NOW = {}, CATS = {};
+const PAGE = 120;
 const BANNERS = {
   evn: '<span>Everything here needs EV Nova. The launcher gets Community Edition for you.</span>',
-  evo: '<span>Everything here runs on <b>EV Override for Nova</b>, by Andrew Simmonds.</span><a class="btn" href="#" data-id="1590">Get EV Override for Nova</a>',
-  ev: '<span>Everything here runs on <b>EV Classic for Nova</b>, by Andrew Simmonds.</span><a class="btn" href="#" data-id="1584">Get EV Classic for Nova</a>',
+  evo: '<span>Everything here runs on <b>EV Override for Nova</b>, by Andrew Simmonds.</span><a class="btn" href="item.html?id=1590">Get EV Override for Nova</a>',
+  ev: '<span>Everything here runs on <b>EV Classic for Nova</b>, by Andrew Simmonds.</span><a class="btn" href="item.html?id=1584">Get EV Classic for Nova</a>',
   tc: '<span>Total conversions made for Nova, and plug-ins made for them. Each plays as its own game.</span>',
 };
-// ?by=<maker> shows one maker's add-ons (the thanks list on the home page links here).
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const who = s => String(s || '').toLowerCase().replace(/[“”"]/g, '').trim();
-const st = { game: 'all', cat: null, q: '', by: '', sort: 'dl', statuses: new Set(Object.keys(STATUS_WORD)), tconly: false, sel: 1891 };
+// The bars under "The archive so far"
+const FILL = { tested: 'tested', converted: 'converted', ported: 'ported', 'needs-port': 'ported', missing: 'missing', unsupported: 'missing' };
+// ?by=<maker> shows one maker's add-ons: the ones whose index entry or description names them (the
+// thanks list on the home page links here). ?q= searches, ?item=<id> opens one.
+const st = { game: 'all', cat: null, q: '', by: '', sort: 'dl', statuses: new Set(Object.keys(STATUS_WORD)), tconly: false, sel: null, shown: PAGE };
+const inGame = (it, g) => g === 'all' || it.game === g || (g === 'tc' && it.tc);
+const n = x => x.toLocaleString();
 
-function thumbHTML(t, big) {
-  if (t.ship) return `<i data-ship="${t.ship}" data-f="${t.f || 0}" data-s="${(t.s || 1) * (big ? 1.5 : 1)}"${big ? ' class="spin"' : ''}></i>`;
-  if (t.art) return `<img data-art="${t.art}" alt="" style="max-width:${big ? 80 : 70}%;max-height:${big ? 170 : 92}px">`;
-  if (t.doc) return '<span class="doc-ico"></span>';
-  return '<span class="tool-ico"></span>';
-}
-// The item's own picture when it has one (index.json), else the look it had before: a game sprite by
-// category, or the guide and utility icons. A picture that fails to load falls back the same way.
-function viewHTML(it, big) {
-  const p = it.picture;
-  if (!p) return thumbHTML(it.thumb, big);
-  const f = big ? fitPic(p.width, p.height, 300, 176, 4) : fitPic(p.width, p.height, 164, 92, 3);
-  return `<img class="pic${f.sharp ? ' sharp' : ''}" src="${picURL(it.id, p)}" width="${f.w}" height="${f.h}" alt="" loading="lazy" data-id="${it.id}" data-big="${big ? 1 : ''}" onerror="picFailed(this)">`;
-}
 function picFailed(img) {
-  const it = ITEMS.find(i => String(i.id) === img.dataset.id), box = img.parentNode;
-  img.outerHTML = thumbHTML(it.thumb, !!img.dataset.big);
+  const it = ITEMS.find(i => same(i.id, img.dataset.id)), box = img.parentNode;
+  img.outerHTML = thumbHTML(it ? it.thumb : { ship: 'shuttle' }, !!img.dataset.big);
   hydrate(box);
 }
-function hydrate(root) { root.querySelectorAll('[data-ship]').forEach(ship); root.querySelectorAll('img[data-art]').forEach(i => { i.src = ART + i.dataset.art + '.png'; }); }
 function gameOf(it) { return it.tc && st.game === 'tc' ? 'tc' : it.game; }
-function visible() {
-  const q = st.q.toLowerCase();
-  let list = ITEMS.filter(it =>
-    (st.game === 'all' || it.game === st.game || (st.game === 'tc' && it.tc)) &&
-    (!st.cat || it.cat === st.cat) && st.statuses.has(it.status) && (!st.tconly || it.tc) &&
-    (!st.by || who(it.author) === who(st.by)) &&
-    (!q || (it.name + ' ' + it.desc + ' ' + it.author).toLowerCase().includes(q)));
-  const by = { dl: (a, b) => b.dl - a.dl, rating: (a, b) => (b.rating || 0) - (a.rating || 0), now: (a, b) => nowOf(b)[0] - nowOf(a)[0] || nowOf(b)[1] - nowOf(a)[1], date: (a, b) => (b.date || '').localeCompare(a.date || ''), name: (a, b) => a.name.localeCompare(b.name), size: (a, b) => parseSize(b.size) - parseSize(a.size) };
-  return [...list.filter(i => !i.isNew).sort(by[st.sort]), ...list.filter(i => i.isNew)];
+function nowOf(it) { const r = NOW[it.id]; return r ? [r.average, r.count] : [0, 0]; }
+// The counts the page shows: tabs, categories, statuses and the archive so far
+function counts() {
+  document.querySelectorAll('.tabs button').forEach(b => { b.querySelector('.n').textContent = n(ITEMS.filter(it => inGame(it, b.dataset.game)).length); });
+  for (const g of ['all', 'evn', 'evo', 'ev', 'tc']) {
+    const by = {};
+    for (const it of ITEMS) if (inGame(it, g)) by[it.cat] = (by[it.cat] || 0) + 1;
+    CATS[g] = [...CAT_ORDER.filter(c => by[c]), ...Object.keys(by).filter(c => !CAT_ORDER.includes(c))].map(c => [c, by[c]]);
+  }
+  const by = {};
+  for (const it of ITEMS) by[it.status] = (by[it.status] || 0) + 1;
+  const statuses = [...Object.keys(STATUS_WORD).filter(s => by[s]), ...Object.keys(by).filter(s => !STATUS_WORD[s])];
+  document.getElementById('statuses').innerHTML = statuses.map(s =>
+    `<label><input type="checkbox" value="${esc(s)}"${st.statuses.has(s) || !STATUS_WORD[s] ? ' checked' : ''}><span class="status ${esc(s)}">${esc(STATUS_WORD[s] || s)}</span></label>`).join('');
+  for (const s of statuses) if (!STATUS_WORD[s]) st.statuses.add(s);
+  document.getElementById('so-far').innerHTML = statuses.map(s =>
+    `<div class="bar"><span class="lbl">${esc(STATUS_WORD[s] || s)}</span><span class="track"><span class="fill ${FILL[s] || 'plain'}" style="width:${Math.max(1, Math.round(by[s] / ITEMS.length * 100))}%;display:block"></span></span><span class="v">${n(by[s])}</span></div>`).join('');
+  const old = ITEMS.filter(it => !it.isNew), made = old.filter(it => DOWNLOADS.has(it.status)).length, sent = ITEMS.length - old.length;
+  document.getElementById('arch-sum').textContent = `${n(old.length)} add-ons from Ambrosia’s archive, ${n(made)} of them converted or ported for EVN-Native${sent ? `, and ${n(sent)} sent in since` : ''}. Free, as they always were.`;
 }
-// sample "Rating now" figures for the mockup: [average, players]; the real site reads ratings.json
-const NOW = { 1891: [4.4, 12], 2024: [4.1, 7], 1590: [4.6, 21], 1584: [4.5, 18], 3216: [4.2, 5], 1441: [3.9, 4] };
-function nowOf(it) { return NOW[it.id] || [0, 0]; }
-function parseSize(s) { const [n, u] = s.split(' '); return +n * ({ B: 1, KB: 1e3, MB: 1e6 }[u] || 1); }
+function visible() {
+  const q = st.q.toLowerCase().trim(), by = who(st.by);
+  let list = ITEMS.filter(it => inGame(it, st.game) &&
+    (!st.cat || it.cat === st.cat) && st.statuses.has(it.status) && (!st.tconly || it.tc) &&
+    (!by || who(it.author) === by || it.hay.includes(by)) && (!q || it.hay.includes(q)));
+  const sorts = {
+    dl: (a, b) => b.dl - a.dl, rating: (a, b) => b.rating - a.rating || b.votes - a.votes,
+    now: (a, b) => nowOf(b)[0] - nowOf(a)[0] || nowOf(b)[1] - nowOf(a)[1] || b.dl - a.dl,
+    date: (a, b) => b.date.localeCompare(a.date), name: (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }), size: (a, b) => b.bytes - a.bytes,
+  };
+  return [...list.filter(i => !i.isNew).sort(sorts[st.sort]), ...list.filter(i => i.isNew)];
+}
+const link = it => 'item.html?id=' + encodeURIComponent(it.id);
 function render() {
   document.getElementById('page').dataset.game = st.game === 'all' ? 'evn' : st.game;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.game === st.game));
-  const cats = document.getElementById('cats');
-  cats.innerHTML = `<li><button aria-pressed="${!st.cat}" data-cat="">All categories</button></li>` +
-    (CATS[st.game] || []).map(([c, n]) => `<li><button aria-pressed="${st.cat === c}" data-cat="${c}">${c}<span class="n">${n ? n.toLocaleString() : ''}</span></button></li>`).join('');
+  document.getElementById('cats').innerHTML = `<li><button aria-pressed="${!st.cat}" data-cat="">All categories</button></li>` +
+    (CATS[st.game] || []).map(([c, k]) => `<li><button aria-pressed="${st.cat === c}" data-cat="${esc(c)}">${esc(c)}<span class="n">${n(k)}</span></button></li>`).join('');
   const b = document.getElementById('banner');
   b.hidden = st.game === 'all'; b.innerHTML = BANNERS[st.game] || '';
   const list = visible();
-  document.getElementById('rtitle').innerHTML = `${st.game === 'all' ? 'Everything' : GAMES[st.game]}${st.cat ? ' · ' + st.cat : ''}${st.by ? ' · by ' + esc(st.by) : ''} <span>· ${list.length} shown</span>${st.by ? ' <a class="clear-by" href="archive.html">Everyone</a>' : ''}`;
+  document.getElementById('rtitle').innerHTML = `${st.game === 'all' ? 'Everything' : GAMES[st.game]}${st.cat ? ' · ' + esc(st.cat) : ''}${st.by ? ' · by ' + esc(st.by) : ''} <span>· ${n(list.length)} found</span>${st.by ? ' <a class="clear-by" href="archive.html">Everyone</a>' : ''}`;
   const tiles = document.getElementById('tiles');
-  tiles.innerHTML = list.length ? list.map(it => `
-    <a class="tile${it.status === 'missing' ? ' is-missing' : ''}" role="option" href="${it.isNew ? 'archive.html?item=' + encodeURIComponent(it.id) : 'item.html'}" data-id="${esc(it.id)}"${it.isNew ? ' data-new="1"' : ''} data-game="${gameOf(it)}" aria-selected="${same(it.id, st.sel)}">
+  tiles.innerHTML = list.length ? list.slice(0, st.shown).map(it => `
+    <a class="tile${it.status === 'missing' ? ' is-missing' : ''}" role="option" href="${link(it)}" data-id="${esc(it.id)}" data-game="${gameOf(it)}" aria-selected="${same(it.id, st.sel)}">
       <span class="view"><span class="bandg"></span>${viewHTML(it)}${it.isNew ? '<span class="chip tag new">New</span>' : it.tc ? '<span class="chip tag">TC</span>' : ''}</span>
       <span class="txt"><span class="name">${esc(it.name)}</span>
-      <span class="meta"><span class="status ${it.status}">${STATUS_WORD[it.status]}</span><span>${it.size}</span></span></span>
-    </a>`).join('') : (st.by ? `<div class="empty">This mockup's sample has nothing by ${esc(st.by)}. The real archive lists every add-on whose index entry or description names them.</div>` : '<div class="empty">Nothing matches. Try fewer filters.</div>');
+      <span class="meta"><span class="status ${esc(it.status)}">${esc(STATUS_WORD[it.status] || it.status)}</span><span>${it.size}</span></span></span>
+    </a>`).join('') : `<div class="empty">${st.by ? `Nothing in the archive names ${esc(st.by)} yet.` : 'Nothing matches. Try fewer filters.'}</div>`;
   hydrate(tiles);
+  const left = list.length - st.shown;
+  document.getElementById('more').hidden = left <= 0;
+  document.getElementById('more-btn').textContent = `Show ${n(Math.min(PAGE, left))} more · ${n(left)} left`;
   if (!list.some(it => same(it.id, st.sel)) && list[0]) st.sel = list[0].id;
   detail();
 }
+function buttons(it) {
+  const sent = it.isNew && it.ext && !/^\.(evn|evo|ev)$/.test(it.ext) ? ' title="As its author sent it: the launcher converts it when you install it"' : '';
+  const o = it.orig, oWord = o && o.zipped ? 'Original files, zipped here' : 'Original file', oTitle = o && o.zipped ? 'Zipped here, each file byte for byte as Ambrosia served it' : 'Exactly as Ambrosia served it';
+  const main = it.url ? `<a class="btn red block big" href="${esc(it.url)}"${sent}>Download ${esc(it.ext)} <span class="sub">${it.size}</span></a>`
+    : o ? `<a class="btn red block big" href="${esc(o.url)}" title="${oTitle}">Download ${o.zipped ? 'originals' : 'original'} <span class="sub">${esc(o.ext)} · ${o.size}</span></a>`
+    : `<a class="btn block big" aria-disabled="true">${it.status === 'missing' ? 'Missing' : 'Not here yet'}</a>`;
+  const orig = it.url && o ? `<a class="btn block" href="${esc(o.url)}" title="${oTitle}">${oWord} <span class="sub">${esc(o.ext)} · ${o.size}</span></a>` : '';
+  return main + orig + `<a class="btn block" href="${link(it)}">Details</a>`;
+}
 function detail() {
-  const it = ITEMS.find(i => same(i.id, st.sel)); const d = document.querySelector('#detail');
+  const it = ITEMS.find(i => same(i.id, st.sel)), d = document.querySelector('#detail');
   if (!it) { d.querySelector('.in').innerHTML = ''; return; }
   d.dataset.game = gameOf(it);
-  const dl = it.status === 'missing' ? `<a class="btn block big" aria-disabled="true">Missing</a>`
-    : it.cat === 'Guides' ? `<a class="btn red block big" href="library-doc.html">Read in the library</a>`
-    : it.cat === 'Utilities' ? `<a class="btn red block big" href="#">Download original <span class="sub">${it.size}</span></a>`
-    : it.ext && !/^\.(evn|evo|ev)$/.test(it.ext) ? `<a class="btn red block big" href="#" title="As its author sent it: the launcher converts it when you install it">Download ${it.ext} <span class="sub">${it.size}</span></a>`
-    : `<a class="btn red block big" href="#">Download ${it.ext || EXT[it.game]} <span class="sub">${it.size}</span></a>`;
-  // The original, as Ambrosia served it: offered beside ours (utilities have only the original).
-  const orig = it.orig && it.cat !== 'Utilities'
-    ? `<a class="btn block" href="#" title="Exactly as Ambrosia served it">Original file <span class="sub">${it.orig[0]} · ${it.orig[1]}</span></a>` : '';
-  const say = it.status === 'missing' && it.orig ? SAY.missingKept : SAY[it.status];
+  const say = it.status === 'missing' && it.orig ? SAY.missingKept : SAY[it.status] || '';
+  const amb = it.raw.source && it.raw.source.ambrosia_id;
   d.querySelector('.in').innerHTML = `
     <div class="viewport"><div class="stars"></div>${viewHTML(it, true)}</div>
     <div class="body">
       <h2>${esc(it.name)}</h2>
-      <div class="by">by ${/^(unnamed|from the)/.test(it.author) ? esc(it.author) : `<a href="archive.html?by=${encodeURIComponent(it.author)}">${esc(it.author)}</a>`}${it.sentBy && who(it.sentBy) !== who(it.author) ? ` · sent in by ${esc(it.sentBy)}` : ''}</div>
+      ${it.author ? `<div class="by">by <a href="archive.html?by=${encodeURIComponent(it.author)}">${esc(it.author)}</a>${it.sentBy && who(it.sentBy) !== who(it.author) ? ` · sent in by ${esc(it.sentBy)}` : ''}</div>` : ''}
       <div class="chips"><span class="chip game">${esc(it.tcName || GAMES[it.game])}</span><span class="chip">${esc(it.cat)}</span>${it.tc && !it.tcName ? '<span class="chip">TC</span>' : ''}${it.isNew ? '<span class="chip">New</span>' : ''}</div>
-      <div><span class="status ${it.status}">${STATUS_WORD[it.status]}</span></div>
-      <p class="say">${say}</p>
-      <p class="desc${it.isNew ? ' sent' : ''}">${esc(it.desc)}</p>
+      <div><span class="status ${esc(it.status)}">${esc(STATUS_WORD[it.status] || it.status)}</span></div>
+      ${say ? `<p class="say">${say}</p>` : ''}
+      ${it.desc ? `<p class="desc${it.isNew ? ' sent' : ''}">${esc(it.desc.length > 600 ? it.desc.slice(0, 560).replace(/\s+\S*$/, '') + '…' : it.desc)}</p>` : ''}
       ${it.credits && it.credits.length ? `<p class="credits">Uses ${it.credits.map(c => `<b>${esc(c.what || 'work')}</b>${c.from ? ' from ' + esc(c.from) : ''}${c.by ? ' by ' + esc(c.by) : ''}`).join('; ')}.</p>` : ''}
-      ${it.needs ? `<p class="say" style="color:var(--ported)">Needs: ${it.needs}</p>` : ''}
       <table class="readout"><tbody>
-        <tr><th>Size</th><td>${it.size}</td></tr>
-        ${it.date ? `<tr><th>On Ambrosia</th><td>${it.date}</td></tr>` : ''}
-        ${it.dl ? `<tr><th>Downloads then</th><td>${it.dl.toLocaleString()}</td></tr><tr><th>Rating then</th><td>${it.rating.toFixed(2)} of 5 · ${it.votes} votes</td></tr>` : ''}
-        ${it.isNew ? `<tr><th>Sent in by</th><td>${esc(it.sentBy || it.author)}</td></tr><tr><th>Archive id</th><td class="mono">${esc(it.id)}</td></tr>` : `<tr><th>Ambrosia #</th><td class="mono">${it.id}</td></tr>`}
+        ${it.size ? `<tr><th>Size</th><td>${it.size}</td></tr>` : ''}
+        ${it.date ? `<tr><th>On Ambrosia</th><td>${esc(it.date)}</td></tr>` : ''}
+        ${it.dl ? `<tr><th>Downloads then</th><td>${n(it.dl)}</td></tr>` : ''}
+        ${it.votes ? `<tr><th>Rating then</th><td>${it.rating.toFixed(2)} of 5 · ${n(it.votes)} votes</td></tr>` : ''}
+        ${it.filedWith ? `<tr><th>Filed under</th><td>${esc(it.filedWith)}, on Ambrosia</td></tr>` : ''}
+        ${it.isNew ? `<tr><th>Sent in by</th><td>${esc(it.sentBy || it.author)}</td></tr>` : ''}
+        ${amb ? `<tr><th>Ambrosia #</th><td class="mono">${esc(amb)}</td></tr>` : `<tr><th>Archive id</th><td class="mono">${esc(it.id)}</td></tr>`}
       </tbody></table>
     </div>
-    <div class="acts">${dl}${orig}${it.isNew ? '' : '<a class="btn block" href="item.html">Details</a>'}</div>
+    <div class="acts">${buttons(it)}</div>
     ${it.status === 'missing' ? '' : `<div class="rate-wrap"><div class="rate" data-rate="${esc(it.id)}" data-avg="${nowOf(it)[0]}" data-count="${nowOf(it)[1]}"></div></div>`}`;
   hydrate(d);
   d.querySelectorAll('[data-rate]').forEach(rating);
 }
-document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.game = b.dataset.game; st.cat = null; render(); history.replaceState(null, '', '#' + st.game); });
-document.getElementById('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.cat = b.dataset.cat || null; render(); });
-document.getElementById('statuses').addEventListener('change', e => { e.target.checked ? st.statuses.add(e.target.value) : st.statuses.delete(e.target.value); render(); });
-document.getElementById('tconly').addEventListener('change', e => { st.tconly = e.target.checked; render(); });
-document.getElementById('sort').addEventListener('change', e => { st.sort = e.target.value; render(); });
-document.getElementById('q').addEventListener('input', e => { st.q = e.target.value; render(); });
+const again = () => { st.shown = PAGE; render(); };
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.game = b.dataset.game; st.cat = null; again(); history.replaceState(null, '', '#' + st.game); });
+document.getElementById('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.cat = b.dataset.cat || null; again(); });
+document.getElementById('statuses').addEventListener('change', e => { e.target.checked ? st.statuses.add(e.target.value) : st.statuses.delete(e.target.value); again(); });
+document.getElementById('tconly').addEventListener('change', e => { st.tconly = e.target.checked; again(); });
+document.getElementById('sort').addEventListener('change', e => { st.sort = e.target.value; again(); });
+document.getElementById('q').addEventListener('input', e => { st.q = e.target.value; again(); });
+document.getElementById('more-btn').addEventListener('click', () => { st.shown += PAGE; render(); });
+// On a wide screen a tile opens in the panel beside the list; on a narrow one it opens its page
 document.getElementById('tiles').addEventListener('click', e => {
-  const t = e.target.closest('.tile'); if (!t) return;
-  if (innerWidth > 1180 || t.dataset.new) { e.preventDefault(); st.sel = t.dataset.id; solo(); document.querySelectorAll('.tile').forEach(x => x.setAttribute('aria-selected', x === t)); detail(); }
+  const t = e.target.closest('.tile'); if (!t || innerWidth <= 1180) return;
+  e.preventDefault(); st.sel = t.dataset.id;
+  document.querySelectorAll('.tile').forEach(x => x.setAttribute('aria-selected', x === t)); detail();
 });
-document.getElementById('tiles').addEventListener('dblclick', e => { const t = e.target.closest('.tile'); if (t && !t.dataset.new) location.href = 'item.html'; });
-// an added item has no page of its own until the next release: on narrow screens its panel opens under the results
+document.getElementById('tiles').addEventListener('dblclick', e => { const t = e.target.closest('.tile'); if (t) location.href = t.href; });
+// ?item= on a narrow screen: its panel opens under the results
 function solo() { const d = document.getElementById('detail'); d.classList.toggle('solo', innerWidth <= 1180); if (innerWidth <= 1180) requestAnimationFrame(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
 document.getElementById('filters-btn').addEventListener('click', e => { const f = document.getElementById('filters'); const o = f.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
-// each item's picture, from index.json (the mockup: pics/pictures.js)
-for (const it of ITEMS) if (PICTURES[it.id]) it.picture = PICTURES[it.id];
 const h = location.hash.slice(1); if (GAMES[h]) st.game = h;
 const params = new URLSearchParams(location.search);
 st.by = params.get('by') || '';
+st.q = params.get('q') || ''; document.getElementById('q').value = st.q;
 const wanted = params.get('item');
-render();
-loadAdded().then(list => {
-  for (const a of list) if (!ITEMS.some(i => same(i.id, a.id))) ITEMS.push(fromAdded(a));
-  if (wanted && ITEMS.some(i => same(i.id, wanted))) { st.sel = wanted; st.game = 'all'; solo(); }
+Promise.all([loadArchive(), loadRatings()]).then(([arc, ratings]) => {
+  if (!arc) { document.getElementById('tiles').innerHTML = '<div class="empty">The archive’s list didn’t load. Try again in a while.</div>'; return; }
+  ITEMS = arc.items; NOW = ratings;
+  for (const it of ITEMS) it.hay = who(it.name + ' ' + it.desc + ' ' + it.author + ' ' + (it.sentBy || ''));
+  counts();
+  if (wanted && ITEMS.some(i => same(i.id, wanted))) { st.sel = wanted; st.game = 'all'; }
   render();
+  if (wanted && same(st.sel, wanted)) solo();
 });
 </script>
 </body>

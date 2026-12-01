@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PlugPack V18 · Archive · evedit.net</title>
+<title>Archive · evedit.net</title>
 <link rel="stylesheet" href="site.css">
 <style>
   .hero .in { display: grid; grid-template-columns: 1fr 400px; min-height: 380px; }
@@ -27,7 +27,7 @@
   .info .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .state { border: 1px solid var(--grid); padding: 10px 12px; background: #000; }
   .state p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-dim); }
-  .info .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: auto; }
+  .info .acts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: auto; }
   .info .acts .big { grid-column: 1 / -1; }
   .info .fine { font-size: 11px; color: var(--text-mute); margin: 0; }
 
@@ -58,6 +58,17 @@
   .side .list { padding: 6px 0 10px; }
   .side .list a { align-items: center; }
 
+  .info .parts { margin: -4px 0 0; padding: 0; list-style: none; font-size: 11.5px; color: var(--text-dim); }
+  .info .by a, .prose a { color: inherit; border-bottom: 1px dotted var(--accent-dim); text-decoration: none; }
+  .loading { padding: 40px 0; }
+  .notes { margin: 0; padding: 12px 18px 14px 34px; font-size: 12.5px; color: #cfcfd4; }
+  .notes li { margin: 3px 0; }
+  .notes .rest { list-style: none; margin-left: -16px; }
+  .notes .rest ul { padding-left: 16px; }
+  .files details, .notes details { color: var(--text-dim); }
+  .files summary, .notes summary { cursor: pointer; }
+  .files .flat { margin: 6px 0 0; padding: 0; list-style: none; }
+  .readout .copy { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 11px; cursor: pointer; }
   @media (max-width: 900px) {
     .hero .in { grid-template-columns: 1fr; }
     .yard { min-height: 260px; border-right: 0; border-bottom: 1px solid var(--grid); }
@@ -65,11 +76,9 @@
     .yard .ring { width: 200px; height: 200px; }
     .info { padding: 18px 16px; }
     .info h1 { font-size: 28px; }
-    .info .acts { grid-template-columns: 1fr; }
     .cols { grid-template-columns: 1fr; }
     .shots { grid-template-columns: 1fr 1fr; }
     .shot:last-child { display: none; }
-    .files .k { display: none; }
   }
 </style>
 </head>
@@ -96,35 +105,101 @@
 </div></header>
 
 <main class="wrap">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="archive.html">Archive</a><span aria-hidden="true">›</span><a href="archive.html#evn">EV Nova</a><span aria-hidden="true">›</span><a href="archive.html">Plug-ins</a><span aria-hidden="true">›</span><span>PlugPack V18</span></nav>
+  <nav class="crumbs" aria-label="Breadcrumb" id="crumbs"><a href="archive.html">Archive</a></nav>
+  <div id="item"><p class="dim loading">Loading…</p></div>
+</main>
 
+<footer class="foot">
+  <div class="wrap">
+    <div><h3>evedit.net</h3><p>Not affiliated with or endorsed by ATMOS or Ambrosia Software. Plug-ins belong to their authors.</p></div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="archive/index.json">index.json</a></div>
+    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
+    <div><h3>Make plug-ins</h3><a href="#">Plug-in format</a></div>
+  </div>
+</footer>
+</div>
+<script src="site.js"></script>
+<script src="archive.js"></script>
+<script>
+// One item's page: item.html?id=<archive id>, from index.json and added.json (archive.js).
+const FROM = { 'mac-resource-fork': 'Mac resource forks', rez: '.rez files', ev: 'an Escape Velocity plug-in', evo: 'an EV Override plug-in', media: 'music and movies' };
+const VIA = { stuffit5: 'StuffIt 5', stuffit: 'StuffIt', stuffitx: 'StuffIt X', binhex: 'BinHex', macbinary: 'MacBinary', zip: 'zip', appledouble: 'AppleDouble', compactpro: 'Compact Pro', rar: 'RAR', xtrastuf: 'StuffIt (xtraStuf)' };
+const PLAYS_ON = { evo: 'EV Override for Nova', ev: 'EV Classic for Nova' };
+const KIND = { rez: 'resources', mp3: 'music', mov: 'movie', txt: 'text', rtf: 'text', pdf: 'document', json: 'plugin.json' };
+const SHOW = 12;
+const n = x => x.toLocaleString();
+const short = h => h ? h.slice(0, 8) + '…' + h.slice(-4) : '';
+const params = new URLSearchParams(location.search), id = params.get('id') || params.get('item') || '';
+function prose(t) { return t.split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join(''); }
+function many(rows, cut, more) {
+  return rows.length <= cut ? rows.join('') : rows.slice(0, cut).join('') + `<li class="rest"><details><summary>${n(rows.length - cut)} more</summary><ul>${rows.slice(cut).join('')}</ul></details></li>`;
+}
+function fail(msg) {
+  document.getElementById('item').innerHTML = `<section class="frame"><div class="in"><div class="prose"><p>${msg}</p><p><a href="archive.html">Back to the archive</a></p></div></div></section>`;
+}
+
+function show(it) {
+  const raw = it.raw, src = raw.source || {}, o = it.orig, game = it.game === 'tc' ? 'evn' : it.game;
+  document.title = it.name + ' · Archive · evedit.net';
+  document.querySelector('.page').dataset.game = game;
+  document.getElementById('crumbs').innerHTML = `<a href="archive.html">Archive</a><span aria-hidden="true">›</span><a href="archive.html#${game}">${esc(it.tcName || GAMES[it.game])}</a><span aria-hidden="true">›</span><span>${esc(it.name)}</span>`;
+  const pool = POOL[game] || POOL.evn, sh = pool[hashOf(it.id) % pool.length], size = SHIPS[sh][0];
+  const say = it.status === 'missing' && o ? SAY.missingKept : SAY[it.status] || '';
+  const sent = it.isNew && it.ext && !/^\.(evn|evo|ev)$/.test(it.ext);
+  const oWord = o && o.zipped ? 'Original files, zipped here' : 'Original file';
+  const oTitle = o ? (o.zipped ? 'Zipped here, each file byte for byte as Ambrosia served it' : esc(o.file) + ', as Ambrosia served it') : '';
+  const main = it.url ? `<a class="btn red big block" href="${esc(it.url)}"${sent ? ' title="As its author sent it: the launcher converts it when you install it"' : ''}>Download ${esc(it.ext)} <span class="sub">${it.size}</span></a>`
+    : o ? `<a class="btn red big block" href="${esc(o.url)}" title="${oTitle}">Download ${o.zipped ? 'originals' : 'original'} <span class="sub">${esc(o.ext)} · ${o.size}</span></a>`
+    : `<a class="btn big block" aria-disabled="true">${it.status === 'missing' ? 'Missing' : 'Not here yet'}</a>`;
+  const orig = it.url && o ? `<a class="btn block" href="${esc(o.url)}" title="${oTitle}">${oWord} <span class="sub">${esc(o.ext)} · ${o.size}</span></a>` : '';
+  const parts = o && o.parts ? `<ul class="parts">${o.parts.map(p => `<li>Part ${esc(p.ambrosia_id)}: ${esc(p.name)} · ${human(p.size)}</li>`).join('')}</ul>` : '';
+  const fine = it.url && it.ext === '.evn' ? `The <span class="mono">.evn</span> file is a zip. Renamed to <span class="mono">.zip</span>, its <span class="mono">.rez</span> files work in CE on Windows too.`
+    : it.url && PLAYS_ON[it.ext.slice(1)] ? `The <span class="mono">${esc(it.ext)}</span> file is a zip, made to play with ${PLAYS_ON[it.ext.slice(1)]}.`
+    : sent ? 'This is the file as its author sent it. The launcher converts it when you install it.' : '';
+  const fineOrig = o ? `${it.url ? ' The original' : 'The original'} is exactly what Ambrosia served, for classic Mac OS and old Windows${it.url ? '; the launcher and the game only list ours' : ''}.` : '';
+  const files = raw.files || [], ch = raw.changes || {}, notes = [...(raw.notes || []), ...(raw.unopened || []).map(u => u.why)];
+  const sum = m => Object.values(m || {}).reduce((a, b) => a + b, 0), adds = sum(ch.added), reps = sum(ch.replaced), most = Math.max(adds, reps, 1);
+  const types = m => Object.entries(m || {}).sort((a, b) => b[1] - a[1]).map(([t, k]) => `${n(k)} <span class="mono">${esc(t)}</span>`).join(', ');
+  const conv = raw.converted || {};
+  const rows = [
+    ['Game', esc(it.tcName || GAMES[it.game])], ['Category', esc(it.cat)],
+    it.size && ['Size', it.size], it.file && it.url && ['File', `<span class="mono">${esc(it.file)}</span>`],
+    it.sha256 && it.url && ['SHA-256', `<span class="mono" title="${esc(it.sha256)}">${short(it.sha256)}</span> <button type="button" class="copy" data-copy="${esc(it.sha256)}">copy</button>`],
+    conv.from && ['Converted from', esc(FROM[conv.from] || conv.from) + (conv.via && conv.via.length ? ', unpacked from ' + conv.via.map(v => esc(VIA[v] || v)).join(' and ') : '')],
+    conv.by && ['Converter', `<span class="mono">${esc(conv.by)}</span>`],
+    o && ['Original', `<span class="mono">${esc(o.file)}</span>`], o && ['Original size', o.size],
+    o && o.sha256 && ['Original SHA-256', `<span class="mono" title="${esc(o.sha256)}">${short(o.sha256)}</span> <button type="button" class="copy" data-copy="${esc(o.sha256)}">copy</button>`],
+    src.ambrosia_id ? ['Ambrosia #', `<span class="mono">${esc(src.ambrosia_id)}</span>`] : ['Archive id', `<span class="mono">${esc(it.id)}</span>`],
+    it.date && ['On Ambrosia', esc(it.date)], it.dl && ['Downloads then', n(it.dl)],
+    it.votes && ['Rating then', `${it.rating.toFixed(2)} of 5 · ${n(it.votes)} votes`],
+    it.filedWith && ['Filed under', esc(it.filedWith) + ', on Ambrosia'],
+    it.isNew && ['Sent in by', esc(it.sentBy || it.author)],
+    it.picture && it.picture.from && ['Picture', `<span class="mono">${esc(it.picture.from)}</span>`],
+  ].filter(Boolean);
+  document.getElementById('item').innerHTML = `
   <section class="hero frame"><div class="in">
-    <div class="viewport yard has-own" id="yard">
+    <div class="viewport yard" id="yard">
       <div class="stars"></div>
       <img class="planet" data-art="planet-d" alt="">
       <div class="ring" aria-hidden="true"></div>
-      <!-- index.json's picture for this item; without one, the yard shows the turning game sprite -->
       <img class="own" id="own" alt="">
-      <i class="hull spin" id="hull" data-ship="starbridge" data-s="3" role="img" aria-label="A Starbridge, turning"></i>
-      <span class="cap" id="cap">The plug-in's own picture</span>
+      <i class="hull spin" id="hull" data-ship="${sh}" data-s="${Math.min(4, Math.round(150 / size * 10) / 10)}" role="img" aria-label="A ship from the game, turning"></i>
+      <span class="cap" id="cap"></span>
       <div class="turn"><button class="btn" id="pause">Pause</button></div>
     </div>
     <div class="info">
-      <span class="kicker">EV Nova · Plug-in</span>
-      <h1>PlugPack V18</h1>
-      <div class="by">by its authors, named in the readme · version 18 · 2008</div>
-      <div class="chips"><span class="chip game">EV Nova</span><span class="chip">Plug-ins</span><span class="chip">10 parts</span></div>
+      <span class="kicker">${esc(it.tcName || GAMES[it.game])} · ${esc(it.cat)}</span>
+      <h1>${esc(it.name)}</h1>
+      ${it.author || it.date ? `<div class="by">${it.author ? `by <a href="archive.html?by=${encodeURIComponent(it.author)}">${esc(it.author)}</a>` : ''}${it.author && it.date ? ' · ' : ''}${it.date ? esc(it.date.slice(0, 4)) : ''}</div>` : ''}
+      <div class="chips"><span class="chip game">${esc(it.tcName || GAMES[it.game])}</span><span class="chip">${esc(it.cat)}</span>${it.tc && !it.tcName ? '<span class="chip">TC</span>' : ''}${it.isNew ? '<span class="chip">New</span>' : ''}${files.length > 1 ? `<span class="chip">${n(files.length)} files</span>` : ''}</div>
       <div class="state">
-        <span class="status converted">Converted</span>
-        <p>Only the format changed: a Mac plug-in's resource forks became Windows <span class="mono">.rez</span> files. It loads in the game; nobody has played it here yet. <a href="#">What the statuses mean</a></p>
+        <span class="status ${esc(it.status)}">${esc(STATUS_WORD[it.status] || it.status)}</span>
+        ${say ? `<p>${say}</p>` : ''}
       </div>
-      <div class="acts">
-        <a class="btn red big block" href="#">Download .evn <span class="sub">14 MB</span></a>
-        <a class="btn block" href="#">Open in launcher</a>
-        <a class="btn block stack" href="#" title="1891_PlugPackV18.zip, as Ambrosia served it">Original file <span class="sub">.zip · 14 MB</span></a>
-      </div>
-      <div class="rate" data-rate="1891" data-avg="4.4" data-count="12"></div>
-      <p class="fine">The <span class="mono">.evn</span> file is a zip. Renamed to <span class="mono">.zip</span>, its <span class="mono">.rez</span> files work in CE on Windows too. The original file is exactly what Ambrosia served, for classic Mac OS and old Windows; the launcher and the game only list the <span class="mono">.evn</span>.</p>
+      <div class="acts">${main}${orig}</div>
+      ${parts}
+      ${it.status === 'missing' ? '' : `<div class="rate" data-rate="${esc(it.id)}"></div>`}
+      ${fine || fineOrig ? `<p class="fine">${fine}${fineOrig}</p>` : ''}
     </div>
   </div></section>
 
@@ -133,118 +208,61 @@
       <section class="frame"><div class="in">
         <div class="plate"><span class="led"></span><h2>Description</h2></div>
         <div class="prose">
-          <p>The PlugPack is a package of 10 separate plug-ins, so you can choose your favourite features yourself. The documentation inside explains each one.</p>
-          <ul>
-            <li>201 new balanced outfits: bank accounts, Starbridge D and E upgrades, fake IDs, inertial dampers, crew quarters, officers, a weapon construction bay, Vell-os abilities, new weapon types and more.</li>
-            <li>Three new ship types to escort you, and two new ships for your own use, with new graphics.</li>
-            <li>Buy your own shipyard in the Spica system and build ships to sell or fly.</li>
-            <li>Choose from 23 starting characters.</li>
-          </ul>
-          <p class="src">From Ambrosia's add-on index, 2008. The authors' readme is inside the download.</p>
+          ${it.desc ? prose(it.desc) : '<p class="dim">No description was saved with it.</p>'}
+          ${it.credits && it.credits.length ? `<p>Uses ${it.credits.map(c => `<b>${esc(c.what || 'work')}</b>${c.from ? ' from ' + esc(c.from) : ''}${c.by ? ' by ' + esc(c.by) : ''}`).join('; ')}.</p>` : ''}
+          ${it.desc ? `<p class="src">${it.isNew ? 'From its author, as sent in.' : src.ambrosia_id ? 'From Ambrosia’s add-on index. The authors’ readme is inside the download.' : 'From the owner’s archive.'}</p>` : ''}
         </div>
       </div></section>
-
-      <section class="frame"><div class="in">
-        <div class="plate"><span class="led"></span><h2>Screenshots</h2><span class="dim" style="font-size:12px">Rendered from the plug-in's own sprites</span></div>
-        <div class="shots">
-          <figure class="shot"><div class="viewport"><div class="stars"></div><img data-art="planet-g" alt="" style="width:46%;right:6%;top:10%"><i data-ship="starbridge" data-f="300" data-s="1.4" style="left:18%;top:52%"></i><i data-ship="starbridge" data-f="300" style="left:36%;top:66%"></i></div><figcaption>Starbridge D, with an escort</figcaption></figure>
-          <figure class="shot"><div class="viewport"><div class="stars"></div><img data-art="station-a" alt="" style="width:64%;left:6%;top:16%"><i data-ship="valkyrie" data-f="250" data-s="1.3" style="right:12%;top:30%"></i></div><figcaption>The Spica shipyard</figcaption></figure>
-          <figure class="shot"><div class="viewport"><div class="stars"></div><i data-ship="thunderhead" data-f="45" data-s="1.5" style="left:14%;top:42%"></i><i data-ship="lightning" data-f="45" style="left:52%;top:24%"></i><i data-ship="lightning" data-f="45" style="left:62%;top:52%"></i></div><figcaption>New escort ships</figcaption></figure>
-        </div>
-      </div></section>
-
-      <section class="frame"><div class="in">
-        <div class="plate"><span class="led"></span><h2>What's inside</h2><span class="dim" style="font-size:12px">plugin.json, in load order</span></div>
-        <table class="files">
-          <thead><tr><th>File</th><th class="k">Kind</th><th>Size</th></tr></thead>
-          <tbody>
-            <tr><td class="mono">PlugPack Outfits.rez</td><td class="k dim">resources</td><td>3.1 MB</td></tr>
-            <tr><td class="mono">PlugPack Ships.rez</td><td class="k dim">resources</td><td>4.6 MB</td></tr>
-            <tr><td class="mono">PlugPack Shipyard.rez</td><td class="k dim">resources</td><td>0.9 MB</td></tr>
-            <tr><td class="mono">PlugPack Characters.rez</td><td class="k dim">resources</td><td>0.2 MB</td></tr>
-            <tr><td class="mono">… 6 more plug-ins</td><td class="k dim">resources</td><td>5.1 MB</td></tr>
-            <tr><td class="mono">Read Me.txt</td><td class="k dim">the authors' readme</td><td>24 KB</td></tr>
-            <tr><td class="mono">plugin.json</td><td class="k dim">name, game, source, converter</td><td>1 KB</td></tr>
-          </tbody>
-        </table>
-      </div></section>
-
-      <section class="frame"><div class="in">
+      ${files.length ? `<section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>What’s inside</h2><span class="dim" style="font-size:12px">in load order</span></div>
+        <table class="files"><thead><tr><th>File</th><th>Kind</th></tr></thead><tbody>
+          ${files.slice(0, SHOW).map(f => `<tr><td class="mono">${esc(f)}</td><td class="dim">${KIND[(f.match(/\.(\w+)$/) || [])[1]] || ''}</td></tr>`).join('')}
+          ${files.length > SHOW ? `<tr><td colspan="2"><details><summary>${n(files.length - SHOW)} more</summary><ul class="flat">${files.slice(SHOW).map(f => `<li class="mono">${esc(f)}</li>`).join('')}</ul></details></td></tr>` : ''}
+        </tbody></table>
+      </div></section>` : ''}
+      ${adds || reps ? `<section class="frame"><div class="in">
         <div class="plate"><span class="led"></span><h2>Changes to the game</h2></div>
         <div class="conflict">
-          <div>It adds 412 resources and replaces 36 of EV Nova's own. Two plug-ins that replace the same resource conflict, and the one loaded later wins.</div>
+          <div>It adds ${n(adds)} ${adds === 1 ? 'resource' : 'resources'} and replaces ${n(reps)} already in the game. Two plug-ins that replace the same resource conflict, and the one loaded later wins.</div>
           <div class="bars">
-            <div class="bar"><span class="lbl">Adds</span><span class="track"><span class="fill converted" style="width:92%;display:block"></span></span><span class="v">412</span></div>
-            <div class="bar"><span class="lbl">Replaces</span><span class="track"><span class="fill" style="width:8%;display:block"></span></span><span class="v">36</span></div>
+            <div class="bar"><span class="lbl">Adds</span><span class="track"><span class="fill converted" style="width:${Math.round(adds / most * 100)}%;display:block"></span></span><span class="v">${n(adds)}</span></div>
+            <div class="bar"><span class="lbl">Replaces</span><span class="track"><span class="fill" style="width:${Math.round(reps / most * 100)}%;display:block"></span></span><span class="v">${n(reps)}</span></div>
           </div>
-          <div class="dim">Overlaps with <a href="#">Ship Variants 1.0.6</a> (12 <span class="mono">shïp</span> resources) and <a href="#">3-D Shield Bubbles</a> (36 <span class="mono">shän</span>).</div>
+          ${adds ? `<div class="dim">Adds ${types(ch.added)}.</div>` : ''}
+          ${reps ? `<div class="dim">Replaces ${types(ch.replaced)}.</div>` : ''}
         </div>
-      </div></section>
+      </div></section>` : ''}
+      ${notes.length ? `<section class="frame"><div class="in">
+        <div class="plate"><span class="led"></span><h2>The converter’s notes</h2></div>
+        <ul class="notes">${many(notes.map(t => `<li>${esc(t)}</li>`), 6)}</ul>
+      </div></section>` : ''}
     </div>
-
     <aside class="stack side">
       <section class="frame"><div class="in">
         <div class="plate"><span class="led"></span><h2>Readout</h2></div>
-        <table class="readout"><tbody>
-          <tr><th>Game</th><td>EV Nova</td></tr>
-          <tr><th>Category</th><td>Plug-ins</td></tr>
-          <tr><th>Size</th><td>14 MB</td></tr>
-          <tr><th>File</th><td class="mono">PlugPack V18.evn</td></tr>
-          <tr><th>SHA-256</th><td class="mono">3f9a…c41e <a href="#">copy</a></td></tr>
-          <tr><th>Converted from</th><td>Mac resource forks, in a zip</td></tr>
-          <tr><th>Converter</th><td class="mono">evn-convert 0.1</td></tr>
-          <tr><th>Original</th><td class="mono">1891_PlugPackV18.zip</td></tr>
-          <tr><th>Original size</th><td>14 MB</td></tr>
-          <tr><th>Ambrosia #</th><td class="mono">1891</td></tr>
-          <tr><th>On Ambrosia</th><td>2008-02-13</td></tr>
-          <tr><th>Downloads then</th><td>44,417</td></tr>
-          <tr><th>Rating then</th><td>4.19 of 5 · 318 votes</td></tr>
-        </tbody></table>
+        <table class="readout"><tbody>${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>
       </div></section>
-
-      <section class="frame"><div class="in">
-        <div class="plate"><span class="led"></span><h2>Often used with</h2></div>
-        <ul class="list">
-          <li><a href="item.html"><span>Ship Variants 1.0.6</span><span class="status tested">Tested</span></a></li>
-          <li><a href="item.html"><span>3-D Shield Bubbles 1.0.7</span><span class="status converted">Converted</span></a></li>
-          <li><a href="item.html"><span>NeoPlanets Beta 2</span><span class="status tested">Tested</span></a></li>
-        </ul>
-      </div></section>
-
       <section class="frame"><div class="in">
         <div class="plate"><span class="led"></span><h2>Is this yours?</h2></div>
         <div class="txt">
-          <p>Plug-ins belong to their authors. Write to <span class="mono">takedown@evedit.net</span> to have this one taken down, to fix its details, or to post a newer version.</p>
-          <p class="dim">Played it? <a href="#">Tell us it works</a> and it can be marked tested.</p>
+          <p>Plug-ins belong to their authors. Write to <span class="mono">takedown@evedit.net</span> to have this one taken down or to fix its details.</p>
+          <p>To send newer versions yourself, <a href="key.html">ask for a key</a> for the plug-ins you made.</p>
         </div>
       </div></section>
     </aside>
-  </div>
-</main>
-
-<footer class="foot">
-  <div class="wrap">
-    <div><h3>evedit.net</h3><p>Not affiliated with or endorsed by ATMOS or Ambrosia Software. Plug-ins belong to their authors.</p></div>
-    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="#">index.json</a></div>
-    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
-    <div><h3>Make plug-ins</h3><a href="#">Plug-in format</a></div>
-  </div>
-</footer>
-</div>
-<div class="mock-note">Mockup · description and Ambrosia data are real; files, hashes and conflicts are samples</div>
-<script src="../../../generated/site-art/pics/pictures.js"></script>
-<script src="site.js"></script>
-<script>
+  </div>`;
+  hydrate(document.getElementById('item'));
+  document.querySelectorAll('#item [data-rate]').forEach(rating);
   // The plug-in's own picture, sized like the archive's; if it fails to load, the turning sprite comes back.
-  const own = document.getElementById('own'), yard = document.getElementById('yard'), pic = PICTURES['1891'];
-  function noOwn() { yard.classList.remove('has-own'); document.getElementById('cap').textContent = 'No picture of its own: a ship from the game'; }
+  const own = document.getElementById('own'), yard = document.getElementById('yard'), pic = it.picture, cap = document.getElementById('cap');
+  function noOwn() { yard.classList.remove('has-own'); cap.textContent = 'No picture of its own: a ship from the game'; }
   own.addEventListener('error', noOwn);
   if (pic) {
     const fit = fitPic(pic.width, pic.height, 240, 220, 4);
     own.width = fit.w; own.height = fit.h; own.classList.toggle('sharp', fit.sharp);
-    own.alt = 'PlugPack V18’s own ' + (PICTURE_OF[pic.of] || 'picture');
-    own.src = picURL('1891', pic);
-    document.getElementById('cap').textContent = 'The plug-in’s own ' + (PICTURE_OF[pic.of] || 'picture');
+    own.alt = it.name + '’s own ' + (PICTURE_OF[pic.of] || 'picture');
+    yard.classList.add('has-own'); own.src = picURL(it.id, pic);
+    cap.textContent = 'The plug-in’s own ' + (PICTURE_OF[pic.of] || 'picture');
   } else noOwn();
   const hull = document.getElementById('hull');
   document.getElementById('pause').addEventListener('click', e => {
@@ -252,6 +270,18 @@
     hull.style.animationPlayState = paused ? 'running' : 'paused';
     e.currentTarget.textContent = paused ? 'Pause' : 'Turn';
   });
+  document.querySelectorAll('#item [data-copy]').forEach(b => b.addEventListener('click', () => {
+    navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'copied'; setTimeout(() => { b.textContent = 'copy'; }, 1500); }, () => {});
+  }));
+}
+
+if (!id) fail('Pick something in the archive to see it here.');
+else loadArchive().then(arc => {
+  if (!arc) return fail('The archive’s list didn’t load. Try again in a while.');
+  const it = arc.items.find(i => same(i.id, id));
+  if (!it) return fail(`Nothing in the archive has the id “${esc(id)}”.`);
+  show(it);
+});
 </script>
 </body>
 </html>
