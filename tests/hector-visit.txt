@@ -1,14 +1,14 @@
-# Captain Hector, retired: he comes into the system, and hailing him shows a thank-you. Scripted input
+# Captain Hector, retired: she comes into the system, and hailing her shows a thank-you. Scripted input
 # (EVN_INPUT) at a 1024 x 768 screen, as in m2-new-pilot.txt. Needs the build with the Hector hook, the
-# plug-in from tools/hector.py in "Nova Plug-ins", and EVN_HECTOR=always so he comes on the first
+# plug-in from tools/hector.py in "Nova Plug-ins", and EVN_HECTOR=always so she comes on the first
 # system entry. Run it in a copy of the run folder with no pilot called "Hector Test":
 #
 #   python3 tools/hector.py --game "generated/run-hector/EV Nova"
 #   cd generated/run-hector && EVN_HECTOR=always EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
 #     EVN_INPUT=../../tests/hector-visit.txt ../../build/hector/boot "EV Nova"
 #
-# The log names the përs he came as and his ship slot. Targets cycle in ship-slot order, which varies
-# from run to run, so the script targets and hails the first eight ships: one hector-hail-N.png is his.
+# The log names the përs she came as and her ship slot. Targets cycle in ship-slot order, which varies
+# from run to run, so the script targets and hails the first eight ships: one hector-hail-N.png is hers.
 # ` is the targeting key in Nova's Windows defaults (Tab isn't bound); Y hails; Close Channel closes it.
 
 19000 shot hector-1-menu.png
@@ -22,7 +22,7 @@
 +3000 click 512 384           # the intro's pages
 +3000 click 512 384
 +3000 click 512 384
-+5000 shot hector-2-space.png # his radio line comes soon after he arrives
++5000 shot hector-2-space.png # her radio line comes soon after she arrives
 +300 key ` 200
 +700 key Y
 +1200 click 403 413           # Greetings

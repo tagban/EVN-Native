@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Captain Hector, retired: builds the small plug-in that brings him back to thank the people who made the game.
+"""Captain Hector, retired: builds the small plug-in that brings her back to thank the people who made the game.
 
     python3 tools/hector.py --game "<EV Nova folder>" [--edition nova|ev|evo] [--out <file.rez>] [--ship ID]
 
 --edition picks the thank-yous: nova for EV Nova, ev for Escape Velocity (the EV Classic for Nova TC),
 evo for EV Override (EV Override for Nova); --game is the folder the game runs from, with that
 edition's Nova Files. tests/hector-visit.txt (EV Nova) and tests/hector-visit-ev.txt (EV and EVO)
-check him in a scripted run.
+check her in a scripted run.
 
 It reads the edition's data the way the game will load it (Nova Files, then Nova Plug-ins, each in name
 order) and data/hector.json, and writes one Windows .rez (docs/plugin-format.md section 5) holding:
@@ -15,8 +15,8 @@ order) and data/hector.json, and writes one Windows .rez (docs/plugin-format.md 
   (below 1150: 1150 is a special slot the engine spawns on its own, and slot 1151 is where the engine
   builds its old Shareware Enforcer). Their LinkSyst is 30000, outside every range the game reads (a
   system, a government, its allies or enemies), so the game's own random pick of a përs never takes
-  one: he comes only when the runtime asks for him, however many visits there are;
-- STR# 7100 and 7101: the lists the game would have loaded, with his lines appended. CommQuote and
+  one: she comes only when the runtime asks for her, however many visits there are;
+- STR# 7100 and 7101: the lists the game would have loaded, with her lines appended. CommQuote and
   HailQuote point at them.
 
 Nothing anyone else defined changes: the IDs are unused, and the two lists keep every existing line. A
@@ -184,7 +184,7 @@ def main():
     if hectors:
         if os.path.exists(out):
             os.remove(out)
-        print('a plug-in or TC brings its own %s (%s): leaving him to it' % (cfg['name'], ', '.join(hectors)))
+        print('a plug-in or TC brings its own %s (%s): leaving her to it' % (cfg['name'], ', '.join(hectors)))
         return
     if ('shïp', ship) not in final:
         raise SystemExit('ship %d is not in this edition\'s data' % ship)

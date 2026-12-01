@@ -1,8 +1,8 @@
 /* Captain Hector, retired (prototype; PLAN.md "Captain Hector, retired").
  *
  * EV Nova's old shareware nag sent "Captain Hector, Shareware Enforcer" after unregistered pilots. The
- * engine builds him itself in përs slot 1023 and rolls for him once per system entry (0x46ac50); CE's
- * registration patches leave that roll at zero, so he never comes. Here he comes back as an ordinary
+ * engine builds her itself in përs slot 1023 and rolls for her once per system entry (0x46ac50); CE's
+ * registration patches leave that roll at zero, so she never comes. Here she comes back as an ordinary
  * përs from the built-in plug-in (tools/hector.py), named "Captain Hector" with the subtitle below, and
  * thanks the people who made the game.
  *

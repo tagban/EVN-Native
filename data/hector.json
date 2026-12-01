@@ -1,18 +1,21 @@
 {
   "about": [
-    "Captain Hector, retired. In the shareware days EV Nova sent him, 'Captain Hector, Shareware Enforcer',",
-    "after pilots who hadn't registered. The game is free now, so he visits to thank the people who made it.",
+    "Captain Hector, retired. In the shareware days EV Nova sent her, 'Captain Hector, Shareware Enforcer',",
+    "after pilots who hadn't registered. The game is free now, so she visits to thank the people who made it.",
     "tools/hector.py (later the runtime) turns this file into a small plug-in for the edition being played:",
-    "one 'pers' per visit, named 'Captain Hector', and his lines appended to STR# 7100 and 7101. His pers are",
-    "linked to no system (LinkSyst 30000), so the game never picks them on its own: only the runtime brings him.",
+    "one 'pers' per visit, named 'Captain Hector', and her lines appended to STR# 7100 and 7101. Her pers are",
+    "linked to no system (LinkSyst 30000), so the game never picks them on its own: only the runtime brings her.",
     "Every name below comes from that game's own credits; 'sources' says where. Add names only from a source.",
-    "His lines are plain ASCII: the engine draws comm and hail text byte for byte as Windows-1252 (CE turns Mac",
+    "Her lines are plain ASCII: the engine draws comm and hail text byte for byte as Windows-1252 (CE turns Mac",
     "Roman into Unicode only in its dialog text routine), so a Mac curly quote or accent would show as another",
     "letter (the TCs' own ’ shows as Õ there). Nicknames take straight quotes, as the About screens write them.",
     "The credits below keep every name as its source spells it. 'comm' (STR# 7100) is shown in the hail dialog when",
-    "the player presses Greetings: four lines of about 30 characters fit; 'hail' (STR# 7101) is his radio line.",
-    "<OSN> is his name, <PN> the player's, <PSN> the player's ship (Nova Bible, mission text tags).",
-    "Hector never asks for money or registration."
+    "the player presses Greetings: four lines of about 30 characters fit; 'hail' (STR# 7101) is her radio line.",
+    "<OSN> is her name, <PN> the player's, <PSN> the player's ship (Nova Bible, mission text tags).",
+    "Hector never asks for money or registration.",
+    "Cap'n Hector is a real parrot: Hector D. Byrd, an African Grey, she/her (the project's owner, 2026-12-01).",
+    "Wikipedia says Cap'n Hector was named after Ambrosia's office parrot (read 2026-12-01). The game itself",
+    "spells the name 'Captain Hector' (EV Nova CE's exe, at 0x56e235), and so does this plug-in."
   ],
   "name": "Captain Hector",
   "subtitle": "Shareware Enforcer (retired)",
@@ -27,13 +30,16 @@
         "manual": "EV Nova Documentation.pdf (in CE's Documentation folder): the 'Documentation' line and the 'Credits' page, (c)2001 Ambrosia Software",
         "ce-readme": "README.md of github.com/andrews05/EV-Nova-CE, 'Authors'",
         "ce-git": "the git history of github.com/andrews05/EV-Nova-CE, to 8e97f90 (2026-11-28): its commit authors, and the commits cited with each",
+        "bible": "Nova Bible.txt in CE's Documentation folder: 'The EV Nova Resource Bible ... by Matt Burch', last revised 3/19/04",
+        "wikipedia": "https://en.wikipedia.org/wiki/Escape_Velocity_Nova and https://en.wikipedia.org/wiki/Escape_Velocity_(video_game), read 2026-12-01",
+        "evwiki": "the EV Nova wiki, evnova.miraheze.org: Andrew_Welch, Nova:Dr_Ralph, Rodger, ATMOS and Matt_Burch, read 2026-12-01",
         "owner": "the project's owner, 2026-12-01: 'ATMOS (defunct now also) was a group of students that helped convert EVNova to Windows', 'EVNova originally came out for macOS 9 and X' and 'I'd also like to thank G33K for his work on WINE Nova.'"
       },
       "spelling": [
         "The About screen and the manual differ: the About screen has Philip \"particlestan\" Chick, Paul \"DalSoth\" Pentecost",
         "and Ralph \"Dr.Ralph\" Sutherland for Tools Programming (with Rodger Sutherland under Alpha testing); the manual has",
         "Phillip, Dalsoth, and Rodger “Dr. Ralph” Sutherland for Tools Programming. The visits follow the About screen, which",
-        "is what the game itself shows. His lines are ASCII (see 'about'), so Anders Björklund is Bjorklund there."
+        "is what the game itself shows. Her lines are ASCII (see 'about'), so Anders Björklund is Bjorklund there."
       ],
       "credits": [
         {
@@ -256,6 +262,84 @@
           "source": "manual"
         },
         {
+          "role": "The EV Nova Resource Bible (the Nova Bible)",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "bible"
+        },
+        {
+          "role": "Developed the game engine; 'programmed Nova while also working a second job as an engineer'",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "wikipedia"
+        },
+        {
+          "role": "Director; 'Welch managed the project'",
+          "names": [
+            "Andrew Welch"
+          ],
+          "source": "wikipedia"
+        },
+        {
+          "role": "'introduced the LASIK technique to ATMOS', giving feedback on the game's art direction",
+          "names": [
+            "Andrew Welch"
+          ],
+          "source": "evwiki"
+        },
+        {
+          "role": "Students from Tasmania who started the modding project 'Override Nova', then signed a contract with Ambrosia to work on a new game",
+          "names": [
+            "Dafydd Williams",
+            "Jason Cook",
+            "Scott Vardy"
+          ],
+          "source": "wikipedia"
+        },
+        {
+          "role": "ATMOS Software Productions Pty. Ltd., an Australian company",
+          "names": [
+            "ATMOS Software Productions"
+          ],
+          "source": "evwiki"
+        },
+        {
+          "role": "Concept art of the Patrol Boat, the Carachnor and the Subarashii; texture work on the Starbridge",
+          "names": [
+            "Philip Chick"
+          ],
+          "source": "evwiki",
+          "note": "the About screen's spelling; the wiki and the manual spell it Phillip"
+        },
+        {
+          "role": "Assisted Scott Vardy in some of the initial thinking around the setting (a quote from Dave Williams)",
+          "names": [
+            "Jarrod Rainsford"
+          ],
+          "source": "evwiki"
+        },
+        {
+          "role": "w00tware tools that assisted in the development of EV Nova; nebula images and environmental sounds",
+          "names": [
+            "Ralph \"Dr.Ralph\" Sutherland"
+          ],
+          "source": "evwiki"
+        },
+        {
+          "role": "w00tware tools that assisted in the development of EV Nova; alpha testing",
+          "names": [
+            "Rodger Sutherland"
+          ],
+          "source": "evwiki"
+        },
+        {
+          "role": "Released March 19, 2002 for Mac OS 9 and Mac OS X; ported to Windows and released July 11, 2003",
+          "names": [],
+          "source": "wikipedia"
+        },
+        {
           "role": "Helped convert EV Nova to Windows (EV Nova first came out for Mac OS 9 and Mac OS X)",
           "names": [
             "ATMOS Software Productions"
@@ -362,6 +446,26 @@
           "comm": "More of ATMOS: thank you, Dafydd \"pipeline\" Williams. The galaxy you know is theirs."
         },
         {
+          "hail": "<OSN>: Hail me, <PN>. More of ATMOS to thank.",
+          "comm": "Dafydd Williams, Jason Cook and Scott Vardy started Override Nova as students in Tasmania. Thank you!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of ATMOS to thank.",
+          "comm": "Philip \"particlestan\" Chick drew concept art, and textured this very Starbridge. Thank you!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of ATMOS to thank.",
+          "comm": "Jarrod Rainsford helped Scott Vardy think up the setting. Thank you, Jarrod!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Someone wrote the rules of all this.",
+          "comm": "Matt Burch wrote the Nova Resource Bible, and built the engine while working as an engineer. Thank you!"
+        },
+        {
+          "hail": "<OSN>: A word for Ambrosia, <PSN>? Hail me.",
+          "comm": "Andrew Welch directed EV Nova and managed the project for Ambrosia. Thank you, Andrew!"
+        },
+        {
           "hail": "<OSN>: A word for ATMOS, <PSN>? Hail me.",
           "comm": "EV Nova came out for Mac OS 9 and X, and ATMOS helped bring it to Windows. Thank you!"
         },
@@ -399,7 +503,11 @@
         },
         {
           "hail": "<OSN>: Hail me, <PN>. Your fellow pilots came first.",
-          "comm": "Rodger Sutherland alpha tested EV Nova, and 40 beta testers flew it first. Thank you all!"
+          "comm": "Rodger Sutherland made w00tware tools and alpha tested EV Nova. Thank you, Rodger!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Your fellow pilots came first.",
+          "comm": "40 beta testers flew EV Nova first. Their names are on its About screen. Thank you all!"
         },
         {
           "hail": "<OSN>: <PN>, hail me. I have more thanks.",
@@ -441,7 +549,8 @@
         "readme": "Read Me.rtf of EV Classic for Nova 1.1.6",
         "nplay": "Play Escape Velocity.nplay of EV Classic for Nova 1.1.6, its 'author' field: Andrew Simmonds, whose contact address there and in the read-me carries the handle andrews05",
         "manual": "Escape Velocity Documentation.pdf (shipped with EV Classic for Nova): its first page, 'Documentation by Matt Burch and Andrew Welch', (c)1995-6 Ambrosia Software",
-        "download": "EV_Classic_for_Nova.zip from https://download.escape-velocity.games/, 7599355 bytes, SHA-256 e827e2a0a5d0fab0481e31b1e9078add0da4df46235706b89e1511fe0b0c7d3d (fetched 2026-12-01)"
+        "download": "EV_Classic_for_Nova.zip from https://download.escape-velocity.games/, 7599355 bytes, SHA-256 e827e2a0a5d0fab0481e31b1e9078add0da4df46235706b89e1511fe0b0c7d3d (fetched 2026-12-01)",
+        "wikipedia": "https://en.wikipedia.org/wiki/Escape_Velocity_(video_game), read 2026-12-01"
       },
       "credits": [
         {
@@ -621,6 +730,32 @@
             "Gayle Haarr"
           ],
           "source": "manual"
+        },
+        {
+          "role": "Programmed the game 'in its entirety except for the registration system and various libraries', and authored its scenario",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "wikipedia"
+        },
+        {
+          "role": "The fighter pilot voices",
+          "names": [
+            "Patrick Delahanty"
+          ],
+          "source": "wikipedia"
+        },
+        {
+          "role": "Ambrosia Software, headed by Andrew Welch: marketing, registration, distribution, and several external libraries the games use",
+          "names": [
+            "Andrew Welch"
+          ],
+          "source": "wikipedia"
+        },
+        {
+          "role": "First introduced in 1996 by Ambrosia Software for the Mac",
+          "names": [],
+          "source": "wikipedia"
         }
       ],
       "visits": [
@@ -638,7 +773,7 @@
         },
         {
           "hail": "<OSN>: <PN>, hail me. I have more thanks.",
-          "comm": "Patrick Delahanty lent a voice; Killer Tracks and Ambrosia Labs made the music. Thank you!"
+          "comm": "Patrick Delahanty voiced the fighter pilots; Killer Tracks and Ambrosia Labs made the music. Thanks!"
         },
         {
           "hail": "<OSN>: A word for Ambrosia, <PSN>? Hail me.",
@@ -684,7 +819,8 @@
         "readme": "Read Me.rtf of EV Override for Nova 1.1.6",
         "nplay": "Play EV Override.nplay of EV Override for Nova 1.1.6, its 'author' field: Andrew Simmonds, whose contact address there and in the read-me carries the handle andrews05",
         "manual": "Unofficial UE Training Manual.pdf (shipped with EV Override for Nova): its first page, 'Documentation by David Dunham', (c)1996-8 Ambrosia Software",
-        "download": "EV_Override_for_Nova.zip from https://download.escape-velocity.games/, 9292633 bytes, SHA-256 3711e120e84b1227d0452b4f7d366839bd64afc887d64251701c5f5b704f035a (fetched 2026-12-01)"
+        "download": "EV_Override_for_Nova.zip from https://download.escape-velocity.games/, 9292633 bytes, SHA-256 3711e120e84b1227d0452b4f7d366839bd64afc887d64251701c5f5b704f035a (fetched 2026-12-01)",
+        "wikipedia": "https://en.wikipedia.org/wiki/Escape_Velocity_Override and https://en.wikipedia.org/wiki/Escape_Velocity_(video_game), read 2026-12-01"
       },
       "credits": [
         {
@@ -816,12 +952,42 @@
             "Peter Cartwright"
           ],
           "source": "manual"
+        },
+        {
+          "role": "Wrote EV Override, 'with the support of his school-friends'; like Nova, it began as a plug-in for the game before it and was picked up by Ambrosia as a sequel",
+          "names": [
+            "Peter Cartwright"
+          ],
+          "source": "wikipedia"
+        },
+        {
+          "role": "Designer (the infobox); programmed the game, an extended version of the original engine",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "wikipedia"
+        },
+        {
+          "role": "The first game's fighter pilot voices; 'a plug-in of additional phrases was also created and later included as part of EV Override'",
+          "names": [
+            "Patrick Delahanty"
+          ],
+          "source": "wikipedia"
+        },
+        {
+          "role": "Released 1998, for the classic Mac OS",
+          "names": [],
+          "source": "wikipedia"
         }
       ],
       "visits": [
         {
           "hail": "<OSN>: <PN>! Hail me, I have some thanks to pass on.",
           "comm": "Peter Cartwright designed EV Override's universe and drew its art. Thank you, Peter!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Peter Cartwright's school friends helped him write EV Override. Thank you all!"
         },
         {
           "hail": "<OSN>: Hail me, <PN>. Someone built the engine for all this.",
@@ -837,7 +1003,11 @@
         },
         {
           "hail": "<OSN>: <PN>, hail me. I have more thanks.",
-          "comm": "Patrick Delahanty lent a voice; Killer Tracks and Ambrosia Labs made the music. Thank you!"
+          "comm": "Patrick Delahanty voiced the fighter pilots. EV Override took in a plug-in of extra phrases too. Thank you!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Killer Tracks and Ambrosia Labs made EV Override's music. Thank you!"
         },
         {
           "hail": "<OSN>: A word for Ambrosia, <PSN>? Hail me.",
