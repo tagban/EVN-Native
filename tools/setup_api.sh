@@ -76,7 +76,7 @@ fi
 
 say "7/7 Checking it answers"
 sleep 5
-code=$(curl -s -o /dev/null -w '%{http_code}' https://api.evedit.net/v1/ratings || true)
-echo "https://api.evedit.net/v1/ratings answered $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' https://api.evedit.net/v1/ratings.json || true)
+echo "https://api.evedit.net/v1/ratings.json answered $code (200 is right)"
 echo
 echo "Done. Next: tell Claude the Turnstile site key, so the site and launcher go live."
