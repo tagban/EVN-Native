@@ -4,8 +4,8 @@
 //!
 //! The sprite format and the PICT opcodes follow the site's extractor (site/design/extract_art.py),
 //! which reads the game's own 16-bit sprites and pictures. Plug-ins also bring 8-bit sprites and
-//! more kinds of picture, read here too. QuickTime-compressed pictures (JPEG and the like) and
-//! version 1 pictures aren't read.
+//! more kinds of picture, read here too, version 1 pictures (EV's sprite masks) among them.
+//! QuickTime-compressed pictures (JPEG and the like) aren't read.
 
 use crate::bytes::{be16, be32, slice, u8_at};
 use crate::{Result, bad};
@@ -71,6 +71,20 @@ impl Image {
             (Some(&t), Some(&b), Some(&l), Some(&r)) => self.crop(l, t, r - l + 1, b - t + 1),
             _ => Image::new(0, 0),
         }
+    }
+
+    /// This image, see-through wherever `other` (the same size or larger) is.
+    pub fn alpha_from(&self, other: &Image) -> Image {
+        let mut out = self.clone();
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let shown = x < other.width && y < other.height && other.at(x, y)[3] != 0;
+                if !shown {
+                    out.rgba[(y * self.width + x) * 4 + 3] = 0;
+                }
+            }
+        }
+        out
     }
 
     /// Made see-through where a mask picture is light (QuickDraw masks are black where the sprite
@@ -323,6 +337,16 @@ pub fn mac_colour(i: u8) -> [u8; 4] {
 /// starts the next line, 2 gives pixels (padded to 4 bytes), 3 skips transparent ones, and 4
 /// repeats the colour in the 4 bytes that follow.
 pub fn sprite_frame(data: &[u8]) -> Result<Image> {
+    Ok(sprite_frames_upto(data, 1)?.remove(0))
+}
+
+/// Every frame of a sprite, as [`sprite_frame`] reads the first.
+pub fn sprite_frames(data: &[u8]) -> Result<Vec<Image>> {
+    let count = be16(data, 8)? as i16;
+    sprite_frames_upto(data, count.max(1) as usize)
+}
+
+fn sprite_frames_upto(data: &[u8], count: usize) -> Result<Vec<Image>> {
     let (w, h, depth) = (
         be16(data, 0)? as i16,
         be16(data, 2)? as i16,
@@ -343,36 +367,95 @@ pub fn sprite_frame(data: &[u8]) -> Result<Image> {
             mac_colour(px[i])
         }
     };
-    let mut img = Image::new(w as usize, h as usize);
-    let (mut p, mut x, mut y) = (16usize, 0i64, -1i64);
-    loop {
-        let tok = be32(data, p)?;
-        p += 4;
-        let (op, n) = (tok >> 24, (tok & 0xff_ffff) as usize);
-        match op {
-            0 => break,
-            1 => (x, y) = (0, y + 1),
-            2 => {
-                let px = slice(data, p, n)?;
-                for i in 0..n / bpp {
-                    img.put(x, y, colour(px, i));
-                    x += 1;
+    let mut frames = Vec::new();
+    let mut p = 16usize;
+    while frames.len() < count {
+        let mut img = Image::new(w as usize, h as usize);
+        let (mut x, mut y) = (0i64, -1i64);
+        loop {
+            let tok = be32(data, p)?;
+            p += 4;
+            let (op, n) = (tok >> 24, (tok & 0xff_ffff) as usize);
+            match op {
+                0 => break,
+                1 => (x, y) = (0, y + 1),
+                2 => {
+                    let px = slice(data, p, n)?;
+                    for i in 0..n / bpp {
+                        img.put(x, y, colour(px, i));
+                        x += 1;
+                    }
+                    p += n + (n.wrapping_neg() & 3);
                 }
-                p += n + (n.wrapping_neg() & 3);
-            }
-            3 => x += (n / bpp) as i64,
-            4 => {
-                let c = slice(data, p, 4)?;
-                p += 4;
-                for i in 0..n / bpp {
-                    img.put(x, y, colour(c, if bpp == 2 { 0 } else { i % 4 }));
-                    x += 1;
+                3 => x += (n / bpp) as i64,
+                4 => {
+                    let c = slice(data, p, 4)?;
+                    p += 4;
+                    for i in 0..n / bpp {
+                        img.put(x, y, colour(c, if bpp == 2 { 0 } else { i % 4 }));
+                        x += 1;
+                    }
                 }
+                _ => return bad(format!("sprite opcode {op}")),
             }
-            _ => return bad(format!("sprite opcode {op}")),
         }
+        frames.push(img);
     }
-    Ok(img)
+    Ok(frames)
+}
+
+/// Frames written as an `rlëD` sprite, the format [`sprite_frame`] reads: 16-bit colour, each line
+/// a line-start token (its count the bytes of the line's tokens that follow), then runs of
+/// transparent pixels (skipped, none at a line's end) and of pixels, the frame ended by a 0 token.
+/// A pixel shows where its alpha is at least half. All frames take the first one's size.
+pub fn encode_rled(frames: &[Image]) -> Vec<u8> {
+    let (w, h) = frames
+        .first()
+        .map(|f| (f.width, f.height))
+        .unwrap_or((0, 0));
+    let mut out = Vec::new();
+    for v in [w as u16, h as u16, 16, 0, frames.len() as u16, 0, 0, 0] {
+        out.extend_from_slice(&v.to_be_bytes());
+    }
+    let token = |out: &mut Vec<u8>, op: u32, n: usize| {
+        out.extend_from_slice(&((op << 24) | (n as u32 & 0xff_ffff)).to_be_bytes())
+    };
+    for f in frames {
+        let shows = |x: usize, y: usize| x < f.width && y < f.height && f.at(x, y)[3] >= 128;
+        for y in 0..h {
+            let line = out.len();
+            token(&mut out, 1, 0);
+            let mut x = 0;
+            while x < w {
+                let start = x;
+                if !shows(x, y) {
+                    while x < w && !shows(x, y) {
+                        x += 1;
+                    }
+                    if x < w {
+                        token(&mut out, 3, (x - start) * 2);
+                    }
+                } else {
+                    while x < w && shows(x, y) {
+                        x += 1;
+                    }
+                    token(&mut out, 2, (x - start) * 2);
+                    for px in start..x {
+                        let [r, g, b, _] = f.at(px, y);
+                        let v = ((r as u16 >> 3) << 10) | ((g as u16 >> 3) << 5) | (b as u16 >> 3);
+                        out.extend_from_slice(&v.to_be_bytes());
+                    }
+                    if (x - start) % 2 == 1 {
+                        out.extend_from_slice(&[0, 0]);
+                    }
+                }
+            }
+            let n = (out.len() - line - 4) as u32;
+            out[line..line + 4].copy_from_slice(&((1 << 24) | n).to_be_bytes());
+        }
+        token(&mut out, 0, 0);
+    }
+    out
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -453,7 +536,7 @@ fn data_len(op: u16, d: &[u8], p: usize) -> Result<usize> {
     })
 }
 
-/// A QuickDraw picture, version 2, drawn into its frame: its bitmaps and pixel maps (`BitsRect`,
+/// A QuickDraw picture, version 1 or 2, drawn into its frame: its bitmaps and pixel maps (`BitsRect`,
 /// `PackBitsRect`, `DirectBitsRect` and their region forms), 1 to 8 bits with a colour table or 16
 /// or 32 bits direct. Lines, shapes and text are passed over, and whatever no pixel map covers stays
 /// transparent.
@@ -463,16 +546,27 @@ pub fn pict(d: &[u8]) -> Result<Image> {
     if fw <= 0 || fh <= 0 || fw as usize > MAX_DECODE || fh as usize > MAX_DECODE {
         return bad(format!("picture of {fw}×{fh}"));
     }
-    if be16(d, 10)? != 0x0011 || be16(d, 12)? != 0x02FF {
-        return bad("not a version 2 picture");
+    // Version 1: one-byte opcodes, unaligned, after the two-byte version opcode 0x11 0x01.
+    let v1 = be16(d, 10)? == 0x1101;
+    if !v1 && (be16(d, 10)? != 0x0011 || be16(d, 12)? != 0x02FF) {
+        return bad("neither a version 1 nor a version 2 picture");
     }
     let mut img = Image::new(fw as usize, fh as usize);
-    let (mut p, mut drew) = (14usize, false);
+    let (mut p, mut drew) = (if v1 { 12usize } else { 14 }, false);
     loop {
-        p += p & 1;
-        let op = be16(d, p)?;
-        p += 2;
+        let op = if v1 {
+            p += 1;
+            u8_at(d, p - 1)? as u16
+        } else {
+            p += p & 1;
+            p += 2;
+            be16(d, p - 2)?
+        };
         match op {
+            0x0011 if v1 => p += 1,
+            0x009A | 0x009B if v1 => {
+                return bad(format!("PICT opcode {op:02x} in a version 1 picture"));
+            }
             0x00FF => break,
             0x0090 | 0x0091 | 0x0098 | 0x0099 | 0x009A | 0x009B => {
                 p = pixmap(d, p, op, &mut img, frame)?;
@@ -708,6 +802,27 @@ mod tests {
     }
 
     #[test]
+    fn version_1_bitmap() {
+        let mut d = vec![0, 0];
+        for v in [0i16, 0, 2, 8] {
+            d.extend(v.to_be_bytes());
+        }
+        d.extend([0x11, 0x01, 0xA0, 0x00, 0x82]); // version 1, a short comment
+        d.push(0x98); // PackBitsRect, a bitmap: rowBytes 1, so its rows aren't packed
+        d.extend(1u16.to_be_bytes());
+        for v in [0i16, 0, 2, 8, 0, 0, 2, 8, 0, 0, 2, 8, 0] {
+            d.extend(v.to_be_bytes());
+        }
+        d.extend([0b1000_0001, 0b0111_1110, 0xFF]);
+        let img = pict(&d).unwrap();
+        assert_eq!((img.width, img.height), (8, 2));
+        assert_eq!(img.at(0, 0), [0, 0, 0, 255]);
+        assert_eq!(img.at(1, 0), [255, 255, 255, 255]);
+        assert_eq!(img.at(0, 1), [255, 255, 255, 255]);
+        assert_eq!(img.at(6, 1), [0, 0, 0, 255]);
+    }
+
+    #[test]
     fn fit_trim_and_png() {
         let mut img = Image::new(4, 2);
         img.put(0, 0, [255, 0, 0, 255]);
@@ -725,5 +840,34 @@ mod tests {
         assert_eq!(png, img.png());
         assert_eq!(&png[12..16], b"IHDR");
         assert_eq!(png[25], 3); // a palette
+    }
+
+    #[test]
+    fn rled_round_trip() {
+        let mut img = Image::new(5, 3);
+        img.put(1, 0, [0xF8, 0x00, 0x08, 255]);
+        img.put(2, 0, [0x08, 0xF8, 0x00, 255]);
+        img.put(4, 2, [0xFF, 0xFF, 0xFF, 255]);
+        let mut second = Image::new(5, 3);
+        second.put(0, 2, [0x10, 0x20, 0x30, 255]);
+        let d = encode_rled(&[img.clone(), second.clone()]);
+        assert_eq!(&d[..10], &[0, 5, 0, 3, 0, 16, 0, 0, 0, 2]);
+        let back = sprite_frames(&d).unwrap();
+        assert_eq!(back.len(), 2);
+        assert_eq!(sprite_frame(&d).unwrap().rgba, back[0].rgba);
+        for (img, back) in [(&img, &back[0]), (&second, &back[1])] {
+            assert_eq!((back.width, back.height), (5, 3));
+            for y in 0..3 {
+                for x in 0..5 {
+                    let (a, b) = (img.at(x, y), back.at(x, y));
+                    assert_eq!(a[3] >= 128, b[3] == 255, "alpha at {x},{y}");
+                    if a[3] >= 128 {
+                        for c in 0..3 {
+                            assert_eq!(a[c] >> 3, b[c] >> 3, "colour at {x},{y}");
+                        }
+                    }
+                }
+            }
+        }
     }
 }
