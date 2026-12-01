@@ -124,8 +124,9 @@ struct ZipSurvey {
 
 #[derive(Serialize, Default)]
 struct Item {
-    /// The Ambrosia add-on number: the number the file name starts with.
-    id: Option<u32>,
+    /// The item's id, always a string: its Ambrosia add-on number (the number its file name starts
+    /// with), or for an item without one, a slug of its name ([`slug`]).
+    id: String,
     name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     description: Option<String>,
@@ -180,7 +181,7 @@ struct ItemSource {
     sha256: String,
     /// The original's address under the files host ([`archive_path`]), when it's offered: left out
     /// when it holds nothing (no file in it but empty ones, desktop leftovers and stand-ins), for a
-    /// folder (there's no one file to offer), and for an item with no Ambrosia number.
+    /// folder (there's no one file to offer).
     #[serde(skip_serializing_if = "Option::is_none")]
     path: Option<String>,
     /// What the download is: `zip`, `binhex`, `stuffit5`, `rez`, `folder`...
@@ -252,12 +253,34 @@ fn url_safe(name: &str) -> String {
 
 /// `archive/<game>/<item id>/<first 12 hex digits of SHA-256>/<file name>`, relative to the files
 /// host. An address always serves the same bytes; a new version gets a new address.
-fn archive_path(id: u32, sha256: &str, name: &str) -> String {
+fn archive_path(id: &str, sha256: &str, name: &str) -> String {
     format!(
         "archive/{GAME_DIR}/{id}/{}/{}",
         &sha256[..12.min(sha256.len())],
         url_safe(name)
     )
+}
+
+/// The id of an item with no Ambrosia number: its name in lower case, with each run of characters
+/// other than ASCII letters and digits turned into `-`, and none at either end. Without a letter, it
+/// gets `item-` in front, so it can't be taken for a number.
+fn slug(name: &str) -> String {
+    let mut s = String::new();
+    for c in name.chars().flat_map(char::to_lowercase) {
+        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+            s.push(c);
+        } else if !s.is_empty() && !s.ends_with('-') {
+            s.push('-');
+        }
+    }
+    let s = s.trim_end_matches('-');
+    if s.chars().any(|c| c.is_ascii_lowercase()) {
+        s.to_string()
+    } else if s.is_empty() {
+        "item".into()
+    } else {
+        format!("item-{s}")
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -464,6 +487,8 @@ struct Ctx {
     nova: Option<HashSet<(OsType, i16)>>,
     unar: Option<unar::Unar>,
     used_names: HashSet<String>,
+    /// The slugs given so far: a later item with the same one gets `-2`, `-3`...
+    used_slugs: HashSet<String>,
 }
 
 struct Plug {
@@ -501,7 +526,6 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
     let amb = ctx.index.find(&d.file_name).cloned();
     let id = ambrosia::number(&d.file_name);
     let mut item = Item {
-        id,
         name: amb
             .as_ref()
             .map(|a| a.name.clone())
@@ -526,6 +550,19 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
             downloads: a.downloads,
         }),
         ..Default::default()
+    };
+    item.id = match id {
+        Some(n) => n.to_string(),
+        None => {
+            let base = slug(&item.name);
+            let mut s = base.clone();
+            let mut n = 2;
+            while !ctx.used_slugs.insert(s.clone()) {
+                s = format!("{base}-{n}");
+                n += 1;
+            }
+            s
+        }
     };
 
     let (files, size, sha, kind) = match read_download(d) {
@@ -667,11 +704,8 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
         }
     }
     shape.lost = !lost.is_empty();
-    if holds
-        && item.source.kind != "folder"
-        && let Some(id) = id
-    {
-        item.source.path = Some(archive_path(id, &item.source.sha256, &d.file_name));
+    if holds && item.source.kind != "folder" {
+        item.source.path = Some(archive_path(&item.id, &item.source.sha256, &d.file_name));
     }
 
     for p in &plugs {
@@ -905,10 +939,8 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Shape) {
     }
     item.status = "converted";
     let sha = sha256_hex(&bytes);
-    if !ORIGINALS_ONLY.contains(&d.category.as_str())
-        && let Some(id) = id
-    {
-        item.path = Some(archive_path(id, &sha, &name));
+    if !ORIGINALS_ONLY.contains(&d.category.as_str()) {
+        item.path = Some(archive_path(&item.id, &sha, &name));
     }
     item.file = Some(name);
     item.size = Some(bytes.len());
@@ -1114,6 +1146,7 @@ fn main() {
         nova,
         unar: unar.map(|p| unar::Unar::new(p, work.clone())),
         used_names: HashSet::new(),
+        used_slugs: HashSet::new(),
     };
 
     let mut downloads = list_downloads(&args.input).unwrap_or_else(|e| {
@@ -1236,12 +1269,21 @@ mod tests {
     fn addresses() {
         let sha = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
         assert_eq!(
-            archive_path(3396, sha, "3396_Indie Valk 2.evn"),
+            archive_path("3396", sha, "3396_Indie Valk 2.evn"),
             "archive/evn/3396/9f86d081884c/3396_Indie_Valk_2.evn"
         );
         // One `_` for each character, however many bytes it takes.
         assert_eq!(url_safe("Dësc Fixer (1).sit.hqx"), "D_sc_Fixer__1_.sit.hqx");
         assert_eq!(url_safe("Shïp~Bits_v1-2.zip"), "Sh_p_Bits_v1-2.zip");
         assert_eq!(url_safe(".."), "_..");
+    }
+
+    #[test]
+    fn slugs() {
+        assert_eq!(slug("Teacup TC"), "teacup-tc");
+        assert_eq!(slug("Colosseum 1.2 Part 1"), "colosseum-1-2-part-1");
+        assert_eq!(slug("  Dësc Fixer!! "), "d-sc-fixer");
+        assert_eq!(slug("1891"), "item-1891");
+        assert_eq!(slug("???"), "item");
     }
 }

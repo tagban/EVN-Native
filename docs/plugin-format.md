@@ -289,7 +289,7 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
   "summary": { "items": 1204, "by_status": { "converted": 987, "...": 0 }, "by_category": {}, "zips": {} },
   "items": [
     {
-      "id": 1465,
+      "id": "1465",
       "name": "Arcade",
       "description": "…",
       "category": "Plugins",
@@ -314,12 +314,12 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
 
 | Key | Meaning |
 | --- | --- |
-| `id` | the Ambrosia add-on number: the number the file name starts with |
+| `id` | the item's id, always a string: its Ambrosia add-on number (the number the file name starts with), or for an item without one, a slug of its name: lower case, each run of characters other than ASCII letters and digits turned into `-`, none at either end, `item-` in front when it has no letter, and `-2`, `-3`... on a later item with the same slug (`Teacup TC` becomes `teacup-tc`). Such an item has no `source.ambrosia_id`. |
 | `name`, `description`, `author` | from the saved index page where it lists the download; otherwise the file name. `author` is left out where the page says *Anonymous*. |
 | `file`, `size`, `sha256` | the `.evn`'s name, size and SHA-256; only for `converted`. The converter writes it to `<category>/<file>` beside `index.json`. |
-| `path` | where ours is offered: its address under `https://files.evedit.net/`, `archive/evn/<id>/<first 12 hex digits of sha256>/<file>`. In the name, each character other than an ASCII letter, a digit, `.`, `-` or `_` becomes `_`; the download is still saved as `file`. Left out where ours isn't offered: guides and utilities (only their originals are), and items with no Ambrosia number. |
+| `path` | where ours is offered: its address under `https://files.evedit.net/`, `archive/evn/<id>/<first 12 hex digits of sha256>/<file>`. In the name, each character other than an ASCII letter, a digit, `.`, `-` or `_` becomes `_`; the download is still saved as `file`. Left out where ours isn't offered: guides and utilities (only their originals are). |
 | `source.file`, `source.size`, `source.sha256` | the original download as Ambrosia served it: its name, size and SHA-256 |
-| `source.path` | where the original is offered, byte for byte, at the same kind of address (with `source.sha256` and `source.file`). Left out when it holds nothing: an empty file; an archive holding only empty files (lost forks); a stand-in (EV-Edit's eight-byte data fork without its resource fork, or a saved web page that only sends you elsewhere). Also left out for a download that was a folder (there's no one file to offer) and for an item with no Ambrosia number. An original that's real but can't be read or opened is still offered: it may open on an old Mac. |
+| `source.path` | where the original is offered, byte for byte, at the same kind of address (with `source.sha256` and `source.file`). Left out when it holds nothing: an empty file; an archive holding only empty files (lost forks); a stand-in (EV-Edit's eight-byte data fork without its resource fork, or a saved web page that only sends you elsewhere). Also left out for a download that was a folder (there's no one file to offer). An original that's real but can't be read or opened is still offered: it may open on an old Mac. |
 | `resources` | resources by type, over all its `.rez` files |
 | `changes` | against the game's own `Nova Files`, when the converter is given them: resources it adds and resources it replaces, by type |
 | `source.kind` | what the download is: `zip`, `binhex`, `macbinary`, `stuffit5`, `rez`, `folder`, `empty`, `other`... |

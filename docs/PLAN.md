@@ -417,11 +417,11 @@ back, and every resource must come back the same.
   2 with a password, and 7 parts of split or broken zips. 24 are missing (13 empty downloads, 9 whose
   plug-ins lost their forks, 1 broken upload, 1 saved page that only links elsewhere), and 145 hold
   nothing for the game (guides, programs, pictures, pilots). `index.json` gives each file its
-  address on `files.evedit.net` (*Where the files live* in site/design/spec.md): 960 of ours and
-  1,175 originals. Ours isn't offered for guides and utilities (17 were converted anyway), and an
+  address on `files.evedit.net` (*Where the files live* in site/design/spec.md): 970 of ours and
+  1,182 originals. Ours isn't offered for guides and utilities (17 were converted anyway), and an
   original isn't offered when it holds nothing (13 empty files, 5 zips of empty files, ARPIA2's
-  redirect page). The 10 items with no Ambrosia number (7 in `Misc/`, the 3 Colosseum folders) have
-  no addresses yet. Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with AppleDouble
+  redirect page) or was a folder (the 3 Colosseum downloads). The 10 items with no Ambrosia number
+  (7 in `Misc/`, the 3 Colosseum folders) have ids made from their names. Of `Plugins/`'s 286 zips: 166 hold `.rez` files, 35 Mac files with AppleDouble
   forks, 69 another Mac archive (mostly MacBinary, which the converter opens), 7 lost forks, 9
   something else. The survey above counted by name; these come from the files' bytes.
 - **Run it:** `evn-convert /Volumes/Nope/EVN_Files generated/plugins --index "/Volumes/Nope/EVN
