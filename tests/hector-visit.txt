@@ -1,0 +1,67 @@
+# Captain Hector, retired: he comes into the system, and hailing him shows a thank-you. Scripted input
+# (EVN_INPUT) at a 1024 x 768 screen, as in m2-new-pilot.txt. Needs the build with the Hector hook, the
+# plug-in from tools/hector.py in "Nova Plug-ins", and EVN_HECTOR=always so he comes on the first
+# system entry. Run it in a copy of the run folder with no pilot called "Hector Test":
+#
+#   python3 tools/hector.py --game "generated/run-hector/EV Nova"
+#   cd generated/run-hector && EVN_HECTOR=always EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/hector-visit.txt ../../build/hector/boot "EV Nova"
+#
+# The log names the përs he came as and his ship slot. Targets cycle in ship-slot order, which varies
+# from run to run, so the script targets and hails the first eight ships: one hector-hail-N.png is his.
+# ` is the targeting key in Nova's Windows defaults (Tab isn't bound); Y hails; Close Channel closes it.
+
+19000 shot hector-1-menu.png
++200 click 392 438            # New Pilot
++2500 type Hector Test
++400 key Tab
++300 type Tester
++400 click 622 469            # OK
++3000 click 622 429           # the ship's name: OK
++3000 click 622 438           # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++5000 shot hector-2-space.png # his radio line comes soon after he arrives
++300 key ` 200
++700 key Y
++1200 click 403 413           # Greetings
++1000 shot hector-hail-1.png
++200 click 403 469           # Close Channel
++1000 key ` 200
++700 key Y
++1200 click 403 413           # Greetings
++1000 shot hector-hail-2.png
++200 click 403 469           # Close Channel
++1000 key ` 200
++700 key Y
++1200 click 403 413           # Greetings
++1000 shot hector-hail-3.png
++200 click 403 469           # Close Channel
++1000 key ` 200
++700 key Y
++1200 click 403 413           # Greetings
++1000 shot hector-hail-4.png
++200 click 403 469           # Close Channel
++1000 key ` 200
++700 key Y
++1200 click 403 413           # Greetings
++1000 shot hector-hail-5.png
++200 click 403 469           # Close Channel
++1000 key ` 200
++700 key Y
++1200 click 403 413           # Greetings
++1000 shot hector-hail-6.png
++200 click 403 469           # Close Channel
++1000 key ` 200
++700 key Y
++1200 click 403 413           # Greetings
++1000 shot hector-hail-7.png
++200 click 403 469           # Close Channel
++1000 key ` 200
++700 key Y
++1200 click 403 413           # Greetings
++1000 shot hector-hail-8.png
++200 click 403 469           # Close Channel
++800 shot hector-3-after.png
++200 quit

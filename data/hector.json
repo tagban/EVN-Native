@@ -1,0 +1,800 @@
+{
+  "about": [
+    "Captain Hector, retired. In the shareware days EV Nova sent him, 'Captain Hector, Shareware Enforcer',",
+    "after pilots who hadn't registered. The game is free now, so he visits to thank the people who made it.",
+    "tools/hector.py (later the runtime) turns this file into a small plug-in for the edition being played:",
+    "one 'pers' per visit, named 'Captain Hector', and his lines appended to STR# 7100 and 7101. His pers are",
+    "linked to no system (LinkSyst 30000), so the game never picks them on its own: only the runtime brings him.",
+    "Every name below comes from that game's own credits; 'sources' says where. Add names only from a source.",
+    "His lines are plain ASCII: the engine draws comm and hail text byte for byte as Windows-1252 (CE turns Mac",
+    "Roman into Unicode only in its dialog text routine), so a Mac curly quote or accent would show as another",
+    "letter (the TCs' own ’ shows as Õ there). Nicknames take straight quotes, as the About screens write them.",
+    "The credits below keep every name as its source spells it. 'comm' (STR# 7100) is shown in the hail dialog when",
+    "the player presses Greetings: four lines of about 30 characters fit; 'hail' (STR# 7101) is his radio line.",
+    "<OSN> is his name, <PN> the player's, <PSN> the player's ship (Nova Bible, mission text tags).",
+    "Hector never asks for money or registration."
+  ],
+  "name": "Captain Hector",
+  "subtitle": "Shareware Enforcer (retired)",
+  "chance": 40,
+  "editions": {
+    "nova": {
+      "game": "EV Nova",
+      "ship": 133,
+      "ship_note": "the Starbridge: the ship EV Nova CE's engine itself gives the Shareware Enforcer (pers slot 1023), as the hook logs it",
+      "sources": {
+        "about": "the About screen: 'About text' (dësc 32767) in Nova Files/Nova Data 5.rez, (c)1996-2008 Ambrosia Software",
+        "manual": "EV Nova Documentation.pdf (in CE's Documentation folder): the 'Documentation' line and the 'Credits' page, (c)2001 Ambrosia Software",
+        "ce-readme": "README.md of github.com/andrews05/EV-Nova-CE, 'Authors'",
+        "ce-git": "the git history of github.com/andrews05/EV-Nova-CE (commit authors)"
+      },
+      "spelling": [
+        "The About screen and the manual differ: the About screen has Philip \"particlestan\" Chick, Paul \"DalSoth\" Pentecost",
+        "and Ralph \"Dr.Ralph\" Sutherland for Tools Programming (with Rodger Sutherland under Alpha testing); the manual has",
+        "Phillip, Dalsoth, and Rodger “Dr. Ralph” Sutherland for Tools Programming. The visits follow the About screen, which",
+        "is what the game itself shows. His lines are ASCII (see 'about'), so Anders Björklund is Bjorklund there."
+      ],
+      "credits": [
+        {
+          "role": "Engine Programming",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Code Epigraphist (Universal Binary & Modernization)",
+          "names": [
+            "Rudy Richter"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Concepts, Plot, Dialogue, Scenario implementation, Graphics, Sound production & supervision, Boolean illogic and anything else we've forgotten",
+          "names": [
+            "ATMOS Software Productions"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "ATMOS is",
+          "names": [
+            "Luke \"Nuada\" Smart",
+            "Stephen \"-8-\" Chick",
+            "Philip \"particlestan\" Chick",
+            "Jason \"Frandall\" Cook",
+            "Scott \"Eyeya\" Vardy",
+            "Jarrod \"wooly_mammoth\" Rainsford",
+            "Paul \"DalSoth\" Pentecost",
+            "Dafydd \"pipeline\" Williams"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Tools Programming",
+          "names": [
+            "Ralph \"Dr.Ralph\" Sutherland"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Ambrosia Software Inc. is",
+          "names": [
+            "Andrew Welch -- El Presidente",
+            "Matt Slot -- Bitwise Operator",
+            "Bernard Cockhern -- Financial Manager",
+            "David Dunham -- Technical Services Manager",
+            "Jen Tontarski -- Operations Manager",
+            "John Champlin -- Giver of Codes"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Additional artwork",
+          "names": [
+            "Adam Burch"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Alpha testing",
+          "names": [
+            "Rodger Sutherland"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Beta testing",
+          "names": [
+            "Bill \"Jericon\" Gunty",
+            "David Arthur",
+            "Mark \"ElGuapo7\" Hedberg",
+            "Mark \"Captain Scurvy\" Longanbach",
+            "Tim \"ArcAngelCounterstrike\" Taylor",
+            "Eric \"EVula\" Ventress",
+            "Tom \"Woozle\" Anthony",
+            "Neil \"Pring\" Inglis",
+            "Michael \"Blackfern\" Williams",
+            "Ben Heffron",
+            "Jon \"Gildor\" Pearse",
+            "Alex \"Durandal7\" Blakesley",
+            "Robert \"forge\" Drejer",
+            "Shayon \"shayborg\" Ghosh",
+            "Christian \"Carnotaur\" Pautsch",
+            "Stuart \"Blazer\" Nealy",
+            "Matt \"And Adrienne\" Walicke",
+            "Phillip \"blackhole\" Hutchings",
+            "Seth \"Glueboi\" Claus",
+            "Kevin Jordan",
+            "Rob \"Bomb\" Shabarekh",
+            "Siddhartha \"coldfusion\" Bajracharya",
+            "Michael \"Begemotike\" Miller",
+            "Aj \"Slug\" Williams",
+            "Robin \"Zelda\" Pollock",
+            "Bee \"Kwanza\" Thao",
+            "Nathan \"Smithly-Bill\" Swartze",
+            "Stephan Somogyi",
+            "Michael Judkins",
+            "Sean \"Emunix\" Watters",
+            "Greg \"Chamrin\" Richardson",
+            "Ben \"ShadeOfBlue\" Garrett",
+            "Tony \"Basher\" Burton",
+            "Conor Holness",
+            "Will \"spamguy\" Oram",
+            "Matt \"Slagblah\" Bowen",
+            "Mark \"mrxak\" Petcavage",
+            "Timothy \"Pikeman\" Wright",
+            "Russell Quintero",
+            "Adam \"Gage Stryker\" Burwash"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Nebula Images",
+          "names": [
+            "R. Sutherland, M. Bessell,",
+            "Research School of Astronomy and Astrophysics, ANU"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Environmental Sounds",
+          "names": [
+            "R. Sutherland, E. Slater"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Weapon Sounds",
+          "names": [
+            "Jonathan Elliot"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Vocal & Ambient Sound Production",
+          "names": [
+            "Paul Goodwin"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Vocal Talent",
+          "names": [
+            "Hannah \"Madame Floozy\" Chick",
+            "Deborah \"Lenoré\" Chick",
+            "Erik Sogn"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Grammar & Editing",
+          "names": [
+            "Neil \"The Antiquarian\" Chick",
+            "Cathryn Gurrin"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Code",
+          "names": [
+            "RezLib: Ian Ollmann",
+            "Portions based on SpriteWorld: Vern Jensen, Karl Bunker, Anders Björklund"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Special thanks (the About screen)",
+          "names": [
+            "the partners and spouses of the development team",
+            "from ATMOS: Andrew \"El Presidente\" Welch"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Engine Programming (the manual)",
+          "names": [
+            "Matt “syntax” Burch"
+          ],
+          "source": "manual"
+        },
+        {
+          "role": "Tools Programming (the manual)",
+          "names": [
+            "Rodger “Dr. Ralph” Sutherland"
+          ],
+          "source": "manual"
+        },
+        {
+          "role": "ATMOS is (the manual, where it spells them differently)",
+          "names": [
+            "Phillip “particlestan” Chick",
+            "Paul “Dalsoth” Pentecost"
+          ],
+          "source": "manual"
+        },
+        {
+          "role": "Published by Ambrosia Software, Inc. (the manual)",
+          "names": [
+            "Andrew Welch (El Presidente)",
+            "Ed Ota (Operations / Combat)",
+            "David Dunham (Technical Support)",
+            "Bernard Cockhern (Accountant and Office Manager)",
+            "Tom Anthony (Office Woozle)",
+            "John Champlin (Operations)",
+            "Matt Slot (Bitwise Operator)",
+            "Charlene Poletto (Front Desk)"
+          ],
+          "source": "manual"
+        },
+        {
+          "role": "Documentation",
+          "names": [
+            "David Dunham"
+          ],
+          "source": "manual"
+        },
+        {
+          "role": "Special thanks (the manual)",
+          "names": [
+            "Matt Burch",
+            "Ralph Sutherland"
+          ],
+          "source": "manual"
+        },
+        {
+          "role": "EV Nova Community Edition, authors",
+          "names": [
+            "andrews05",
+            "FunkyFr3sh"
+          ],
+          "source": "ce-readme"
+        },
+        {
+          "role": "EV Nova Community Edition, other contributors",
+          "names": [
+            "SeverianVoid",
+            "Throstur"
+          ],
+          "source": "ce-git"
+        }
+      ],
+      "visits": [
+        {
+          "hail": "<OSN>: <PN>! Hail me, I have some thanks to pass on.",
+          "comm": "Matt \"syntax\" Burch programmed the engine you're flying on. Thank you, Matt!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Someone built the tools for all this.",
+          "comm": "Ralph \"Dr. Ralph\" Sutherland programmed the tools that built this galaxy. Thank you!"
+        },
+        {
+          "hail": "<OSN>: A word for ATMOS, <PSN>? Hail me.",
+          "comm": "ATMOS made the story, the ships, the art and the sound. Thank you, Luke \"Nuada\" Smart!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of ATMOS to thank.",
+          "comm": "More of ATMOS: thank you, Stephen \"-8-\" Chick and Philip \"particlestan\" Chick!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of ATMOS to thank.",
+          "comm": "More of ATMOS: thank you, Jason \"Frandall\" Cook and Scott \"Eyeya\" Vardy!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of ATMOS to thank.",
+          "comm": "More of ATMOS: thank you, Jarrod \"wooly_mammoth\" Rainsford and Paul \"DalSoth\" Pentecost!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of ATMOS to thank.",
+          "comm": "More of ATMOS: thank you, Dafydd \"pipeline\" Williams. The galaxy you know is theirs."
+        },
+        {
+          "hail": "<OSN>: A word for Ambrosia, <PSN>? Hail me.",
+          "comm": "Ambrosia Software published EV Nova. Thank you, Andrew Welch, Matt Slot and Ed Ota!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of Ambrosia to thank.",
+          "comm": "Thank you, David Dunham, who wrote the manual, and Bernard Cockhern of Ambrosia!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of Ambrosia to thank.",
+          "comm": "More of Ambrosia: thank you, John Champlin, Jen Tontarski, Tom Anthony and Charlene Poletto!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Someone kept this game running.",
+          "comm": "Rudy Richter brought EV Nova's code to newer Macs. Thank you, Rudy!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Adam Burch drew more of the art, and Jonathan Elliot made the weapon sounds. Thank you!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Some voices to thank.",
+          "comm": "Paul Goodwin produced the voices; Hannah Chick, Deborah Chick and Erik Sogn spoke them. Thank you!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Neil Chick and Cathryn Gurrin edited the words, and E. Slater made sounds. Thank you!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "The nebulae came from R. Sutherland, M. Bessell and the ANU. Thank you!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Your fellow pilots came first.",
+          "comm": "Rodger Sutherland alpha tested EV Nova, and 40 beta testers flew it first. Thank you all!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Ian Ollmann wrote RezLib, and Vern Jensen, Karl Bunker and Anders Bjorklund SpriteWorld. Thanks!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Someone keeps this ship flying.",
+          "comm": "EV Nova Community Edition keeps the game flying. Thank you, andrews05 and FunkyFr3sh!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Two more to thank.",
+          "comm": "SeverianVoid and Throstur sent fixes for EV Nova Community Edition too. Thank you!"
+        }
+      ]
+    },
+    "ev": {
+      "game": "Escape Velocity",
+      "tc": "EV Classic for Nova",
+      "ship": 133,
+      "ship_note": "the Confederate Frigate: the ship the engine itself gives the Shareware Enforcer (pers slot 1023) under EV Classic for Nova, as the hook logs it",
+      "sources": {
+        "about": "the About screen: 'About text' (dësc 32767) in Nova Files/EV Data.rez of EV Classic for Nova 1.1.6",
+        "readme": "Read Me.rtf of EV Classic for Nova 1.1.6",
+        "nplay": "Play Escape Velocity.nplay of EV Classic for Nova 1.1.6, its 'author' field: Andrew Simmonds, whose contact address there and in the read-me carries the handle andrews05",
+        "manual": "Escape Velocity Documentation.pdf (shipped with EV Classic for Nova): its first page, 'Documentation by Matt Burch and Andrew Welch', (c)1995-6 Ambrosia Software",
+        "download": "EV_Classic_for_Nova.zip from https://download.escape-velocity.games/, 7599355 bytes, SHA-256 e827e2a0a5d0fab0481e31b1e9078add0da4df46235706b89e1511fe0b0c7d3d (fetched 2026-12-01)"
+      },
+      "credits": [
+        {
+          "role": "Engine Programming",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Game & Sprite Artwork",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Logos, Titles, Main Screen Art",
+          "names": [
+            "Mark W. Lewis"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Additional Graphics",
+          "names": [
+            "Adam Burch"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Music",
+          "names": [
+            "Killer Tracks & Ambrosia Labs"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Scenario Design",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Additional missions",
+          "names": [
+            "Jeremy Condit",
+            "Doug Hempel",
+            "Tim Aldrich"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Ambrosia Software Inc. is",
+          "names": [
+            "Andrew Welch -- El Presidente",
+            "Matt Slot -- Bitwise Operator",
+            "Bernard Cockhern -- Financial Manager",
+            "David Dunham -- Technical Services Manager",
+            "Chung Ha -- Operations Manager",
+            "John Champlin -- Giver of Codes"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Beta Testers",
+          "names": [
+            "Andrew Callan",
+            "Pieter Paulson",
+            "David Freitas",
+            "Robert C. Lewis",
+            "Mark Elpers",
+            "Jeremy Condit",
+            "Allen Klein",
+            "Teddy Schall",
+            "John Hancock",
+            "Barry K. Maggert",
+            "Jeffre R. Claunch",
+            "David J. Fulton",
+            "Matt Domenici",
+            "Douglas Hempel",
+            "Duncan Howard",
+            "Eric Case",
+            "Emile Smith",
+            "Derek Chee",
+            "Eric Heien",
+            "Bobby Saha",
+            "Shane Blanchett",
+            "Jamie Dresser",
+            "Jack Mello",
+            "Joseph Vantaggi",
+            "Aaron Dickey",
+            "Michael Deleon",
+            "Mike Alletto",
+            "Marco Asteriti",
+            "David-Artur Daix",
+            "Mark Lewis",
+            "Matt Lee",
+            "Mark Juchter",
+            "Nathan Nunn",
+            "Patrick Boie",
+            "Patrick Delahanty",
+            "Bob Shutts",
+            "Rob Kilburn",
+            "Terry Fink",
+            "Shane Looker",
+            "Sidney Chen",
+            "David Slattery",
+            "Michael Esser",
+            "Timothy Aldrich",
+            "Truman C. Whiting III",
+            "Weldon Dodd"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Vocal Talent and Stunt Coordinator",
+          "names": [
+            "Patrick Delahanty"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Ported to the Nova engine",
+          "names": [
+            "Andrew Simmonds (andrews05)"
+          ],
+          "source": "about",
+          "note": "the handle from the .nplay and the read-me"
+        },
+        {
+          "role": "Special thanks (the port)",
+          "names": [
+            "Brian Norwood (SpacePort)",
+            "EVWeb (the Hawk for the Mac icon)",
+            "Qaanol (Manual Flares)",
+            "Zacha Pedro (the Sillycon font)",
+            "the members of the EVDC"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Extra special thanks (the port)",
+          "names": [
+            "Matt Burch",
+            "Ambrosia"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Fix for the mission 'Deliver Refined Toxins'",
+          "names": [
+            "Chamrin"
+          ],
+          "source": "readme"
+        },
+        {
+          "role": "Creator of Escape Velocity (quoted in the read-me)",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "readme"
+        },
+        {
+          "role": "Documentation",
+          "names": [
+            "Matt Burch",
+            "Andrew Welch"
+          ],
+          "source": "manual"
+        },
+        {
+          "role": "Documentation, special thanks",
+          "names": [
+            "David Richard",
+            "Gayle Haarr"
+          ],
+          "source": "manual"
+        }
+      ],
+      "visits": [
+        {
+          "hail": "<OSN>: <PN>! Hail me, I have some thanks to pass on.",
+          "comm": "Matt Burch programmed Escape Velocity, drew its ships and wrote its story. Thank you, Matt!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More art to thank for.",
+          "comm": "Mark W. Lewis made the logos, titles and main screen; Adam Burch added graphics. Thank you!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Some missions to thank for.",
+          "comm": "Jeremy Condit, Doug Hempel and Tim Aldrich wrote more missions. Thank you!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Patrick Delahanty lent a voice; Killer Tracks and Ambrosia Labs made the music. Thank you!"
+        },
+        {
+          "hail": "<OSN>: A word for Ambrosia, <PSN>? Hail me.",
+          "comm": "Ambrosia Software published Escape Velocity. Thank you, Andrew Welch and Matt Slot!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of Ambrosia to thank.",
+          "comm": "More of Ambrosia: thank you, Bernard Cockhern, David Dunham, Chung Ha and John Champlin!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Your fellow pilots came first.",
+          "comm": "45 beta testers flew Escape Velocity first. Their names are on its About screen. Thank you all!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Escape Velocity's manual thanks David Richard and Gayle Haarr. So do I: thank you!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Someone brought this galaxy here.",
+          "comm": "Andrew Simmonds brought Escape Velocity to the Nova engine. Thank you, Andrew!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More help to thank.",
+          "comm": "Thank you, Brian Norwood, for SpacePort, and Zacha Pedro, for the Sillycon font!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More help to thank.",
+          "comm": "EVWeb made the Hawk icon, Qaanol the Manual Flares, and Chamrin fixed a mission. Thank you!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More help to thank.",
+          "comm": "And to everyone at the EVDC, for support, testing and advice: thank you!"
+        }
+      ]
+    },
+    "evo": {
+      "game": "EV Override",
+      "tc": "EV Override for Nova",
+      "ship": 131,
+      "ship_note": "the UE Destroyer: the ship the engine itself gives the Shareware Enforcer (pers slot 1023) under EV Override for Nova, as the hook logs it",
+      "sources": {
+        "about": "the About screen: 'About text' (dësc 32767) in Nova Files/Override Data 1.rez of EV Override for Nova 1.1.6",
+        "readme": "Read Me.rtf of EV Override for Nova 1.1.6",
+        "nplay": "Play EV Override.nplay of EV Override for Nova 1.1.6, its 'author' field: Andrew Simmonds, whose contact address there and in the read-me carries the handle andrews05",
+        "manual": "Unofficial UE Training Manual.pdf (shipped with EV Override for Nova): its first page, 'Documentation by David Dunham', (c)1996-8 Ambrosia Software",
+        "download": "EV_Override_for_Nova.zip from https://download.escape-velocity.games/, 9292633 bytes, SHA-256 3711e120e84b1227d0452b4f7d366839bd64afc887d64251701c5f5b704f035a (fetched 2026-12-01)"
+      },
+      "credits": [
+        {
+          "role": "Engine Programming",
+          "names": [
+            "Matt Burch"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Game & Sprite Artwork",
+          "names": [
+            "Matt Burch",
+            "Chris West",
+            "Peter Cartwright"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Logos, Titles, Main Screen Art",
+          "names": [
+            "Mark W. Lewis",
+            "Steve Kody"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Music",
+          "names": [
+            "Killer Tracks & Ambrosia Labs"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Scenario Design",
+          "names": [
+            "Peter Cartwright"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Vocal Talent",
+          "names": [
+            "Patrick Delahanty"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Ambrosia Software Inc. is",
+          "names": [
+            "Andrew Welch -- El Presidente",
+            "Matt Slot -- Bitwise Operator",
+            "Bernard Cockhern -- Financial Manager",
+            "David Dunham -- Technical Services Manager",
+            "Chung Ha -- Operations Manager",
+            "John Champlin -- Giver of Codes"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Beta Testers",
+          "names": [
+            "Patrick Delahanty",
+            "K.A. Raymoure",
+            "Flory Sebastien",
+            "David Slattery",
+            "Keith Calder",
+            "Chris “MAS” Mascio",
+            "Michael Vincent Caldwell",
+            "Jos Delbar",
+            "Richard Lukas",
+            "Jack Elias",
+            "Kane MacAniff",
+            "Bryan Mendoza",
+            "Peter van der Heide",
+            "Ali Saidi",
+            "Adam Champion",
+            "Ben Singley",
+            "Michael Cavanagh"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Ported to the Nova engine",
+          "names": [
+            "Andrew Simmonds (andrews05)"
+          ],
+          "source": "about",
+          "note": "the handle from the .nplay and the read-me"
+        },
+        {
+          "role": "Special thanks (the port)",
+          "names": [
+            "Brian Norwood (SpacePort)",
+            "Edwards (the Random Mission Fix)",
+            "Zacha Pedro (the Sillycon font)",
+            "the members of the EVDC"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Extra special thanks (the port)",
+          "names": [
+            "Peter Cartwright",
+            "Matt Burch",
+            "Ambrosia"
+          ],
+          "source": "about"
+        },
+        {
+          "role": "Author of EV Override (endorses the port)",
+          "names": [
+            "Peter Cartwright"
+          ],
+          "source": "readme"
+        },
+        {
+          "role": "Documentation",
+          "names": [
+            "David Dunham"
+          ],
+          "source": "manual"
+        },
+        {
+          "role": "Documentation, special thanks",
+          "names": [
+            "Andrew Welch",
+            "Matt Burch",
+            "Peter Cartwright"
+          ],
+          "source": "manual"
+        }
+      ],
+      "visits": [
+        {
+          "hail": "<OSN>: <PN>! Hail me, I have some thanks to pass on.",
+          "comm": "Peter Cartwright designed EV Override's universe and drew its art. Thank you, Peter!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Someone built the engine for all this.",
+          "comm": "Matt Burch programmed EV Override's engine and drew art for it too. Thank you, Matt!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More art to thank for.",
+          "comm": "Chris West drew game and sprite art for EV Override. Thank you, Chris!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More art to thank for.",
+          "comm": "Mark W. Lewis and Steve Kody made the logos, titles and main screen. Thank you!"
+        },
+        {
+          "hail": "<OSN>: <PN>, hail me. I have more thanks.",
+          "comm": "Patrick Delahanty lent a voice; Killer Tracks and Ambrosia Labs made the music. Thank you!"
+        },
+        {
+          "hail": "<OSN>: A word for Ambrosia, <PSN>? Hail me.",
+          "comm": "Ambrosia Software published EV Override. Thank you, Andrew Welch and Matt Slot!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of Ambrosia to thank.",
+          "comm": "Thank you, David Dunham, who wrote the manual, and Bernard Cockhern of Ambrosia!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More of Ambrosia to thank.",
+          "comm": "More of Ambrosia: thank you, Chung Ha and John Champlin!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Your fellow pilots came first.",
+          "comm": "17 beta testers flew EV Override first. Their names are on its About screen. Thank you all!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. Someone brought this galaxy here.",
+          "comm": "Andrew Simmonds brought EV Override to the Nova engine. Thank you, Andrew!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More help to thank.",
+          "comm": "Thank you, Brian Norwood, for SpacePort, and Zacha Pedro, for the Sillycon font!"
+        },
+        {
+          "hail": "<OSN>: Hail me, <PN>. More help to thank.",
+          "comm": "Edwards made the Random Mission Fix, and the EVDC tested and advised. Thank you!"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,85 @@
+# Captain Hector, retired, under Escape Velocity and EV Override (the EV Classic for Nova and EV Override for
+# Nova TCs): as hector-visit.txt, with these two games' dialogs, which they share. Their New Pilot dialog
+# has one field (the pilot's name) and Strict Play; their hail dialog has Greetings, Request Assistance
+# and End Communication. Targets cycle in ship-slot order, so the script hails the first twelve ships:
+# one hector-hail-N.png is his (when he is the
+# last ship in the system, the shots after his show no dialog). Run it in a run folder whose
+# "EV Nova/Nova Files" holds the TC's Nova Files (and its Sillycon.ttf) and whose "Nova Plug-ins" holds
+# the TC's Plug-Ins:
+#
+#   python3 tools/hector.py --game "generated/run-hector-ev/EV Nova" --edition ev     (or evo)
+#   cd generated/run-hector-ev && EVN_HECTOR=always EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/hector-visit-ev.txt ../../build/hector/boot "EV Nova"
+
+19000 shot hector-1-menu.png
++200 click 392 438            # New Pilot
++2500 type Hector Test
++400 click 599 438            # OK
++3000 click 618 430           # the ship's name: OK
++3000 click 570 412           # Enter Ship
++3000 click 512 384           # the arrival picture
++3000 click 512 384
++3000 click 512 384
++5000 shot hector-2-space.png # his radio line comes soon after he arrives
++300 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-1.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-2.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-3.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-4.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-5.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-6.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-7.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-8.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-9.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-10.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-11.png
++200 click 453 442           # End Communication
++1000 key ` 200
++700 key Y
++1200 click 453 386           # Greetings
++1000 shot hector-hail-12.png
++200 click 453 442           # End Communication
++800 shot hector-3-after.png
++200 quit
