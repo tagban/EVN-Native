@@ -4,8 +4,8 @@
 //!
 //! The sprite format and the PICT opcodes follow the site's extractor (site/design/extract_art.py),
 //! which reads the game's own 16-bit sprites and pictures. Plug-ins also bring 8-bit sprites and
-//! more kinds of picture, read here too, version 1 pictures (EV's sprite masks) among them.
-//! QuickTime-compressed pictures (JPEG and the like) aren't read.
+//! more kinds of picture, read here too, version 1 pictures (EV's sprite masks) among them, and
+//! QuickTime-compressed ones (JPEG and the like, src/quicktime.rs).
 
 use crate::bytes::{be16, be32, slice, u8_at};
 use crate::{Result, bad};
@@ -309,7 +309,7 @@ fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
 }
 
 /// A 16-bit colour, five bits each of red, green and blue.
-fn rgb555(v: u16) -> [u8; 4] {
+pub(crate) fn rgb555(v: u16) -> [u8; 4] {
     let c = |n: u16| ((n << 3) | (n >> 2)) as u8;
     [c((v >> 10) & 31), c((v >> 5) & 31), c(v & 31), 255]
 }
@@ -485,7 +485,7 @@ impl Rect {
 }
 
 /// PackBits: runs of literal bytes and repeated ones, in units of `unit` bytes.
-fn unpack_bits(src: &[u8], want: usize, unit: usize) -> Vec<u8> {
+pub(crate) fn unpack_bits(src: &[u8], want: usize, unit: usize) -> Vec<u8> {
     let mut out = Vec::with_capacity(want * unit);
     let mut i = 0;
     while out.len() < want * unit && i < src.len() {
@@ -538,8 +538,13 @@ fn data_len(op: u16, d: &[u8], p: usize) -> Result<usize> {
 
 /// A QuickDraw picture, version 1 or 2, drawn into its frame: its bitmaps and pixel maps (`BitsRect`,
 /// `PackBitsRect`, `DirectBitsRect` and their region forms), 1 to 8 bits with a colour table or 16
-/// or 32 bits direct. Lines, shapes and text are passed over, and whatever no pixel map covers stays
-/// transparent.
+/// or 32 bits direct; and QuickTime-compressed images (src/quicktime.rs), after which pixel maps
+/// are QuickTime's message to readers without it ("QuickTime and a … decompressor are needed to
+/// see this picture") and are passed over. A picture with none of
+/// those is drawn from its rectangles and ovals, in the pen's and the fill's patterns, as some
+/// sprite masks are; elsewhere shapes are only backgrounds and borders, and are passed over, as are
+/// lines, other shapes and text. Whatever nothing covers stays transparent. A picture that stops
+/// where an opcode would start has lost only its end marker, and ends there.
 pub fn pict(d: &[u8]) -> Result<Image> {
     let frame = Rect::read(d, 2)?;
     let (fw, fh) = (frame.width(), frame.height());
@@ -552,13 +557,19 @@ pub fn pict(d: &[u8]) -> Result<Image> {
         return bad("neither a version 1 nor a version 2 picture");
     }
     let mut img = Image::new(fw as usize, fh as usize);
-    let (mut p, mut drew) = (if v1 { 12usize } else { 14 }, false);
+    let (mut pen, mut shapes, mut drew_shapes) = (Pen::new(), img.clone(), false);
+    let (mut p, mut drew, mut quicktime) = (if v1 { 12usize } else { 14 }, false, false);
     loop {
+        if !v1 {
+            p += p & 1;
+        }
+        if p + if v1 { 1 } else { 2 } > d.len() {
+            break;
+        }
         let op = if v1 {
             p += 1;
             u8_at(d, p - 1)? as u16
         } else {
-            p += p & 1;
             p += 2;
             be16(d, p - 2)?
         };
@@ -568,19 +579,244 @@ pub fn pict(d: &[u8]) -> Result<Image> {
                 return bad(format!("PICT opcode {op:02x} in a version 1 picture"));
             }
             0x00FF => break,
+            0x0090 | 0x0091 | 0x0098 | 0x0099 | 0x009A | 0x009B if quicktime => {
+                p = pixmap(d, p, op, &mut Image::new(0, 0), frame)?;
+            }
             0x0090 | 0x0091 | 0x0098 | 0x0099 | 0x009A | 0x009B => {
-                p = pixmap(d, p, op, &mut img, frame)?;
+                p = pixmap(d, p, op, &mut img, pen.moved(frame))?;
                 drew = true;
             }
-            0x8200 | 0x8201 => return bad("a QuickTime-compressed picture"),
+            0x8200 => {
+                let len = (be32(d, p)? as usize).min(d.len() - p - 4);
+                compressed(d, p + 4, len, &mut img, pen.moved(frame))?;
+                p += 4 + len;
+                (drew, quicktime) = (true, true);
+            }
             0x0012..=0x0014 => return bad("a pixel pattern"),
-            _ => p += data_len(op, d, p)?,
+            // Everything else, 0x8201 among them: an uncompressed QuickTime image's matte (its
+            // see-through parts), before the pixel map that has its pixels.
+            _ => {
+                let len = data_len(op, d, p)?;
+                drew_shapes |= pen.take(op, d, p, &mut shapes, frame)?;
+                p += len;
+            }
         }
     }
-    if !drew {
-        return bad("no pixels in the picture");
+    match (drew, drew_shapes) {
+        (true, _) => Ok(img),
+        (false, true) => Ok(shapes),
+        (false, false) => bad("no pixels in the picture"),
     }
-    Ok(img)
+}
+
+/// What a picture draws its shapes with, as its opcodes set it.
+struct Pen {
+    fg: [u8; 4],
+    bk: [u8; 4],
+    pen: [u8; 8],
+    fill: [u8; 8],
+    /// The pen's width and height, for frames.
+    size: (i64, i64),
+    /// Where the picture's coordinates have been moved to (`Origin`'s offsets, added up): a point
+    /// at (h, v) is drawn at (h, v) less this.
+    origin: (i64, i64),
+    /// The clip rectangle, where it's drawn.
+    clip: Option<Rect>,
+    /// The last shape's rectangle, which the "same" opcodes draw again.
+    last: Rect,
+}
+
+impl Pen {
+    fn new() -> Pen {
+        Pen {
+            fg: [0, 0, 0, 255],
+            bk: [255, 255, 255, 255],
+            pen: [0xFF; 8],
+            fill: [0xFF; 8],
+            size: (1, 1),
+            origin: (0, 0),
+            clip: None,
+            last: Rect {
+                top: 0,
+                left: 0,
+                bottom: 0,
+                right: 0,
+            },
+        }
+    }
+
+    /// A rectangle in the picture's coordinates as they now are, where it's drawn.
+    fn place(&self, r: Rect) -> Rect {
+        Rect {
+            top: r.top - self.origin.1,
+            left: r.left - self.origin.0,
+            bottom: r.bottom - self.origin.1,
+            right: r.right - self.origin.0,
+        }
+    }
+
+    /// The picture's frame in its coordinates as they now are.
+    fn moved(&self, frame: Rect) -> Rect {
+        Rect {
+            top: frame.top + self.origin.1,
+            left: frame.left + self.origin.0,
+            bottom: frame.bottom + self.origin.1,
+            right: frame.right + self.origin.0,
+        }
+    }
+
+    /// Takes one opcode's data at `p`: a change of pen, colour, origin or clip, or a rectangle or
+    /// oval drawn into `img`. Returns whether anything was drawn.
+    fn take(&mut self, op: u16, d: &[u8], p: usize, img: &mut Image, frame: Rect) -> Result<bool> {
+        let word = |o: usize| -> Result<i64> { Ok(be16(d, p + o)? as i16 as i64) };
+        let rgb =
+            || -> Result<[u8; 4]> { Ok([u8_at(d, p)?, u8_at(d, p + 2)?, u8_at(d, p + 4)?, 255]) };
+        match op {
+            0x0001 if be16(d, p)? >= 10 => self.clip = Some(self.place(Rect::read(d, p + 2)?)),
+            0x0007 => self.size = (word(2)?, word(0)?),
+            0x0009 => self.pen = slice(d, p, 8)?.try_into().unwrap(),
+            0x000A => self.fill = slice(d, p, 8)?.try_into().unwrap(),
+            0x000C => self.origin = (self.origin.0 + word(0)?, self.origin.1 + word(2)?),
+            0x000E => self.fg = classic(be32(d, p)?).unwrap_or([0, 0, 0, 255]),
+            0x000F => self.bk = classic(be32(d, p)?).unwrap_or([255, 255, 255, 255]),
+            0x001A => self.fg = rgb()?,
+            0x001B => self.bk = rgb()?,
+            0x0030..=0x0034 | 0x0050..=0x0054 => {
+                self.last = Rect::read(d, p)?;
+                return Ok(self.shape(img, frame, op >= 0x0050, op & 7));
+            }
+            0x0038..=0x003C | 0x0058..=0x005C => {
+                return Ok(self.shape(img, frame, op >= 0x0058, op & 7));
+            }
+            // Rounded rectangles and arcs aren't drawn, but their rectangle is the last.
+            0x0040..=0x0044 | 0x0060..=0x0064 => self.last = Rect::read(d, p)?,
+            _ => {}
+        }
+        Ok(false)
+    }
+
+    /// The last rectangle or the oval in it: framed (`verb` 0, with the pen), painted (1, in the
+    /// pen's pattern), erased (2, to the background colour), inverted (3) or filled (4, in the
+    /// fill's pattern).
+    fn shape(&self, img: &mut Image, frame: Rect, oval: bool, verb: u16) -> bool {
+        let r = self.place(self.last);
+        let (pw, ph) = self.size;
+        if r.width() <= 0 || r.height() <= 0 || (verb == 0 && (pw <= 0 || ph <= 0)) {
+            return false;
+        }
+        let inner = Rect {
+            top: r.top + ph,
+            left: r.left + pw,
+            bottom: r.bottom - ph,
+            right: r.right - pw,
+        };
+        let inside = |x: i64, y: i64, r: &Rect| {
+            if !oval {
+                return x >= r.left && x < r.right && y >= r.top && y < r.bottom;
+            }
+            let (w, h) = (r.width() as f64, r.height() as f64);
+            let dx = (x - r.left) as f64 * 2.0 / w + 1.0 / w - 1.0;
+            let dy = (y - r.top) as f64 * 2.0 / h + 1.0 / h - 1.0;
+            w > 0.0 && h > 0.0 && dx * dx + dy * dy <= 1.0
+        };
+        let clip = self.clip.unwrap_or(frame);
+        let mut drew = false;
+        for y in r.top.max(frame.top).max(clip.top)..r.bottom.min(frame.bottom).min(clip.bottom) {
+            for x in r.left.max(frame.left).max(clip.left)..r.right.min(frame.right).min(clip.right)
+            {
+                if !inside(x, y, &r) || (verb == 0 && inside(x, y, &inner)) {
+                    continue;
+                }
+                let (ix, iy) = ((x - frame.left) as usize, (y - frame.top) as usize);
+                let c = match verb {
+                    0 | 1 => self.pattern(&self.pen, x, y),
+                    2 => self.bk,
+                    3 => {
+                        let [r, g, b, a] = img.at(ix, iy);
+                        match a {
+                            0 => [0, 0, 0, 255],
+                            _ => [255 - r, 255 - g, 255 - b, 255],
+                        }
+                    }
+                    _ => self.pattern(&self.fill, x, y),
+                };
+                img.put(ix as i64, iy as i64, c);
+                drew = true;
+            }
+        }
+        drew
+    }
+
+    /// A pattern's colour at a point: the foreground where its bit is set, else the background.
+    fn pattern(&self, pat: &[u8; 8], x: i64, y: i64) -> [u8; 4] {
+        if pat[y.rem_euclid(8) as usize] >> (7 - x.rem_euclid(8)) & 1 == 1 {
+            self.fg
+        } else {
+            self.bk
+        }
+    }
+}
+
+/// QuickDraw's eight colours of old (`ForeColor` and `BackColor`).
+fn classic(c: u32) -> Option<[u8; 4]> {
+    Some(match c {
+        30 => [255, 255, 255, 255],
+        33 => [0, 0, 0, 255],
+        69 => [255, 255, 0, 255],
+        137 => [255, 0, 255, 255],
+        205 => [255, 0, 0, 255],
+        273 => [0, 255, 255, 255],
+        341 => [0, 255, 0, 255],
+        409 => [0, 0, 255, 255],
+        _ => return None,
+    })
+}
+
+/// A QuickTime-compressed image (opcode 0x8200; its data from `p`, `len` bytes), decoded and drawn
+/// where its matrix puts it, moved and scaled.
+fn compressed(d: &[u8], p: usize, len: usize, img: &mut Image, frame: Rect) -> Result<()> {
+    let data = slice(d, p, len)?;
+    // The matrix: nine longs, the first two rows' first two and the third row's first two 16.16.
+    let fixed = |k: usize| -> Result<f64> { Ok(be32(data, 2 + 4 * k)? as i32 as f64 / 65536.0) };
+    let (sx, sy, tx, ty) = (fixed(0)?, fixed(4)?, fixed(6)?, fixed(7)?);
+    if fixed(1)? != 0.0 || fixed(3)? != 0.0 || sx <= 0.0 || sy <= 0.0 {
+        return bad("a QuickTime picture turned or flipped");
+    }
+    // After the matrix: the matte's size and rectangle, the transfer mode, the source rectangle,
+    // the accuracy and the mask's size; then the matte, the mask, the image description and the
+    // image's data.
+    let (matte, mask) = (be32(data, 38)? as usize, be32(data, 64)? as usize);
+    let q = 68usize.saturating_add(matte).saturating_add(mask);
+    let desc = slice(data, q, be32(data, q)? as usize)?;
+    let at = q + desc.len();
+    let end = match be32(desc, 44)? as usize {
+        0 => data.len(),
+        size => at.saturating_add(size).min(data.len()),
+    };
+    let pic = crate::quicktime::decode(desc, &data[at..end])?;
+    let (dw, dh) = (
+        (pic.width as f64 * sx).round() as i64,
+        (pic.height as f64 * sy).round() as i64,
+    );
+    if dw > MAX_DECODE as i64 || dh > MAX_DECODE as i64 {
+        return bad(format!("a QuickTime picture drawn {dw}×{dh}"));
+    }
+    let (left, top) = (
+        tx.round() as i64 - frame.left,
+        ty.round() as i64 - frame.top,
+    );
+    for dy in 0..dh {
+        for dx in 0..dw {
+            let (x, y) = ((dx as f64 / sx) as usize, (dy as f64 / sy) as usize);
+            if x < pic.width && y < pic.height {
+                let c = pic.at(x, y);
+                if c[3] != 0 {
+                    img.put(left + dx, top + dy, c);
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// One bitmap or pixel map, drawn where the picture says; returns where the next opcode is.
@@ -798,7 +1034,10 @@ mod tests {
         assert_eq!((img.width, img.height), (2, 2));
         assert_eq!(img.at(0, 0), [255, 0, 0, 255]);
         assert_eq!(img.at(1, 1), [255, 0, 0, 255]);
-        assert!(pict(&d[..d.len() - 2]).is_err());
+        // Without its end marker it ends where the marker would be; cut short in its pixels, it
+        // doesn't read.
+        assert_eq!(pict(&d[..d.len() - 2]).unwrap(), img);
+        assert!(pict(&d[..d.len() - 4]).is_err());
     }
 
     #[test]
@@ -869,5 +1108,74 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A version 2 picture's start: its frame, the version and the header.
+    fn picture(w: i16, h: i16) -> Vec<u8> {
+        let mut d = vec![0, 0];
+        for v in [0i16, 0, h, w] {
+            d.extend(v.to_be_bytes());
+        }
+        d.extend([0x00, 0x11, 0x02, 0xFF, 0x0C, 0x00]);
+        d.extend([0; 24]);
+        d
+    }
+
+    /// A mask drawn the way some plug-ins' are: the coordinates moved, an oval painted in the
+    /// background colour, and a rectangle framed around it.
+    #[test]
+    fn drawn_shapes() {
+        let mut d = picture(10, 10);
+        d.extend([0x00, 0x1B, 0, 0, 0, 0, 0, 0]); // background black
+        d.extend([0x00, 0x0C, 0, 10, 0, 0]); // coordinates moved 10 right
+        d.extend([0x00, 0x01, 0x00, 0x0A, 0, 0, 0, 10, 0, 10, 0, 20]); // clip to the frame
+        d.extend([0x00, 0x09, 0, 0, 0, 0, 0, 0, 0, 0]); // the pen all background
+        d.extend([0x00, 0x51, 0, 0, 0, 10, 0, 8, 0, 18]); // paintOval
+        d.extend([0x00, 0x1A, 0xFF, 0xFF, 0, 0, 0, 0]); // foreground red
+        d.extend([0x00, 0x09, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]); // all foreground
+        d.extend([0x00, 0x38, 0x00, 0xFF]); // frameSameRect, the end
+        let img = pict(&d).unwrap();
+        assert_eq!(img.at(4, 4), [0, 0, 0, 255]);
+        assert_eq!(
+            (img.at(0, 0), img.at(7, 3)),
+            ([255, 0, 0, 255], [255, 0, 0, 255])
+        );
+        assert_eq!(img.at(9, 9), [0, 0, 0, 0]);
+    }
+
+    /// A QuickTime image, uncompressed, drawn one pixel right of the frame's corner.
+    #[test]
+    fn quicktime_picture() {
+        let mut d = picture(3, 1);
+        let mut q = vec![0, 0];
+        for m in [0x10000u32, 0, 0, 0, 0x10000, 0, 0x10000, 0, 0x4000_0000] {
+            q.extend(m.to_be_bytes());
+        }
+        q.extend([0; 30]); // the matte, transfer mode, source, accuracy and mask
+        let mut desc = vec![0u8; 86];
+        desc[0..4].copy_from_slice(&86u32.to_be_bytes());
+        desc[4..8].copy_from_slice(b"raw ");
+        desc[32..36].copy_from_slice(&[0, 2, 0, 1]);
+        desc[44..48].copy_from_slice(&6u32.to_be_bytes());
+        desc[82..86].copy_from_slice(&[0, 24, 0xFF, 0xFF]);
+        q.extend(desc);
+        q.extend([255, 0, 0, 0, 0, 255]);
+        d.extend([0x82, 0x00]);
+        d.extend((q.len() as u32).to_be_bytes());
+        d.extend(q);
+        // QuickTime's message to readers without it: a 1-bit bitmap over the whole frame.
+        d.extend([0x00, 0x90, 0x00, 0x02]);
+        for r in [[0i16, 0, 1, 16], [0, 0, 1, 3], [0, 0, 1, 3]] {
+            for v in r {
+                d.extend(v.to_be_bytes());
+            }
+        }
+        d.extend([0x00, 0x00, 0xFF, 0xFF, 0x00, 0xFF]);
+        let img = pict(&d).unwrap();
+        assert_eq!(img.at(0, 0), [0, 0, 0, 0]);
+        assert_eq!(
+            (img.at(1, 0), img.at(2, 0)),
+            ([255, 0, 0, 255], [0, 0, 255, 255])
+        );
     }
 }
