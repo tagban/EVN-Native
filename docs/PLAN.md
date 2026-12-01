@@ -413,16 +413,20 @@ back, and every resource must come back the same.
 - **The EV Nova archive, with `unar` 1.10.7:** 1,204 downloads, 1,196 items: four plug-ins Ambrosia
   had in parts (Ashen Galaxy 1475-1478, Colosseum 1.1 1534-1535, Colosseum 1.2 1536-1537, Unity
   2131-2132) are one item each, and the two unnumbered Colosseum 1.2 folders, unzipped copies of
-  its parts, are left out. 979 items became `.evn` files (846 MB: 1,631 `.rez` files, 175,487
-  resources, each read back and checked, and checked again by a separate reader); 602 of them came
-  out of StuffIt and other archives `unar` opened. 48 didn't open: 20 disk
-  images (`unar` doesn't read them), 15 StuffIt X archives it can't read, 4 damaged StuffIt archives,
-  2 with a password, and 7 parts of split or broken zips. 24 are missing (13 empty downloads, 9 whose
-  plug-ins lost their forks, 1 broken upload, 1 saved page that only links elsewhere), and 145 hold
-  nothing for the game (guides, programs, pictures, pilots). `index.json` gives each file its
-  address on `files.evedit.net` (*Where the files live* in site/design/spec.md): 968 of ours and
-  1,177 originals. Utilities offer only their originals, as they were; a guide's own file is
-  offered only when it holds Nova's game data (6 of the 7 converted); and an original isn't
+  its parts, are left out. 968 items became `.evn` files (834 MB: 1,603 `.rez` files, 174,652
+  resources, each read back and checked, and checked again by a separate reader); 594 of them came
+  out of StuffIt and other archives `unar` opened. Utilities and guides aren't converted as such:
+  the 95 utilities are kept as they were downloaded (status `asis`, never a file of ours, even the
+  10 with plug-in files in them), and the 59 guides are read as pages (`page`), the 6 holding Nova's
+  game data with an `.evn` of it too; one of each is missing. 48 archives didn't open (21 of them
+  utilities): 20 disk images (`unar` doesn't read them), 15 StuffIt X archives it can't read, 4
+  damaged StuffIt archives, 2 with a password, and 7 parts of split or broken zips. 24 are missing
+  (13 empty downloads, 9 whose plug-ins lost their forks, 1 broken upload, 1 saved page that only
+  links elsewhere), and 29 more hold nothing for the game (programs, pictures, pilots). `index.json`
+  gives each file its address on `files.evedit.net` (*Where the files live* in site/design/spec.md):
+  966 of ours and 1,177 originals. EV Classic for Nova and EV Override for Nova offer only their
+  originals, since EVN-Native plays those two as games of their own from their newer 1.1.6 builds
+  (they stay marked as TCs); and an original isn't
   offered when it holds nothing (13 empty files, 5 zips of empty files, ARPIA2's
   redirect page). A plug-in in parts offers one zip of its parts' downloads as its original, and
   the Colosseum TC Teaser folder a zip of its files; the converter makes both. The 8 items with no

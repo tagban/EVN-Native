@@ -286,7 +286,7 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
   "format": 1,
   "game": "EV Nova",
   "converter": "evn-convert 0.1.0",
-  "summary": { "items": 1204, "by_status": { "converted": 987, "...": 0 }, "by_category": {}, "zips": {} },
+  "summary": { "items": 1196, "by_status": { "converted": 962, "page": 59, "asis": 95, "...": 0 }, "by_category": {}, "zips": {} },
   "items": [
     {
       "id": "1465",
@@ -316,8 +316,8 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
 | --- | --- |
 | `id` | the item's id, always a string: its Ambrosia add-on number (the number the file name starts with; for a plug-in in parts, its first part's), or for an item without one, a slug of its name: lower case, each run of characters other than ASCII letters and digits turned into `-`, none at either end, `item-` in front when it has no letter, and `-2`, `-3`... on a later item with the same slug (`Teacup TC` becomes `teacup-tc`). Such an item has no `source.ambrosia_id`. |
 | `name`, `description`, `author` | from the saved index page where it lists the download; otherwise the file name. `author` is left out where the page says *Anonymous*. |
-| `file`, `size`, `sha256` | the `.evn`'s name, size and SHA-256; only for `converted`. The converter writes it to `<category>/<file>` beside `index.json`. |
-| `path` | where ours is offered: its address under `https://files.evedit.net/`, `archive/evn/<id>/<first 12 hex digits of sha256>/<file>`. In the name, each character other than an ASCII letter, a digit, `.`, `-` or `_` becomes `_`; the download is still saved as `file`. Left out where ours isn't offered: every utility (the tools stay as they were, even those holding game data), and a guide whose file holds none of Nova's 23 data types (its own dialogs, templates or pictures don't count). A guide offered with a program beside its data gets a note to check the data isn't the tool's own. |
+| `file`, `size`, `sha256` | the `.evn`'s name, size and SHA-256: for `converted`, and for a `page` (a guide) that holds Nova's game data. The converter writes it to `<category>/<file>` beside `index.json`. A utility (`asis`) never has one, nor `files`, `resources`, `changes` or `converted`: the tools stay as they were, even those holding game data. Nor does a guide whose download holds none of Nova's 23 data types (its own dialogs, templates or pictures don't count). |
+| `path` | where ours is offered: its address under `https://files.evedit.net/`, `archive/evn/<id>/<first 12 hex digits of sha256>/<file>`. In the name, each character other than an ASCII letter, a digit, `.`, `-` or `_` becomes `_`; the download is still saved as `file`. Left out where there's no file of ours (above), and for EV Classic for Nova (1584) and EV Override for Nova (1590), which EVN-Native plays as games of their own from their newer 1.1.6 builds: their `.evn` is made but not offered, so they offer only their originals, stay `tc`, and say so in a note. A guide offered with a program beside its data gets a note to check the data isn't the tool's own. |
 | `source.file`, `source.size`, `source.sha256` | the original download as Ambrosia served it: its name, size and SHA-256. For a download that was a folder, the zip made of it (`source.zipped`). |
 | `source.zipped` | `true` when the original is a zip the converter made, written to `originals/<category>/<source.file>` beside `index.json`: for a download that was a folder, `<folder name>.zip` of its files (paths inside the folder, sorted, without the Finder's `.DS_Store`); for a plug-in in parts, `<first part's name without "part N">.zip` of the parts' downloads, in order. Each file is stored (not compressed), so it's byte for byte, and dated by its modification time in UTC; made again, the zip has the same SHA-256. Left out otherwise. |
 | `source.parts` | for a plug-in in parts: each part's download, in order, with its `ambrosia_id`, `name`, `file`, `size`, `sha256`, `kind` and the index page's `ambrosia` figures. The item's own `ambrosia` adds up their downloads and votes, weights their ratings by votes, and gives the latest date. |
@@ -335,14 +335,16 @@ Renamed to `.zip` and unpacked, the `.rez` files work in CE on Windows, alongsid
 | Status | Meaning |
 | --- | --- |
 | `converted` | an `.evn` was made: the format changed, nothing else |
-| `missing` | nothing to convert: the download is empty, every plug-in in it lost its resource fork, it's only a stand-in (a saved page that sends you elsewhere), or it isn't what its name says (a broken download). Look for an intact copy. |
+| `page` | a guide (`Guides/`), read in the library from its original. With game data in it, it also has an `.evn` of ours, offered as the extra download. |
+| `asis` | a utility (`Utilities/`), kept as it was downloaded, for history: only its original, never a file of ours |
+| `missing` | nothing to convert (for a guide or utility, nothing to keep): the download is empty, every plug-in in it lost its resource fork, it's only a stand-in (a saved page that sends you elsewhere), or it isn't what its name says (a broken download). Look for an intact copy. |
 | `needs-unar` | it's in a StuffIt, Compact Pro, RAR, 7-Zip or disk-image archive, and `unar` wasn't there when the converter ran |
 | `needs-port` | an EV or EV Override plug-in, to be ported to the Nova engine (not done yet) |
 | `unsupported` | an archive that didn't open: part of a split archive, an encrypted zip entry, or one `unar` failed on (damaged, password-protected, a StuffIt X it can't parse, a disk image). `unopened[].why` gives the reason, in `unar`'s words where it tried. |
-| `not-a-plugin` | nothing for the game: a guide, a program, pictures, a pilot |
+| `not-a-plugin` | nothing for the game: pictures, a pilot, a program outside `Utilities/` |
 | `error` | the converter failed on it; the notes say why |
 
-`ported` and `tested` (above) come later, from the porting step and the boot check.
+`ported` and `tested` (above) come later, from the porting step and the boot check. A guide or utility is `page` or `asis` whatever is in it (also when its archive didn't open), unless it's `missing`, or `error` or `needs-unar` (the converter's trouble, not the item's).
 
 **`tc.json`,** at the top of a TC's folder or zip, names the TC and its extension:
 

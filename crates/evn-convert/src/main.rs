@@ -6,8 +6,9 @@
 //!
 //! `<downloads>` holds one folder per category (`Plugins`, `Cheats`, `Guides`, `Utilities`,
 //! `Misc`), as Ambrosia's archive is laid out. Each file or folder in them is one item. Each item
-//! that holds a Nova plug-in becomes `<output>/<category>/<name>.evn`; every item gets an entry in
-//! `<output>/index.json`, with its status. See docs/plugin-format.md section 6.
+//! that holds a Nova plug-in becomes `<output>/<category>/<name>.evn`, except a utility (kept as it
+//! was) or a guide without game data; every item gets an entry in `<output>/index.json`, with its
+//! status. See docs/plugin-format.md section 6.
 //!
 //! The downloads are only read. StuffIt and the like are unpacked by `unar` into a scratch folder
 //! inside `<output>`, which is removed afterwards. Nothing from a download is run.
@@ -250,13 +251,18 @@ struct UnopenedOut {
 /// The game's folder in the archive's addresses.
 const GAME_DIR: &str = "evn";
 
-/// Utilities offer only their originals: the tools stay as they were, even those holding game data
-/// (the owner, 2026-12-01).
-const ORIGINALS_ONLY: [&str; 1] = ["Utilities"];
+/// Utilities are kept as they were downloaded, status `asis`, with no file of ours, even those
+/// holding game data (the owner, 2026-12-01).
+const AS_IS: [&str; 1] = ["Utilities"];
 
-/// Guides offer their file of ours only when it holds Nova's game data ([`nova::DATA_TYPES`]), such
-/// as a tutorial's example plug-ins; their own dialogs, templates or pictures don't count.
-const GAME_DATA_ONLY: [&str; 1] = ["Guides"];
+/// Guides are read in the library, status `page`, and get a file of ours only when they hold Nova's
+/// game data ([`nova::DATA_TYPES`]), such as a tutorial's example plug-ins; their own dialogs,
+/// templates or pictures don't count.
+const PAGES: [&str; 1] = ["Guides"];
+
+/// Total conversions EVN-Native plays as games of their own, from their newer 1.1.6 builds: their
+/// Nova versions offer only the original, and stay marked as TCs (the owner, 2026-12-01).
+const PLAYED_AS_GAMES: [(&str, &str); 2] = [("1584", "EV Classic"), ("1590", "EV Override")];
 
 /// A file name as it goes in an address: characters other than ASCII letters, digits, `.`, `-` and
 /// `_` become `_`, one for each character. (The download is still saved under its real name.)
@@ -1150,6 +1156,19 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         };
         return (item, shapes);
     }
+    // No file of ours for a utility, or for a guide without game data.
+    let category = d.category.as_str();
+    if AS_IS.contains(&category) {
+        return (item, shapes);
+    }
+    if PAGES.contains(&category) {
+        if !plugs.iter().any(|p| nova::has_data_types(&p.resources)) {
+            return (item, shapes);
+        }
+        if !programs.is_empty() {
+            item.notes.push("Nova game data beside a program: ours is offered, but check the data isn't the tool's own".into());
+        }
+    }
     if plugs.is_empty() {
         item.notes.push("movies or music only; no resources".into());
     }
@@ -1307,21 +1326,15 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
     }
     item.status = "converted";
     let sha = sha256_hex(&bytes);
-    // Ours is offered, except for a utility, or a guide without game data.
-    let category = d.category.as_str();
-    let offered = if ORIGINALS_ONLY.contains(&category) {
-        false
-    } else if GAME_DATA_ONLY.contains(&category) {
-        let data = plugs.iter().any(|p| nova::has_data_types(&p.resources));
-        if data && !programs.is_empty() {
-            item.notes.push("Nova game data beside a program: ours is offered, but check the data isn't the tool's own".into());
+    // Ours is offered, except for a TC played as its own game.
+    match PLAYED_AS_GAMES.iter().find(|(id, _)| *id == item.id) {
+        Some((_, game)) => {
+            item.tc = true;
+            item.notes.push(format!(
+                "EVN-Native plays {game} as its own game, from the newer 1.1.6 build: only the original is offered"
+            ));
         }
-        data
-    } else {
-        true
-    };
-    if offered {
-        item.path = Some(archive_path(&item.id, &sha, &name));
+        None => item.path = Some(archive_path(&item.id, &sha, &name)),
     }
     item.file = Some(name);
     item.size = Some(bytes.len());
@@ -1332,6 +1345,25 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         via,
     });
     (item, shapes)
+}
+
+/// A utility's status is `asis` and a guide's `page`, whatever was found in it, or `missing` when
+/// its original holds nothing (no `source.path`) or was already found missing (lost forks, a broken
+/// download). `error` and `needs-unar` stay: they're the converter's trouble, not the item's.
+fn archive_status(item: &mut Item) {
+    let kept = match item.category.as_str() {
+        c if AS_IS.contains(&c) => "asis",
+        c if PAGES.contains(&c) => "page",
+        _ => return,
+    };
+    if matches!(item.status, "error" | "needs-unar" | "missing") {
+        return;
+    }
+    item.status = if item.source.path.is_some() {
+        kept
+    } else {
+        "missing"
+    };
 }
 
 fn verify(bytes: &[u8], plugin: &PluginJson, plugs: &[&Plug]) -> Result<(), String> {
@@ -1542,6 +1574,7 @@ fn main() {
     let mut items = Vec::new();
     for (i, d) in downloads.iter().enumerate() {
         let (mut item, shapes) = convert(d, &mut ctx);
+        archive_status(&mut item);
         let any = |f: fn(&Shape) -> bool| shapes.iter().any(|(_, s)| f(s));
         for (flag, word) in [
             (any(|s| s.rez), "rez"),
@@ -1703,5 +1736,31 @@ mod tests {
         assert_eq!(slug("  Dësc Fixer!! "), "d-sc-fixer");
         assert_eq!(slug("1891"), "item-1891");
         assert_eq!(slug("???"), "item");
+    }
+
+    #[test]
+    fn utilities_and_guides_get_their_own_statuses() {
+        let status = |category: &str, status: &'static str, offered: bool| {
+            let mut item = Item {
+                category: category.into(),
+                status,
+                source: ItemSource {
+                    path: offered.then(|| "archive/evn/1/x/y".into()),
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            archive_status(&mut item);
+            item.status
+        };
+        assert_eq!(status("Utilities", "not-a-plugin", true), "asis");
+        assert_eq!(status("Utilities", "unsupported", true), "asis");
+        assert_eq!(status("Utilities", "not-a-plugin", false), "missing");
+        assert_eq!(status("Guides", "converted", true), "page");
+        assert_eq!(status("Guides", "not-a-plugin", true), "page");
+        assert_eq!(status("Guides", "missing", true), "missing");
+        assert_eq!(status("Guides", "error", true), "error");
+        assert_eq!(status("Plugins", "converted", true), "converted");
+        assert_eq!(status("Misc", "not-a-plugin", true), "not-a-plugin");
     }
 }
