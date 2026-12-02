@@ -214,7 +214,7 @@ fn redraw_pictures(out: &mut [ResourceFile]) -> Vec<String> {
                 continue;
             }
         };
-        if framed || layout.quicktime {
+        if framed || layout.quicktime || layout.short_bands {
             let Some(d) = graphics::encode_pict(&img) else {
                 unread.push(format!("{} ({}×{})", r.id, img.width, img.height));
                 continue;
@@ -226,6 +226,9 @@ fn redraw_pictures(out: &mut [ResourceFile]) -> Vec<String> {
             }
             if layout.quicktime {
                 why.push("QuickTime".to_string());
+            }
+            if layout.short_bands {
+                why.push("in bands".to_string());
             }
             redrawn.push(format!("{} ({})", r.id, why.join(", ")));
             continue;
