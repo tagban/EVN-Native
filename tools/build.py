@@ -243,7 +243,10 @@ def cross_host(args):
         beside = glob.glob(os.path.join(ROOT, sdl, 'bin', 'SDL3.dll'))
     else:
         out = os.path.join(out_dir, 'ev-host')
-        libs = ['-L', sdl + '/lib', '-lSDL3', '-Wl,-rpath,$ORIGIN', '-lm', '-lpthread', '-ldl']
+        # an SDL3 built against a newer glibc than zig's target (a CI machine's) asks for symbols
+        # zig's glibc stubs don't have: the system's glibc answers them when it runs
+        libs = ['-L', sdl + '/lib', '-lSDL3', '-Wl,-rpath,$ORIGIN', '-Wl,--allow-shlib-undefined', '-lm',
+                '-lpthread', '-ldl']
         beside = glob.glob(os.path.join(ROOT, sdl, 'lib', 'libSDL3.so.0'))
     if run(zig(target) + ['-o', out] + objs + libs):
         raise SystemExit('link failed')
