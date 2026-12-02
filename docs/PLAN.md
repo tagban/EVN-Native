@@ -150,7 +150,8 @@ name while it runs:
     runtime (rechecked under Wine: music and the race movie).
   - **Works on real Windows** (2026-12-02): the owner installed v0.1.2 on their Windows PC, and Make
     the game (zig downloaded by the launcher) and play worked ("Working on Windows well for the
-    0.1.2"). 0.1.1 had stopped at Make the game's Mac wording.
+    0.1.2"), and so did plug-ins and all three editions, EV Nova, EV Override and EV Classic
+    ("Tested plugins, loading all 3 versions"). 0.1.1 had stopped at Make the game's Mac wording.
   - Still to do: a test on a real Linux desktop.
 
 ### 4. Linux
