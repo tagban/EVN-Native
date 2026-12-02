@@ -961,7 +961,10 @@ plug-in; evedit.net uses "Cap'n Hector".
     each (the owner, 2026-12-01: "Hector only had 3 ships one per each game", "He never had a UE
     Destroyer"), and the EV Nova wiki's Hector page (evnova.miraheze.org/wiki/Hector) names them: a
     Rapier in Escape Velocity, a Helian in EV Override, and in EV Nova "usually a Starbridge" (an IDA
-    Frigate or a Raven against stronger pilots).
+    Frigate or a Raven against stronger pilots). With Ambrosia's own OS X data (`EV Data`, `Override Data 1`
+    and `2`: their resource forks made into `.rez`, with the TCs' title screens), CE r4's engine
+    picks the Rebel Destroyer (141) for EV and the UE Destroyer (131) again for EVO, so the engine's
+    pick isn't her ship there either. The OS X apps' own engines weren't run.
 - **When she came:** `0x46ac50` runs once each time the player enters a system (it's called from the
   routine at `0x41d6e0` that fills a system with ships).
   - Unregistered, the chance was 1 in 25,000 up to day 14 after the first run, 1 in 10,000 to
