@@ -614,11 +614,17 @@ back, and every resource must come back the same.
   point at sprite sheets they don't carry, and one (1003, PlanetsPlug) stopped the game entering
   space ("Error loading spïn resource", then an assertion in Sprite.c). 26 of them had been live as
   ported. The porter is to keep the TC's sprite in that case; they return when it does.
+- **Published (2026-12-02, `generated/plugins-new12`):** the converter's boot fixes, merged into
+  main (`3fdb374`) at the owner's word. 525 ported items are offered. 20 of the 29 held above
+  return as ports, among them 1003 and 883. 9 stay held as originals: the 8 ports that still stop
+  on missing sprites (2323, 2457, 2458, 1025, 1035, 758, 760, 777), and 1095, which never got past
+  the main menu. The converter's boot re-runs on new12 decide the next holds: the items whose
+  masks or clipping changed, and the timing re-run of 840, 654, 749, 817, 877, 942 and 1095.
 - **Withdrawn (2026-12-01):** item 1123 is off the archive, its port and its original, for content
   that mustn't be offered. `publish_archive.py --withdraw-id` drops an item from the index and
   every list (and from the summary's `left_out`), says nothing about it, and stops sending its files;
   the converter leaves 1123 out itself from `plugins-new10` on. Pass `--withdraw-id 1123` on every
-  publish all the same. Its two files on R2 were deleted at the owner's word (2026-12-02); both
+  publish all the same, as a safeguard: an id the run doesn't have is only noted. Its two files on R2 were deleted at the owner's word (2026-12-02); both
   addresses answer 404.
 - **Ported plug-ins boot (2026-12-01):** each EV port was booted alone in *EV Classic for Nova*
   into space, which found three things the porter now handles. A sprite whose sheet is in neither

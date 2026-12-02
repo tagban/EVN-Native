@@ -24,6 +24,8 @@ their original is offered.
 of their files sent, in no list, and not in the summary's left_out (a later run that leaves them
 out itself names them there). Nothing in the index says they were there or why (content that
 mustn't be offered). Their files already on R2 stay there until deleted by hand (rclone deletefile).
+An id the run doesn't have at all (the converter leaves 1123 out itself) is only noted, so the same
+--withdraw-id can go on every publish as a safeguard.
 
 Beside index.json it writes, as site/api reads them:
 - archive/ids.txt     every item's id, one per line (what the ratings service accepts)
@@ -141,8 +143,8 @@ def main():
     if withdraw:
         left_out = index['summary'].get('left_out') or []
         missing = sorted(withdraw - {i['id'] for i in items} - {str(x.get('id')) for x in left_out})
-        if missing:
-            sys.exit('--withdraw-id: not in this run: %s' % ' '.join(missing))
+        if missing:  # the converter already leaves them out: nothing to take off, and that's fine
+            print('--withdraw-id: not in this run, already out: %s' % ' '.join(missing), file=sys.stderr)
         if 'left_out' in index['summary']:  # a run that left it out itself: not named there either
             index['summary']['left_out'] = [x for x in left_out if str(x.get('id')) not in withdraw]
         gone = [i for i in items if i['id'] in withdraw]
