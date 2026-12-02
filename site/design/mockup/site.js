@@ -148,7 +148,7 @@ const HECTOR = {
     { to: 'FunkyFr3sh', text: 'FunkyFr3sh set up CE’s patching tools, and the switch between window and full screen. Thank you!' },
     { to: 'SeverianVoid', text: 'SeverianVoid raised EV Nova CE’s memory from 1 GB to 2 GB. Thank you!' },
     { to: 'Throstur', text: 'Throstur fixed an off-by-one in EV Nova CE’s ship stats display. Thank you!' },
-    { to: 'Geek', text: 'Geek worked on WINE Nova, EV Nova under Wine. Thank you, Geek!' },
+    { to: 'Geek', text: 'Geek worked on WineNova, EV Nova under Wine. Thank you, Geek!' },
     { to: 'the plug-in makers', text: 'Everything in the archive was made by someone in this community, much of it more than twenty years ago. Thank you, all of you!' },
   ],
 };
