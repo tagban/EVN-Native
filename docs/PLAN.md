@@ -102,6 +102,16 @@ name while it runs:
     cleanly (`ExitProcess(0)`, exit 0). Under Wine and Rosetta it draws 46 frames a second in
     space, so `m3-gamble.txt`'s timings don't fit it. The host's log is unbuffered on Windows,
     whose C library has no line buffering. A real Windows machine is the next check.
+  - **Editions and plug-ins on Windows** (2026-12-01): the shell's editions were POSIX only; now
+    they're everywhere, with `USERPROFILE\EV Nova` when there's no `HOME`. Windows has no exec, so
+    a restart with new plug-ins is a new process: the host the launcher starts runs the game in a
+    child process (a job object ends it with the host) and starts it again when it ends with
+    `SHELL_RESTART_EXIT` (75), moving a scripted run on to its next script. Under Wine,
+    `shell-plugins-1.txt` to `-3.txt` pass: Orange Menu chosen, the game restarted with it loaded
+    (the menu orange), unloaded, restarted again, exit 0. The host's manifest
+    (`runtime/portable/ev-host.manifest`) makes its code page UTF-8, so the environment, the
+    command line and `fopen` speak UTF-8 as `plat_win.c` does (a `C:\Users\José` works), and
+    marks it DPI aware.
   - The launcher builds for Windows (`cargo check --target x86_64-pc-windows-gnu`, with zig as its
     C compiler and `zig rc` for the icon): Explorer for folders, the browser for pages, `%APPDATA%`
     for its data, `USERPROFILE` for `EV Nova`, no console windows for the compiler and the game,

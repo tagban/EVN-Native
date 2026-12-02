@@ -1343,16 +1343,17 @@ static void ed_setup(const char* game_guest)
     snprintf(g, sizeof g, "%s\\Nova Plug-ins", game_guest);
     snprintf(g_files_guest, sizeof g_files_guest, "%s", game_guest);
     snprintf(g_plugins_guest, sizeof g_plugins_guest, "%s", game_guest);
-#ifndef _WIN32
     char tc_name[64];
     int asked = tc_asked(ed.tc, sizeof ed.tc, tc_name, sizeof tc_name);
     const char* home = getenv("EVN_HOME");
+    /* the user's folder: HOME, or on Windows USERPROFILE (as the launcher's editions.rs) */
+    const char* user = getenv("HOME") && *getenv("HOME") ? getenv("HOME") : getenv("USERPROFILE");
     if (home && !strcmp(home, "0"))
         home = NULL;
     else if (home && *home)
         snprintf(ed.root, sizeof ed.root, "%s", home);
-    else if (getenv("HOME"))
-        snprintf(ed.root, sizeof ed.root, "%s/EV Nova", getenv("HOME")), home = ed.root;
+    else if (user && *user)
+        snprintf(ed.root, sizeof ed.root, "%s%cEV Nova", user, plat_path_sep), home = ed.root;
     if (home)
     {
         const char* name = getenv("EVN_EDITION");
@@ -1398,7 +1399,6 @@ static void ed_setup(const char* game_guest)
         fonts_use_tc(ed.tc[0] ? TC_GUEST : NULL, g_files_guest);
         return;
     }
-#endif
     /* no editions: the game's own folder, all of it loaded, as Nova does */
     if (vfs_host_path(g, d, sizeof d))
         ed_scan_add(d);
@@ -1428,19 +1428,43 @@ static void ed_restart(void)
     fflush(NULL);
     execv(ed.argv[0], ed.argv);
     rt_log("[shell] cannot restart (%s): the plug-ins change at the next start\n", strerror(errno));
+#else
+    /* no exec: the host's watcher starts the game again (boot.c), and moves a scripted run on to
+     * its next script as above */
+    if (getenv("EVN_GAME_CHILD"))
+    {
+        rt_log("[shell] restarting with %d plug-ins\n", ed_count(ed.pick));
+        fflush(NULL);
+        _Exit(SHELL_RESTART_EXIT);
+    }
+    rt_log("[shell] cannot restart here: the plug-ins change at the next start\n");
 #endif
 }
+
+#ifdef _WIN32
+#define PLAT_URL_KEEP ":"
+#else
+#define PLAT_URL_KEEP ""
+#endif
 
 static void open_folder(const char* path)
 {
     char abs_path[1024], url[3200], *o = url;
 #ifndef _WIN32
     if (!realpath(path, abs_path))
-#endif
         snprintf(abs_path, sizeof abs_path, "%s", path);
     o += sprintf(o, "file://");
+#else
+    /* file:///C:/Users/...: forward slashes, and the drive's colon as it is */
+    if (!_fullpath(abs_path, path, sizeof abs_path))
+        snprintf(abs_path, sizeof abs_path, "%s", path);
+    for (char* c = abs_path; *c; ++c)
+        if (*c == '\\')
+            *c = '/';
+    o += sprintf(o, "file:///");
+#endif
     for (const unsigned char* c = (const unsigned char*)abs_path; *c && o < url + sizeof url - 4; ++c)
-        o += isalnum(*c) || strchr("/-_.~", *c) ? sprintf(o, "%c", *c) : sprintf(o, "%%%02X", *c);
+        o += isalnum(*c) || strchr("/-_.~" PLAT_URL_KEEP, *c) ? sprintf(o, "%c", *c) : sprintf(o, "%%%02X", *c);
     if (!SDL_OpenURL(url))
         rt_log("[shell] cannot open %s: %s\n", url, SDL_GetError());
 }

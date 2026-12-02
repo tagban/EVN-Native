@@ -146,10 +146,84 @@ static void catch_crashes(void)
     AddVectoredExceptionHandler(1, on_fault);
     SetUnhandledExceptionFilter(on_crash);
 }
+
+/* Windows has no exec, and a restart (the player's new plug-ins: shell.c's ed_restart) needs a new
+ * process. So the host the launcher starts runs the game in a process of its own (EVN_GAME_CHILD
+ * set), with the same command line, output and folder, and starts it again when it ends with
+ * SHELL_RESTART_EXIT; otherwise it ends as the game did. The launcher's child lives as long as the
+ * game, and a job object ends the game when the host ends. A scripted run moves on to its next
+ * script here, as ed_restart does before exec on POSIX (EVN_INPUT_RESTART "a;b": a, then b). True
+ * when the game ran (*code: how it ended); false in the game's own process, or when the game's
+ * process can't be made (then the game runs in this one). */
+static int watch_game(DWORD* code)
+{
+    if (GetEnvironmentVariableA("EVN_GAME_CHILD", NULL, 0))
+        return 0;
+    SetEnvironmentVariableA("EVN_GAME_CHILD", "1");
+    HANDLE job = CreateJobObjectA(NULL, NULL);
+    if (job)
+    {
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION li;
+        memset(&li, 0, sizeof li);
+        li.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        SetInformationJobObject(job, JobObjectExtendedLimitInformation, &li, sizeof li);
+    }
+    STARTUPINFOW si;
+    memset(&si, 0, sizeof si);
+    si.cb = sizeof si;
+    si.dwFlags = STARTF_USESTDHANDLES;
+    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+    si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    HANDLE std[3] = { si.hStdInput, si.hStdOutput, si.hStdError };
+    for (int i = 0; i < 3; ++i)
+        if (std[i] && std[i] != INVALID_HANDLE_VALUE)
+            SetHandleInformation(std[i], HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+    /* started without a console (the launcher's way): the game's process makes none either */
+    DWORD flags = CREATE_SUSPENDED | (GetConsoleWindow() ? 0 : CREATE_NO_WINDOW);
+    for (int runs = 0;; ++runs)
+    {
+        wchar_t* cmd = _wcsdup(GetCommandLineW());
+        PROCESS_INFORMATION pi;
+        BOOL ok = cmd && CreateProcessW(NULL, cmd, NULL, NULL, TRUE, flags, NULL, NULL, &si, &pi);
+        free(cmd);
+        if (!ok)
+        {
+            fprintf(stderr, "[boot] cannot start the game's process (error %lu)%s\n", (unsigned long)GetLastError(),
+                runs ? "" : ": the game runs in this one, without restarts");
+            if (runs)
+                return *code = 1, 1;
+            SetEnvironmentVariableA("EVN_GAME_CHILD", NULL);
+            return 0;
+        }
+        if (job)
+            AssignProcessToJobObject(job, pi.hProcess);
+        ResumeThread(pi.hThread);
+        WaitForSingleObject(pi.hProcess, INFINITE);
+        *code = 1;
+        GetExitCodeProcess(pi.hProcess, code);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        if (*code != SHELL_RESTART_EXIT)
+            return 1;
+        char next[2048] = "";
+        GetEnvironmentVariableA("EVN_INPUT_RESTART", next, sizeof next);
+        char* rest = strchr(next, ';');
+        if (rest)
+            *rest++ = 0;
+        SetEnvironmentVariableA("EVN_INPUT", next[0] ? next : NULL);
+        SetEnvironmentVariableA("EVN_INPUT_RESTART", rest && *rest ? rest : NULL);
+    }
+}
 #endif
 
 int main(int argc, char** argv)
 {
+#ifdef _WIN32
+    DWORD ended;
+    if (argc >= 2 && watch_game(&ended))
+        ExitProcess(ended);
+#endif
     catch_crashes();
 #ifdef _WIN32
     /* Windows' C library has no line buffering (_IOLBF buffers fully): unbuffered, so the log is

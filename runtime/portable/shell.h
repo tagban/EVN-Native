@@ -10,6 +10,10 @@
  * game reads anything: mounts the edition's plug-ins and pilots, reads the game's look and the
  * player's settings, and takes the side panel's width off the screen the game is told of. argv:
  * to start the game again with other plug-ins. */
+/* Windows has no exec: the game asks its host for a restart (new plug-ins) by ending with this code;
+ * the host's watcher (boot.c) starts it again */
+#define SHELL_RESTART_EXIT 75
+
 void shell_init(const char* game_guest, int argc, char** argv);
 /* At each Flip, on the game's thread: which screen is up, from the return addresses on its stack. */
 void shell_flip(Guest* g);

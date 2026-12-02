@@ -227,6 +227,12 @@ def cross_host(args):
     import glob
     import shutil
     if system == 'windows':
+        # its manifest (runtime/portable/ev-host.manifest: UTF-8, DPI aware), as a COFF object
+        res = os.path.join(objdir, 'ev-host-res.o')
+        if run(['zig', 'rc', '/:output-format', 'coff', '/:target', target.split('-')[0].replace('x86_64', 'x64'),
+                '/fo', res, 'runtime/portable/ev-host.rc']):
+            raise SystemExit('the resources failed')
+        objs = objs + [res]
         out = os.path.join(out_dir, 'ev-host.exe')
         # zig's linker doesn't look for .dll.a; WaitOnAddress is in synchronization
         libs = [os.path.join(sdl, 'lib', 'libSDL3.dll.a'), '-lsynchronization']
