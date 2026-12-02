@@ -38,11 +38,11 @@ TCS = {
     'ev': sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'inputs', 'tcs', 'ev-classic', 'EV Classic for Nova'),
 }
 SCENE = 8200   # a 640x480 scene with no logo (8000, the main menu, and 131, the splash, carry the logos)
-# name: shïp ID in that TC, as with SHIPS. Captain Hector flies 131 in EVO and 133 in EV, as the game's
-# own Shareware Enforcer does (data/hector.json).
+# name: shïp ID in that TC, as with SHIPS. Cap'n Hector flies the Helian (143) in EVO and the Rapier
+# (136) in EV, as the EV wiki's Hector page says (evnova.miraheze.org/wiki/Hector; data/hector.json).
 TC_SHIPS = {
     'evo': {'ue-fighter': 130, 'ue-destroyer': 131, 'ue-carrier': 132, 'voinian-frigate': 135, 'voinian-cruiser': 136,
-            'voinian-dreadnought': 139, 'krait': 141, 'turncoat': 142, 'ue-cruiser': 144,
+            'voinian-dreadnought': 139, 'krait': 141, 'turncoat': 142, 'helian': 143, 'ue-cruiser': 144,
             'crescent-warship': 151, 'igazra': 154, 'azdgari-warship': 155, 'lazira': 173},
     'ev': {'shuttlecraft': 128, 'bulk-freighter': 130, 'confederate-frigate': 133, 'confederate-cruiser': 134, 'rapier': 136,
            'lightning': 137, 'luxury-liner': 140, 'rebel-cruiser': 142, 'kestrel': 143, 'manta': 144,

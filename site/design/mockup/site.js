@@ -79,7 +79,7 @@ const SHIPS = {
   raven: [192, 64], viper: [32, 36], wraith: [48, 36], 'vellos-arrow': [64, 36], 'krypt-pod': [48, 36],
   zephyr: [48, 36], leviathan: [144, 64], dragon: [80, 36], cambrian: [120, 36],
   // EV Override's and EV Classic's own ships, from their TCs
-  'evo-ue-fighter': [32, 36], 'evo-ue-destroyer': [64, 36], 'evo-ue-carrier': [80, 36], 'evo-voinian-frigate': [64, 36], 'evo-voinian-cruiser': [96, 36],
+  'evo-ue-fighter': [32, 36], 'evo-ue-destroyer': [64, 36], 'evo-helian': [40, 36], 'evo-ue-carrier': [80, 36], 'evo-voinian-frigate': [64, 36], 'evo-voinian-cruiser': [96, 36],
   'evo-voinian-dreadnought': [120, 36], 'evo-krait': [32, 36], 'evo-turncoat': [56, 36], 'evo-ue-cruiser': [96, 36],
   'evo-crescent-warship': [72, 36], 'evo-igazra': [80, 36], 'evo-azdgari-warship': [72, 36], 'evo-lazira': [64, 36],
   'ev-shuttlecraft': [24, 36], 'ev-bulk-freighter': [72, 36], 'ev-confederate-frigate': [48, 36], 'ev-confederate-cruiser': [72, 36], 'ev-rapier': [32, 36],
@@ -118,17 +118,18 @@ document.querySelectorAll('img[data-art]').forEach(i => { i.src = ART + i.datase
    Here she's retired, and she comes to thank the people who made the games, never to sell.
    She comes within 15 seconds of a page loading: always on someone's first visit and on her hatch
    day, otherwise at most once a week, on about a third of visits. She leaves with one click.
-   She flies one of the ships the games gave their Shareware Enforcer (data/hector.json): a Starbridge
-   in EV Nova, a Confederate Frigate in Escape Velocity (EV Override's is being checked), a different
-   one from her last visit. Her thank-you is picked at random, never the same twice
+   She flies the ship she flew in one of the three games (the EV wiki, evnova.miraheze.org/wiki/Hector):
+   a Rapier in Escape Velocity, a Helian in EV Override, a Starbridge in EV Nova, a different one from
+   her last visit. Her thank-you is picked at random, never the same twice
    running, from the lines for that ship's game and the ones for every game. The list is data
    (hector.json on the real site), so names are added without touching code; every name and fact
    comes from a source (data/hector.json). */
 const HECTOR = {
-  // EV Override's ship is left out until it's checked against Ambrosia's own EV Override data: the
-  // owner says she never flew a UE Destroyer (that came from the Nova engine's pick under a TC)
-  ships: { evn: 'starbridge', ev: 'ev-confederate-frigate' },
-  shipNames: { evn: ['Starbridge', 'EV Nova'], ev: ['Confederate Frigate', 'Escape Velocity'] },
+  // her ship in each game, as the EV wiki's Hector page has it (evnova.miraheze.org/wiki/Hector): these
+  // three only (in Nova she moved up to an IDA Frigate or a Raven against strong pilots, but usually
+  // flew the Starbridge)
+  ships: { evn: 'starbridge', evo: 'evo-helian', ev: 'ev-rapier' },
+  shipNames: { evn: ['Starbridge', 'EV Nova'], evo: ['Helian', 'EV Override'], ev: ['Rapier', 'Escape Velocity'] },
   everyDays: 7, chance: 0.35, withinSeconds: [4, 15],
   thanks: [
     { to: 'Matt Burch', text: 'Matt Burch wrote Escape Velocity, and built EV Nova’s engine while working as an engineer. He wrote the Nova Resource Bible too. Every jump in this archive started with him. Thank you, Matt!' },
@@ -147,7 +148,7 @@ const HECTOR = {
     { to: 'FunkyFr3sh', text: 'FunkyFr3sh set up CE’s patching tools, and the switch between window and full screen. Thank you!' },
     { to: 'SeverianVoid', text: 'SeverianVoid raised EV Nova CE’s memory from 1 GB to 2 GB. Thank you!' },
     { to: 'Throstur', text: 'Throstur fixed an off-by-one in EV Nova CE’s ship stats display. Thank you!' },
-    { to: 'G33K', text: 'G33K worked on WINE Nova, EV Nova under Wine. Thank you, G33K!' },
+    { to: 'Geek', text: 'Geek worked on WINE Nova, EV Nova under Wine. Thank you, Geek!' },
     { to: 'the plug-in makers', text: 'Everything in the archive was made by someone in this community, much of it more than twenty years ago. Thank you, all of you!' },
   ],
 };

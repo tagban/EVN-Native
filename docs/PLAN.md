@@ -1079,7 +1079,7 @@ Mac OS X. ATMOS, a group of students (since disbanded), also helped bring it to 
 | CE: the build and patch macros it's made with; switching between a window and full screen without a restart | FunkyFr3sh (68 commits) | `75efe33`, `8456b27`, `524400c`, `77c84d3` |
 | CE: the exe large address aware, its memory pool raised from 1 GB to 2 GB | SeverianVoid | `a0ce1e7` |
 | CE: an off-by-one in the ship stats display fixed | Throstur | `7c3fb17` |
-| WINE Nova | G33K | the owner |
+| WINE Nova | Geek | the owner |
 | The EV Nova Resource Bible | Matt Burch | *Nova Bible.txt* |
 | Developed the engine, "while also working a second job as an engineer" | Matt Burch | Wikipedia |
 | Director; managed the project | Andrew Welch | Wikipedia |

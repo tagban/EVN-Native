@@ -453,7 +453,7 @@ the plug-in makers whose add-ons were downloaded most.
 - **Who made what** (from the owner, 2026-12-01). EV Nova was made by Matt Burch (the engine) and
   ATMOS (scenario, art and sound), and published by Ambrosia Software. It came out first for Mac
   OS 9 and Mac OS X, and later for Windows. ATMOS, a group of students and now defunct, helped
-  bring it to Windows. Peter Cartwright designed EV Override. G33K worked on WINE Nova (EV Nova
+  bring it to Windows. Peter Cartwright designed EV Override. Geek worked on WINE Nova (EV Nova
   under Wine). Andrew Welch founded Ambrosia. Add no dates or details beyond these.
 - **EV Nova CE's contributors**, from CE's git history (as in `data/hector.json`, edition `nova`,
   source `ce-git`): Andrew Simmonds (andrews05), any screen size and TCs from .nplay files;
