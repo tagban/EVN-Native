@@ -119,6 +119,8 @@ struct GameInfo {
 #[derive(Serialize)]
 struct State {
     version: String,
+    /// "macos", "windows" or "linux": what the window words for this computer
+    os: String,
     home: String,
     data: String,
     game: GameInfo,
@@ -167,6 +169,7 @@ fn state(app: AppHandle, tasks: tauri::State<Tasks>) -> State {
     let edition = if editions.iter().any(|e| e.name == cfg.edition && e.installed) { cfg.edition.clone() } else { "EV Nova".into() };
     State {
         version: app.package_info().version.to_string(),
+        os: std::env::consts::OS.to_string(),
         home: editions::home().to_string_lossy().into_owned(),
         data: app.data_dir().unwrap_or_default().to_string_lossy().into_owned(),
         made,

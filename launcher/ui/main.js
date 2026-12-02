@@ -7,6 +7,7 @@ const dialog = window.__TAURI__.dialog;
 const $ = (id) => document.getElementById(id);
 let state = null;
 let taskName = null;
+let makeAfterCompiler = false; // Windows and Linux: Make the game gets zig first, then makes it
 
 const MB = (b) => (b ? `${Math.round(b / 1048576)} MB` : "");
 
@@ -42,16 +43,22 @@ async function refresh() {
     return show("get");
   }
   if (!state.made || state.outdated) {
+    const mac = state.os === "macos";
+    const cc = state.compiler;
+    // on a Mac the player picks Apple's command line tools or zig; elsewhere the launcher just gets zig
+    const fetchZig = !mac && !cc.ok && cc.can_download;
     $("make-title").textContent = state.outdated ? "Make the game again" : "Make the game";
     $("make-text").textContent = state.outdated
       ? "This launcher has a newer engine than the game was made with. Making it again takes a few minutes; only the changed parts are compiled."
-      : `${state.game.name} is made for this Mac from the game's own code. It happens once, takes a few minutes, and needs nothing from the internet.`;
-    const cc = state.compiler;
-    $("cc-name").textContent = cc.ok ? cc.name : "none on this Mac";
-    $("cc-name").className = cc.ok ? "ok" : "missing";
-    $("xcode").hidden = cc.ok;
-    $("zig").hidden = cc.ok || !cc.can_download;
-    $("make-go").disabled = !cc.ok;
+      : mac
+        ? `${state.game.name} is made for this Mac from the game's own code. It happens once, takes a few minutes, and needs nothing from the internet.`
+        : `${state.game.name} is made for this computer from the game's own code. It happens once and takes a few minutes.` +
+          (fetchZig ? " First the launcher downloads the C compiler it uses, zig, from ziglang.org." : "");
+    $("cc-name").textContent = cc.ok ? cc.name : fetchZig ? "zig, downloaded when you start" : mac ? "none on this Mac" : "none on this computer";
+    $("cc-name").className = cc.ok || fetchZig ? "ok" : "missing";
+    $("xcode").hidden = cc.ok || !mac;
+    $("zig").hidden = cc.ok || !cc.can_download || !mac;
+    $("make-go").disabled = !cc.ok && !fetchZig;
     return show("make");
   }
   renderPlay();
@@ -191,7 +198,10 @@ listen("task-log", (ev) => {
 
 listen("task-done", async (ev) => {
   taskName = null;
+  const thenMake = makeAfterCompiler && ev.payload.task === "compiler";
+  makeAfterCompiler = false;
   await refresh();
+  if (thenMake && ev.payload.ok && state.compiler.ok) return startTask("make_game", "make", "make-error");
   if (!ev.payload.ok) {
     const where = { download: "get-error", make: "make-error", compiler: "make-error", edition: "play-error" }[ev.payload.task] || "play-error";
     setError(where, ev.payload.message);
@@ -228,7 +238,13 @@ async function chooseFolder() {
 
 $("choose").onclick = chooseFolder;
 $("change").onclick = chooseFolder;
-$("make-go").onclick = () => startTask("make_game", "make", "make-error");
+$("make-go").onclick = () => {
+  if (state && state.os !== "macos" && !state.compiler.ok) {
+    makeAfterCompiler = true;
+    return startTask("get_compiler", "compiler", "make-error");
+  }
+  startTask("make_game", "make", "make-error");
+};
 $("zig").onclick = () => startTask("get_compiler", "compiler", "make-error");
 $("xcode").onclick = async () => {
   try {
