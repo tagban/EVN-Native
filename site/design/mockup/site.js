@@ -118,15 +118,18 @@ document.querySelectorAll('img[data-art]').forEach(i => { i.src = ART + i.datase
    Here she's retired, and she comes to thank the people who made the games, never to sell.
    She comes within 15 seconds of a page loading: always on someone's first visit and on her hatch
    day, otherwise at most once a week, on about a third of visits. She leaves with one click.
-   Usually she flies her ship, the one the page's game gives its Shareware Enforcer (data/hector.json):
-   a Starbridge in Nova, a UE Destroyer in EV Override, a Confederate Frigate in Escape Velocity.
-   About one visit in three she flies in herself. Her thank-you is picked at random, never the same
-   twice running, from the lines for the page's game and the ones for every game. The list is data
+   She flies one of the ships the games gave their Shareware Enforcer (data/hector.json): a Starbridge
+   in EV Nova, a Confederate Frigate in Escape Velocity (EV Override's is being checked), a different
+   one from her last visit. Her thank-you is picked at random, never the same twice
+   running, from the lines for that ship's game and the ones for every game. The list is data
    (hector.json on the real site), so names are added without touching code; every name and fact
    comes from a source (data/hector.json). */
 const HECTOR = {
-  ships: { evn: 'starbridge', evo: 'evo-ue-destroyer', ev: 'ev-confederate-frigate' },
-  everyDays: 7, chance: 0.35, parrot: 1 / 3, withinSeconds: [4, 15],
+  // EV Override's ship is left out until it's checked against Ambrosia's own EV Override data: the
+  // owner says she never flew a UE Destroyer (that came from the Nova engine's pick under a TC)
+  ships: { evn: 'starbridge', ev: 'ev-confederate-frigate' },
+  shipNames: { evn: ['Starbridge', 'EV Nova'], ev: ['Confederate Frigate', 'Escape Velocity'] },
+  everyDays: 7, chance: 0.35, withinSeconds: [4, 15],
   thanks: [
     { to: 'Matt Burch', text: 'Matt Burch wrote Escape Velocity, and built EV Nova’s engine while working as an engineer. He wrote the Nova Resource Bible too. Every jump in this archive started with him. Thank you, Matt!' },
     { to: 'Matt Burch', game: 'ev', text: 'Matt Burch programmed Escape Velocity himself, and wrote its scenario too. Thank you, Matt!' },
@@ -148,40 +151,6 @@ const HECTOR = {
     { to: 'the plug-in makers', text: 'Everything in the archive was made by someone in this community, much of it more than twenty years ago. Thank you, all of you!' },
   ],
 };
-/* Hector herself: an African Grey (grey feathers, a white face, a black beak, a red tail), drawn for
-   this site in the game's chunky pixels, wearing a captain's hat. 20 x 16, facing left, two wing
-   frames. One letter per pixel; '.' is empty. */
-const PARROT = {
-  colors: { L: '#c4c7cc', M: '#969aa2', D: '#6a6e77', d: '#4b4e56', W: '#eeeeee', E: '#111111', K: '#34343c',
-            R: '#d42a2a', r: '#8e1a1a', T: '#1c1c22', G: '#e0b040' },
-  up: [
-    '...........LD.......', '..........LDDd......', '.....TTTT.LDDDd.....', '....TTTTTTDDDd......',
-    '...GGGGGGGGDd.......', '....LLLLLLL.........', '...LWELLLMMM........', '.KKWWLLLMMMMM.......',
-    'KKKKLLMMMMMMMMM.....', '.KK.DMMMMMMMMMMMM...', '.....DMMMMMMMMMMMRR.', '......DDMMMMMMMRRRR.',
-    '........DDDMMDDRRRRr', '............DRRRRrr.', '..............RRrr..', '................r...'],
-  down: [
-    '....................', '....................', '.....TTTT...........', '....TTTTTT..........',
-    '...GGGGGGGG.........', '....LLLLLLL.........', '...LWELLLMMM........', '.KKWWLLLMMMMM.......',
-    'KKKKLLMMMMMMMMM.....', '.KK.DMMMMMMMMMMMM...', '.....DMMMMDDDMMMMRR.', '......DDMDDDDdMMRRRR',
-    '........DDDDddRRRRRr', '.......LDDdd..RRRrr.', '......LDdd.....Rrr..', '....................'],
-};
-function parrotFrame(rows, cls) {
-  let rects = '';
-  rows.forEach((row, y) => {
-    for (let x = 0; x < row.length;) {
-      const c = row[x]; let n = 1;
-      while (row[x + n] === c) n++;
-      if (c !== '.') rects += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${PARROT.colors[c]}"/>`;
-      x += n;
-    }
-  });
-  return `<g class="${cls}">${rects}</g>`;
-}
-// px: the size of one of her pixels; flap: both frames, taking turns
-function parrotSVG(px, flap) {
-  return `<svg class="parrot${flap ? ' flap' : ''}" viewBox="0 0 20 16" width="${20 * px}" height="${16 * px}" shape-rendering="crispEdges" role="img" aria-label="Cap’n Hector, an African Grey parrot">` +
-    (flap ? parrotFrame(PARROT.up, 'w-up') : '') + parrotFrame(PARROT.down, 'w-down') + '</svg>';
-}
 function hatchDay() { const d = new Date(); return d.getMonth() === 0 && d.getDate() === 14; }
 function hectorDue() {
   try {
@@ -191,9 +160,17 @@ function hectorDue() {
     return Date.now() - last > HECTOR.everyDays * 864e5 && Math.random() < HECTOR.chance;
   } catch (e) { return false; }
 }
-function pageGame() { const page = document.querySelector('.page'); return HECTOR.ships[page && page.dataset.game] ? page.dataset.game : 'evn'; }
-function hectorNext() {
-  const game = pageGame();
+// game: 'evn', 'evo' or 'ev' for that game's ship; left out, one of the three, not the one she flew last time
+function hectorGame(game) {
+  if (HECTOR.ships[game]) return game;
+  let last = '';
+  try { last = localStorage.getItem('hector-ship') || ''; } catch (e) {}
+  const pick = Object.keys(HECTOR.ships).filter(g => g !== last);
+  const g = pick[Math.floor(Math.random() * pick.length)];
+  try { localStorage.setItem('hector-ship', g); } catch (e) {}
+  return g;
+}
+function hectorNext(game) {
   const pool = HECTOR.thanks.filter(t => !t.game || t.game === game);
   let lastText = '';
   try { lastText = localStorage.getItem('hector-said') || ''; } catch (e) {}
@@ -203,24 +180,23 @@ function hectorNext() {
   return t;
 }
 function heading(dx, dy) { return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360; }
-// who: 'ship' or 'parrot'; left out, she comes in person about one visit in three (always on her hatch day)
-function hail(who) {
+function hail(game) {
   if (document.querySelector('.hail.open')) return;
-  const t = hectorNext();
-  const bird = who ? who === 'parrot' : hatchDay() || Math.random() < HECTOR.parrot;
-  const sh = HECTOR.ships[pageGame()], size = SHIPS[sh][0];
+  const g = hectorGame(game);
+  const t = hectorNext(g);
+  const sh = HECTOR.ships[g], size = SHIPS[sh][0];
+  const [shipName, gameName] = HECTOR.shipNames[g];
   const panel = document.createElement('aside');
   panel.className = 'hail'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Incoming hail');
   panel.innerHTML = `
     <div class="frame"><div class="in">
       <div class="plate"><span class="led"></span><h2>Incoming hail</h2><span class="dim mono">ch. 7100</span></div>
       <div class="body">
-        <div class="cam viewport"><div class="stars"></div>${bird ? parrotSVG(4, false) : `<i class="spin" data-ship="${sh}" data-s="${(76 / size).toFixed(2)}"></i>`}</div>
+        <div class="cam viewport"><div class="stars"></div><i class="spin" data-ship="${sh}" data-s="${(76 / size).toFixed(2)}"></i></div>
         <div>
-          <div class="who">Cap’n Hector<small>Hector D. Byrd · Shareware Enforcer (retired)</small></div>
-          <p>${bird && hatchDay() ? 'Squawk! It’s my hatch day, so I flew over myself. Nobody owes a shareware fee here; I just came to remember the good times.'
-            : bird ? 'Squawk! I left the ship parked out past Arcturus VII and flew the rest. Nobody owes a shareware fee here; I just came to remember the good times.'
-            : 'Nobody owes a shareware fee here, so I just drop by now and then to remember the good times.'}</p>
+          <div class="who">Cap’n Hector<small>Hector D. Byrd · Shareware Enforcer (retired) · ${shipName}, ${gameName}</small></div>
+          <p>${hatchDay() ? `It’s my hatch day, so I took out the ${shipName} I flew in ${gameName}.` : `I came in the ${shipName} I flew in ${gameName}.`}
+            Nobody owes a shareware fee here, so I just drop by now and then to remember the good times.</p>
           <p>${t.text}</p>
         </div>
       </div>
@@ -230,35 +206,22 @@ function hail(who) {
   (document.querySelector('.page') || document.body).appendChild(panel);
   panel.querySelectorAll('[data-ship]').forEach(ship);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let fly;
-  if (bird) {
-    fly = document.createElement('div');
-    fly.className = 'flyby bird'; fly.innerHTML = parrotSVG(3, true);
-  } else {
-    fly = document.createElement('i');
-    fly.className = 'flyby'; fly.dataset.ship = sh; fly.dataset.s = (72 / size).toFixed(2);
-  }
+  const fly = document.createElement('i');
+  fly.className = 'flyby'; fly.dataset.ship = sh; fly.dataset.s = (72 / size).toFixed(2);
   // she arrives from the upper right and stops beside the panel (above it on a phone)
   const phone = innerWidth <= 900;
   const from = [innerWidth + 80, innerHeight * 0.12];
   const ph = panel.offsetHeight;
   const to = phone ? [innerWidth / 2 - 36, innerHeight - 8 - ph - 84] : [innerWidth - 444 - 120, innerHeight - 24 - ph / 2 - 36];
-  if (!bird) fly.dataset.f = heading(to[0] - from[0], to[1] - from[1]);
-  document.body.appendChild(fly); if (!bird) ship(fly);
-  const face = right => { const svg = fly.querySelector('svg'); if (svg) svg.style.transform = right ? 'scaleX(-1)' : ''; };
+  fly.dataset.f = heading(to[0] - from[0], to[1] - from[1]);
+  document.body.appendChild(fly); ship(fly);
+  const n = SHIPS[sh][1];
   const open = () => { panel.classList.add('open'); panel.querySelector('[data-close]').focus({ preventScroll: true }); };
   if (still) { fly.remove(); open(); }
   else fly.animate([{ transform: `translate(${from[0]}px,${from[1]}px)` }, { transform: `translate(${to[0]}px,${to[1]}px)` }],
-    { duration: bird ? 2600 : 1800, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).onfinish = () => {
-      if (bird) {
-        // she hovers, facing the panel (to her right on a desktop)
-        if (!phone) face(true);
-        fly.classList.add('hover');
-      } else {
-        // the ship turns to face the panel (east on desktop, south on a phone), then hails
-        const n = SHIPS[sh][1];
-        fly.style.setProperty('--f', Math.round((phone ? 180 : 90) / (360 / n)) % n);
-      }
+    { duration: 1800, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).onfinish = () => {
+      // the ship turns to face the panel (east on desktop, south on a phone), then hails
+      fly.style.setProperty('--f', Math.round((phone ? 180 : 90) / (360 / n)) % n);
       open();
     };
   panel.querySelector('[data-close]').addEventListener('click', () => {
@@ -266,13 +229,9 @@ function hail(who) {
     if (still) { panel.remove(); return; }
     // and leaves to the upper left
     const out = [-120, -60];
-    if (bird) { face(false); fly.classList.remove('hover'); }
-    else {
-      const n = SHIPS[sh][1];
-      fly.style.setProperty('--f', Math.round(heading(out[0] - to[0], out[1] - to[1]) / (360 / n)) % n);
-    }
+    fly.style.setProperty('--f', Math.round(heading(out[0] - to[0], out[1] - to[1]) / (360 / n)) % n);
     fly.animate([{ transform: `translate(${to[0]}px,${to[1]}px)` }, { transform: `translate(${out[0]}px,${out[1]}px)` }],
-      { duration: bird ? 1900 : 1400, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).onfinish = () => { fly.remove(); panel.remove(); };
+      { duration: 1400, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).onfinish = () => { fly.remove(); panel.remove(); };
   });
 }
 /* ---------- ratings: <div class="rate" data-rate="<item id>" data-avg="4.4" data-count="12"> ----------
@@ -328,9 +287,9 @@ function rating(el) {
 document.querySelectorAll('[data-rate]').forEach(rating);
 
 document.querySelectorAll('[data-hail]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); hail(); }));
-// ?hector hails at once (?hector=parrot or ?hector=ship to pick); otherwise she comes when she's due,
+// ?hector hails at once (?hector=evn, evo or ev to pick her ship); otherwise she comes when she's due,
 // within 15 seconds of the page loading.
-const asked = location.search.match(/[?&]hector(?:=(parrot|ship))?\b/);
+const asked = location.search.match(/[?&]hector(?:=(evn|evo|ev))?\b/);
 if (asked) setTimeout(() => hail(asked[1]), 800);
 else if (hectorDue()) {
   const [a, b] = HECTOR.withinSeconds;
