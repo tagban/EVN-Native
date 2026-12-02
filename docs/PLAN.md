@@ -1350,6 +1350,11 @@ Started at the owner's word ("Jump to m4"), with M3's Mac pilot still open. Buil
   a higher version in `launcher/src-tauri/tauri.conf.json` and `Cargo.toml` and a tag to match
   (`v0.1.1`), as a full release (not a draft or pre-release), with a `.zip` named `…-mac.zip`:
   that's what the launcher's update check offers.
+- **v0.1.1, built and signed (2026-12-01), not yet notarized or released** (both wait for the
+  owner): v0.1.0's host never loads a plug-in that is a folder or a zip, which is every `.evn`,
+  `.evo` and `.ev` the archive offers; 0.1.1's does (plug-ins laid flat, the zip reader knowing
+  those extensions), and its scripted runs keep their script. `build/EV Nova.zip`; its packaged
+  host loads archive item 1229 and plays the music.
 
 Not yet, against the M4 row:
 - **The launcher's own updates:** done the owner's way (2026-12-01, "set updates to look at the

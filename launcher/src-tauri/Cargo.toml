@@ -1,6 +1,6 @@
 [package]
 name = "ev-nova"
-version = "0.1.0"
+version = "0.1.1"
 description = "EV Nova: gets the game, makes the native version of it on this computer, and plays it"
 edition = "2021"
 publish = false
