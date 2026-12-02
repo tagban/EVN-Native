@@ -4,8 +4,9 @@
  * A file is decoded whole on a thread of its own into 16-bit stereo, 44.1 kHz, and an SDL audio
  * stream plays it from there, pulling as it goes, so the game's thread never waits on the decoder.
  * Decoding: AudioToolbox on Apple platforms (ExtAudioFile reads MP3, AAC, AIFF and WAV), Media
- * Foundation on Windows (mf_common.h). Elsewhere there is no decoder yet: music_open fails and the
- * game goes on without music, as it does when its music file is missing.
+ * Foundation on Windows (mf_common.h), GStreamer on Linux when it's installed (gst_common.h).
+ * Without a decoder music_open fails and the game goes on without music, as it does when its
+ * music file is missing.
  *
  * The player's mute (wave_mute) and EVN_NOAUDIO silence it as they do the game's sounds. */
 #include <SDL3/SDL.h>
@@ -22,6 +23,9 @@
 #define HAVE_DECODER 1
 #elif defined(_WIN32)
 #include "mf_common.h"
+#define HAVE_DECODER 1
+#elif defined(__linux__)
+#include "gst_common.h"
 #define HAVE_DECODER 1
 #endif
 
@@ -252,6 +256,25 @@ static int SDLCALL decode(void* arg)
     if (r)
         IMFSourceReader_Release(r);
     mf_file_done(&file);
+    return 0;
+}
+#elif HAVE_DECODER && defined(__linux__)
+/* GStreamer (gst_common.h): decoded, made stereo and resampled to 44.1 kHz by its own elements */
+static int put(void* ctx, const int16_t* pcm, size_t frames) { return append((Track*)ctx, pcm, frames); }
+
+static int SDLCALL decode(void* arg)
+{
+    Track* t = (Track*)arg;
+    char why[300] = "";
+    int ok = gst_audio(t->path, RATE, put, t, &t->quit, why, sizeof why);
+    if (!ok)
+        rt_log("[music] cannot read %s: %s\n", t->path, why);
+    SDL_LockMutex(t->lock);
+    t->decoded = 1;
+    t->failed = !ok;
+    SDL_UnlockMutex(t->lock);
+    if (ok)
+        rt_log("[music] %s: %.1f s\n", t->path, (double)t->frames / RATE);
     return 0;
 }
 #endif

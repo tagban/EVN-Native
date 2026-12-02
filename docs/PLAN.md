@@ -122,7 +122,9 @@ name while it runs:
     runs under Wine: `--identify` knows CE r4 by its SHA-256, `--invoke archive` reads the live
     archive, and `--invoke archive_install {"id":"1170"}` put the plug-in in
     `EV Nova\Plugins` and turned it on; the Windows game then started with it chosen (the game
-    itself read its files only once plug-ins were laid flat: see "Folders inside `Nova Plug-ins`"). `tauri.windows.conf.json` makes an NSIS installer (per user, no
+    itself read its files only once plug-ins were laid flat: see "Folders inside `Nova Plug-ins`").
+    Checked again after that fix: the Windows launcher installed item 1229 (`good cheats.evn`, three
+    `.rez` files) from the live archive, and the Windows game opened all three. `tauri.windows.conf.json` makes an NSIS installer (per user, no
     administrator) with `ev-host.exe` and `SDL3.dll` beside the launcher; `tauri.linux.conf.json`
     an AppImage and a `.deb`, with `ev-host` and `libSDL3.so.0` in its resources, where the
     launcher now also looks for the host.
@@ -151,6 +153,16 @@ name while it runs:
   folders and pages with `xdg-open` and keeps its data in `$XDG_DATA_HOME` (else
   `~/.local/share`). Not run yet: this Mac has no Linux machine; a Lima VM would need an image
   download (ask first).
+- **Music and movies on Linux** (2026-12-01): GStreamer, loaded when first needed (`dlopen`, so
+  nothing to vendor or download, and the game runs silent without it, saying so in its log):
+  `music.c`'s Linux decoder and `movie_gst.c`, sharing `gst_common.h`. Decodebin does the work, so
+  it plays what the system's GStreamer can: MP3 with the "good" plug-ins, the movies' MPEG-4 with
+  `gstreamer1.0-libav`, which the `.deb` recommends. Checked on this Mac, compiled for x86_64
+  against the GStreamer that Apple's Game Porting Toolkit carries (`EVN_GST_DIR`): `Nova
+  Music.mp3` decodes (469.0 s), each race movie gives its frames (768 × 384, about 113, colours
+  right), a movie that goes back to its start plays again, a movie and the music read from inside
+  a zip (in another case) play and their temporary copies are removed, and with no GStreamer
+  there's one line in the log and no crash. dr_mp3 isn't needed after all.
 
 ### 5. iOS/iPadOS and Android (planned now, built once desktop is playable)
 

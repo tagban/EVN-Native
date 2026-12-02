@@ -46,8 +46,9 @@ def plat_c(system):
 
 def runtime_sources(system):
     """the runtime for a system: its platform layer, and the movie player it has (AVFoundation on the
-    Mac, Media Foundation on Windows; none yet on Linux)"""
-    movie = {'mac': 'runtime/portable/movie_mac.m', 'windows': 'runtime/portable/movie_win.c'}.get(
+    Mac, Media Foundation on Windows, GStreamer on Linux)"""
+    movie = {'mac': 'runtime/portable/movie_mac.m', 'windows': 'runtime/portable/movie_win.c',
+             'linux': 'runtime/portable/movie_gst.c'}.get(
         system, 'runtime/portable/movie_none.c')
     return (['runtime/runtime.c', plat_c(system)] + ['runtime/portable/%s.c' % f for f in RUNTIME_PARTS] + [movie])
 
