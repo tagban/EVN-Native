@@ -13,9 +13,11 @@
     "the player presses Greetings: four lines of about 30 characters fit; 'hail' (STR# 7101) is her radio line.",
     "<OSN> is her name, <PN> the player's, <PSN> the player's ship (Nova Bible, mission text tags).",
     "Hector never asks for money or registration.",
-    "Cap'n Hector is a real parrot: Hector D. Byrd, an African Grey, she/her (the project's owner, 2026-12-01).",
-    "Wikipedia says Cap'n Hector was named after Ambrosia's office parrot (read 2026-12-01). The game itself",
-    "spells the name 'Captain Hector' (EV Nova CE's exe, at 0x56e235), and so does this plug-in."
+    "Cap'n Hector is a real parrot: Hector D. Byrd, Ambrosia Software's mascot, a female African Grey, she/her",
+    "(the project's owner, 2026-12-01; the EV Nova wiki's Hector page; Wikipedia says the Shareware Enforcer was",
+    "named after Ambrosia's office parrot). The game itself spells the name 'Captain Hector' (EV Nova CE's exe,",
+    "at 0x56e235), and so does this plug-in. 'ship' is her ship in each game, one per game, as the wiki's Hector",
+    "page has it: a Rapier in Escape Velocity, a Helian in EV Override, usually a Starbridge in EV Nova."
   ],
   "name": "Captain Hector",
   "subtitle": "Shareware Enforcer (retired)",
@@ -24,7 +26,9 @@
     "nova": {
       "game": "EV Nova",
       "ship": 133,
-      "ship_note": "the Starbridge: the ship EV Nova CE's engine itself gives the Shareware Enforcer (pers slot 1023), as the hook logs it",
+      "ship_name": "Starbridge",
+      "ship_source": "hector-page",
+      "ship_note": "the wiki: in EV Nova she followed the player 'in one of several ships, usually a Starbridge', moving up to an IDA Frigate or a Raven against stronger pilots. 133 is the Starbridge in Nova Data 1, and the ship EV Nova CE's engine itself gives the Shareware Enforcer at start (pers slot 1023, as the hook logs it)",
       "sources": {
         "about": "the About screen: 'About text' (dësc 32767) in Nova Files/Nova Data 5.rez, (c)1996-2008 Ambrosia Software",
         "manual": "EV Nova Documentation.pdf (in CE's Documentation folder): the 'Documentation' line and the 'Credits' page, (c)2001 Ambrosia Software",
@@ -32,8 +36,10 @@
         "ce-git": "the git history of github.com/andrews05/EV-Nova-CE, to 8e97f90 (2026-11-28): its commit authors, and the commits cited with each",
         "bible": "Nova Bible.txt in CE's Documentation folder: 'The EV Nova Resource Bible ... by Matt Burch', last revised 3/19/04",
         "wikipedia": "https://en.wikipedia.org/wiki/Escape_Velocity_Nova and https://en.wikipedia.org/wiki/Escape_Velocity_(video_game), read 2026-12-01",
+        "hector-page": "the EV Nova wiki's Hector page, https://evnova.miraheze.org/wiki/Hector, read 2026-12-01",
         "evwiki": "the EV Nova wiki, evnova.miraheze.org: Andrew_Welch, Nova:Dr_Ralph, Rodger, ATMOS and Matt_Burch, read 2026-12-01",
-        "owner": "the project's owner, 2026-12-01: 'ATMOS (defunct now also) was a group of students that helped convert EVNova to Windows', 'EVNova originally came out for macOS 9 and X' and 'I'd also like to thank G33K for his work on WINE Nova.'"
+        "owner": "the project's owner, 2026-12-01: 'ATMOS (defunct now also) was a group of students that helped convert EVNova to Windows', 'EVNova originally came out for macOS 9 and X' and 'I'd also like to thank G33K for his work on WINE Nova.'",
+        "owner-geek": "the project's owner, 2026-12-01: 'Per G33K lets change his alias to \"Geek\"' (so he is Geek here; the 'owner' quote above keeps the words as said)"
       },
       "spelling": [
         "The About screen and the manual differ: the About screen has Philip \"particlestan\" Chick, Paul \"DalSoth\" Pentecost",
@@ -358,9 +364,10 @@
         {
           "role": "Work on WINE Nova",
           "names": [
-            "G33K"
+            "Geek"
           ],
-          "source": "owner"
+          "source": "owner; owner-geek",
+          "note": "G33K in the first quote; he asked to be called Geek"
         },
         {
           "role": "EV Nova Community Edition, authors",
@@ -535,22 +542,25 @@
         },
         {
           "hail": "<OSN>: <PN>, hail me. I have more thanks.",
-          "comm": "Thank you, G33K, for your work on WINE Nova!"
+          "comm": "Thank you, Geek, for your work on WINE Nova!"
         }
       ]
     },
     "ev": {
       "game": "Escape Velocity",
       "tc": "EV Classic for Nova",
-      "ship": 133,
-      "ship_note": "the Confederate Frigate: the ship the engine itself gives the Shareware Enforcer (pers slot 1023) under EV Classic for Nova, as the hook logs it",
+      "ship": 136,
+      "ship_name": "Rapier",
+      "ship_source": "hector-page",
+      "ship_note": "the wiki: 'In Escape Velocity, Hector flew a Rapier'. 136 is the Rapier in the TC's EV Data.rez and in Ambrosia's own EV Data (the OS X release). Not the Confederate Frigate (133): that is only what the Nova engine picks for her under the TC",
       "sources": {
         "about": "the About screen: 'About text' (dësc 32767) in Nova Files/EV Data.rez of EV Classic for Nova 1.1.6",
         "readme": "Read Me.rtf of EV Classic for Nova 1.1.6",
         "nplay": "Play Escape Velocity.nplay of EV Classic for Nova 1.1.6, its 'author' field: Andrew Simmonds, whose contact address there and in the read-me carries the handle andrews05",
         "manual": "Escape Velocity Documentation.pdf (shipped with EV Classic for Nova): its first page, 'Documentation by Matt Burch and Andrew Welch', (c)1995-6 Ambrosia Software",
         "download": "EV_Classic_for_Nova.zip from https://download.escape-velocity.games/, 7599355 bytes, SHA-256 e827e2a0a5d0fab0481e31b1e9078add0da4df46235706b89e1511fe0b0c7d3d (fetched 2026-12-01)",
-        "wikipedia": "https://en.wikipedia.org/wiki/Escape_Velocity_(video_game), read 2026-12-01"
+        "wikipedia": "https://en.wikipedia.org/wiki/Escape_Velocity_(video_game), read 2026-12-01",
+        "hector-page": "the EV Nova wiki's Hector page, https://evnova.miraheze.org/wiki/Hector, read 2026-12-01"
       },
       "credits": [
         {
@@ -812,15 +822,18 @@
     "evo": {
       "game": "EV Override",
       "tc": "EV Override for Nova",
-      "ship": 131,
-      "ship_note": "the UE Destroyer: the ship the engine itself gives the Shareware Enforcer (pers slot 1023) under EV Override for Nova, as the hook logs it",
+      "ship": 143,
+      "ship_name": "Helian",
+      "ship_source": "hector-page",
+      "ship_note": "the wiki: 'In Escape Velocity Override, Hector flew a Helian'. 143 is the Helian in the TC's Override Data 2.rez and in Ambrosia's own Override Data 2 (the OS X release). Not the UE Destroyer (131): that is only what the Nova engine picks for her under the TC; the owner: 'He never had a UE Destroyer'",
       "sources": {
         "about": "the About screen: 'About text' (dësc 32767) in Nova Files/Override Data 1.rez of EV Override for Nova 1.1.6",
         "readme": "Read Me.rtf of EV Override for Nova 1.1.6",
         "nplay": "Play EV Override.nplay of EV Override for Nova 1.1.6, its 'author' field: Andrew Simmonds, whose contact address there and in the read-me carries the handle andrews05",
         "manual": "Unofficial UE Training Manual.pdf (shipped with EV Override for Nova): its first page, 'Documentation by David Dunham', (c)1996-8 Ambrosia Software",
         "download": "EV_Override_for_Nova.zip from https://download.escape-velocity.games/, 9292633 bytes, SHA-256 3711e120e84b1227d0452b4f7d366839bd64afc887d64251701c5f5b704f035a (fetched 2026-12-01)",
-        "wikipedia": "https://en.wikipedia.org/wiki/Escape_Velocity_Override and https://en.wikipedia.org/wiki/Escape_Velocity_(video_game), read 2026-12-01"
+        "wikipedia": "https://en.wikipedia.org/wiki/Escape_Velocity_Override and https://en.wikipedia.org/wiki/Escape_Velocity_(video_game), read 2026-12-01",
+        "hector-page": "the EV Nova wiki's Hector page, https://evnova.miraheze.org/wiki/Hector, read 2026-12-01"
       },
       "credits": [
         {

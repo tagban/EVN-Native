@@ -946,7 +946,12 @@ plug-in; evedit.net uses "Cap'n Hector".
     `0x56e245`)
   - a ship from the loaded data: the first ship above 0.88 of an average taken over the ships. In
     Nova that's ship 133, the Starbridge. Under the TCs (from the hook's log): Escape Velocity's
-    ship 133, the Confederate Frigate, and EV Override's ship 131, the UE Destroyer.
+    ship 133, the Confederate Frigate, and EV Override's ship 131, the UE Destroyer. Those two are
+    only the Nova engine's picks under the TCs, not her ships: the original games gave her one ship
+    each (the owner, 2026-12-01: "Hector only had 3 ships one per each game", "He never had a UE
+    Destroyer"), and the EV Nova wiki's Hector page (evnova.miraheze.org/wiki/Hector) names them: a
+    Rapier in Escape Velocity, a Helian in EV Override, and in EV Nova "usually a Starbridge" (an IDA
+    Frigate or a Raven against stronger pilots).
 - **When she came:** `0x46ac50` runs once each time the player enters a system (it's called from the
   routine at `0x41d6e0` that fills a system with ships).
   - Unregistered, the chance was 1 in 25,000 up to day 14 after the first run, 1 in 10,000 to
@@ -979,8 +984,9 @@ Hector would mean patching every place that makes her hostile, so she comes back
   - one `përs` per visit, all named "Captain Hector", with the subtitle "Shareware Enforcer
     (retired)". Each one: linked to no system (LinkSyst 30000, see below), independent, the Wimpy
     Trader AI (she never attacks), invincible (ShieldMod -1, like Nova's own Matt Burch `përs`), stock
-    weapons, no credits, mission or grants. Her ship is the one the engine picks (Nova: the
-    Starbridge; EV: the Confederate Frigate; EVO: the UE Destroyer).
+    weapons, no credits, mission or grants. Her ship is her own ship in that game, from the
+    wiki's Hector page (`ship` in `hector.json`): Nova 133, the Starbridge; EV 136, the Rapier; EVO
+    143, the Helian (the same IDs in the TCs' data and in Ambrosia's own OS X releases).
   - the highest `përs` IDs nobody uses, below 1150. Nova uses 128 to 643, so its 30 visits get 1120
     to 1149; EV's 12 get 1138 to 1149, EVO's 14 get 1136 to 1149.
   - `STR# 7100` (comm quotes: the hail dialog, after Greetings) and `STR# 7101` (hail quotes: her
@@ -1029,13 +1035,17 @@ TC's `Nova Files`, its `Sillycon.ttf` there too, and its `Plug-Ins` in `Nova Plu
   run showed her radio line: "Captain Hector: Hail me, Hector Test. Someone keeps this ship
   flying."
 - **Escape Velocity** ([tests/hector-visit-ev.txt](../tests/hector-visit-ev.txt), for EV's own
-  dialogs): `përs 1012 (ID 1140) -> ship slot 5`, in a Confederate Frigate ("Frigate"), and Greetings
-  shows "Thank you, Brian Norwood, for SpacePort, and Zacha Pedro, for the Sillycon font!" An
-  earlier run showed "Escape Velocity's manual thanks David Richard and Gayle Haarr. So do I: thank
+  dialogs), 2026-12-01 with her own ship: `përs 1020 (ID 1148) -> ship slot 4`, in a Rapier
+  ("Class: Rapier"), and Greetings shows "Mark W. Lewis made the logos, titles and main screen; Adam
+  Burch added graphics. Thank you!" (shot: `ev-rapier.png`). Earlier runs, in the engine's pick (a
+  Confederate Frigate), showed "Thank you, Brian Norwood, for SpacePort, and Zacha Pedro, for the
+  Sillycon font!", "Escape Velocity's manual thanks David Richard and Gayle Haarr. So do I: thank
   you!" and her radio line, "Captain Hector: Hector Test, hail me. I have more thanks."
-- **EV Override** (the same script, which hails the first twelve ships): `përs 1014 (ID 1142) ->
-  ship slot 7`, in a UE Destroyer, and Greetings shows "More of Ambrosia: thank you, Chung Ha and
-  John Champlin!" An earlier run (in a stand-in Shuttle) showed "Mark W. Lewis and Steve Kody made
+- **EV Override** (the same script, which hails the first twelve ships), 2026-12-01 with her own
+  ship: `përs 1014 (ID 1142) -> ship slot 8`, in a Helian ("Class: Helian"), and Greetings shows
+  "Ambrosia Software published EV Override. Thank you, Andrew Welch and Matt Slot!" (shot:
+  `evo-helian.png`). Earlier runs, in the engine's pick (a UE Destroyer) or a stand-in Shuttle, showed
+  "More of Ambrosia: thank you, Chung Ha and John Champlin!" and "Mark W. Lewis and Steve Kody made
   the logos, titles and main screen. Thank you!"
 - With a plug-in that has its own Captain Hector, `tools/hector.py` writes nothing and removes its
   earlier file.
