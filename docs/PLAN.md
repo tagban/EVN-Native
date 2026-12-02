@@ -667,6 +667,11 @@ back, and every resource must come back the same.
 
 **EV Edit** ([evedit.net](https://evedit.net), after M5). A plug-in editor for Windows, macOS and
 Linux:
+- **Released (2026-12-02):** [v0.1.0](https://github.com/tagban/EVEdit-Native/releases/tag/v0.1.0),
+  an early version, at the owner's word, from EVEdit-Native `dec9cda`. Its files: a Mac zip
+  (Universal, Developer ID signed, notarized and stapled), and from GitHub Actions a Windows
+  installer, a Linux AppImage and a .deb. evedit.net's EV Edit section finds the newest release
+  by itself and shows its downloads.
 - **Files:** open a `.rez`, a Mac plug-in, or an `.evn`, `.evo` or `.ev` file; save it in the same
   form or another.
 - **A base game to build on** (asked for 2026-12-01): a new plug-in starts from the game it targets,
