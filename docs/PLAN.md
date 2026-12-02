@@ -652,12 +652,15 @@ back, and every resource must come back the same.
   into space, which found three things the porter now handles. A sprite whose sheet is in neither
   the plug-in nor the TC stops the game, so one that would replace the TC's is left out, and so is
   one nothing uses. Frames that run past the TC's sheet crash it, so they're fitted to the sheet.
-  Pictures framed above or left of 0,0, or QuickTime-compressed, crash it too, so they're drawn
-  again as Nova's own are (QuickTime GIF is read now too, by the `gif` crate), and clip regions
-  that run past a picture's frame are cut to it. Ports that name another plug-in's sheets still
-  have a "sprites missing" note. A survey of all 4,799 masked sheets showed nearly every mask is
-  white where the sprite shows, so masks are read that way unless black showing fits the sheet on
-  three counts at once (no single count, such as the sheet's edge colour, read them all right).
+  Pictures framed above or left of 0,0, QuickTime-compressed, or cut into bands under one clip
+  region crash it too, so they're drawn again as Nova's own are (QuickTime GIF is read now too, by
+  the `gif` crate), and clip regions that run past a picture's frame are cut to it. Ports that
+  name another plug-in's sheets still have a "sprites missing" note. A survey of all 4,799 masked
+  sheets showed nearly every mask is white where the sprite shows, so masks are read that way
+  unless black showing fits the sheet on three counts at once (no single count, such as the
+  sheet's edge colour, read them all right). Five ports (654, 749, 817, 942, 1095) rebuild the
+  starting system, so the game won't open a pilot from before them; each item's note says to start
+  a new pilot (`plugins-new14`).
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
   archives; the boot check on each converted and ported file; disaster news (`crön` events, as
   the TCs made them).

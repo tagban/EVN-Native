@@ -357,6 +357,12 @@ const LEFT_OUT: [(&str, &str); 2] = [
     ("1123", "withdrawn for its content (2026-12-01)"),
 ];
 
+/// Ports that need a new pilot: each rebuilds its TC's starting system, and the game won't open a
+/// pilot from before it (EV Classic for Nova's sample pilot stays at "No Pilot File Loaded"; a new
+/// pilot plays). Found by booting each port with that pilot (2026-12-01); other ports that change
+/// the starting system open it, so it isn't worked out from the records.
+const NEW_PILOT: [&str; 5] = ["654", "749", "817", "942", "1095"];
+
 /// A file name as it goes in an address: characters other than ASCII letters, digits, `.`, `-` and
 /// `_` become `_`, one for each character. (The download is still saved under its real name.)
 fn url_safe(name: &str) -> String {
@@ -1361,6 +1367,12 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
         let out = port::port(game, &files, base);
         for n in out.notes {
             item.notes.push(format!("ported: {n}"));
+        }
+        if NEW_PILOT.contains(&item.id.as_str()) {
+            item.notes.push(
+                "Start a new pilot: this plug-in rebuilds the starting system, so the game won't open a pilot from before it"
+                    .into(),
+            );
         }
         for (p, f) in plugs.iter_mut().zip(out.files) {
             p.resources = f;

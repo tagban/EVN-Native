@@ -560,6 +560,10 @@ pub struct PictLayout {
     /// the region's size), as long as no `Origin` opcode has moved the picture's coordinates
     /// before it: so it's in the frame's coordinates.
     pub clips: Vec<usize>,
+    /// A pixel map drawn into a band 8 or more rows shorter than the clip region (as large
+    /// pictures cut into bands are): the game's picture code crashes on most of them.
+    /// (The clip region as cut to the frame, as `redraw_pictures` cuts it.)
+    pub short_bands: bool,
 }
 
 /// A picture as `pict` reads it, and its [`PictLayout`].
@@ -578,7 +582,7 @@ pub fn pict_layout(d: &[u8]) -> Result<(Image, PictLayout)> {
     let (mut pen, mut shapes, mut drew_shapes) = (Pen::new(), img.clone(), false);
     let (mut p, mut drew, mut quicktime) = (if v1 { 12usize } else { 14 }, false, false);
     let mut layout = PictLayout::default();
-    let mut moved = false;
+    let (mut moved, mut clip_height) = (false, None);
     loop {
         if !v1 {
             p += p & 1;
@@ -600,11 +604,13 @@ pub fn pict_layout(d: &[u8]) -> Result<(Image, PictLayout)> {
             }
             0x00FF => break,
             0x0090 | 0x0091 | 0x0098 | 0x0099 | 0x009A | 0x009B if quicktime => {
-                p = pixmap(d, p, op, &mut Image::new(0, 0), frame)?;
+                p = pixmap(d, p, op, &mut Image::new(0, 0), frame)?.0;
             }
             0x0090 | 0x0091 | 0x0098 | 0x0099 | 0x009A | 0x009B => {
-                p = pixmap(d, p, op, &mut img, pen.moved(frame))?;
+                let dst;
+                (p, dst) = pixmap(d, p, op, &mut img, pen.moved(frame))?;
                 drew = true;
+                layout.short_bands |= clip_height.is_some_and(|h| h - dst.height() >= 8);
             }
             0x8200 => {
                 let len = (be32(d, p)? as usize).min(d.len() - p - 4);
@@ -620,8 +626,17 @@ pub fn pict_layout(d: &[u8]) -> Result<(Image, PictLayout)> {
                 drew_shapes |= pen.take(op, d, p, &mut shapes, frame)?;
                 layout.quicktime |= op == 0x8201;
                 moved |= op == 0x000C;
-                if op == 0x0001 && be16(d, p)? == 10 && !moved {
-                    layout.clips.push(p + 2);
+                if op == 0x0001 && be16(d, p)? == 10 {
+                    // As redraw_pictures leaves it: cut to the frame.
+                    let c = Rect::read(d, p + 2)?;
+                    clip_height = Some(if moved {
+                        c.height()
+                    } else {
+                        c.bottom.min(frame.bottom) - c.top.max(frame.top)
+                    });
+                    if !moved {
+                        layout.clips.push(p + 2);
+                    }
                 }
                 p += len;
             }
@@ -935,8 +950,9 @@ fn compressed(d: &[u8], p: usize, len: usize, img: &mut Image, frame: Rect) -> R
     Ok(())
 }
 
-/// One bitmap or pixel map, drawn where the picture says; returns where the next opcode is.
-fn pixmap(d: &[u8], mut p: usize, op: u16, img: &mut Image, frame: Rect) -> Result<usize> {
+/// One bitmap or pixel map, drawn where the picture says; returns where the next opcode is, and
+/// the rectangle it's drawn into.
+fn pixmap(d: &[u8], mut p: usize, op: u16, img: &mut Image, frame: Rect) -> Result<(usize, Rect)> {
     let direct = op >= 0x009A;
     if direct {
         p += 4; // base address
@@ -1062,7 +1078,7 @@ fn pixmap(d: &[u8], mut p: usize, op: u16, img: &mut Image, frame: Rect) -> Resu
             }
         }
     }
-    Ok(p)
+    Ok((p, dst))
 }
 
 #[cfg(test)]
@@ -1186,6 +1202,14 @@ mod tests {
             assert_eq!(back, want, "{w}×{h}");
         }
         assert!(encode_pict(&Image::new(4096, 1)).is_none());
+        // A band 20 rows tall in a frame and clip of 30, as a picture cut into bands draws its
+        // first: short. With the clip running past the frame instead it isn't, as the clip's cut.
+        let mut d = encode_pict(&Image::new(4, 20)).unwrap();
+        assert!(!pict_layout(&d).unwrap().1.short_bands);
+        d[48..50].copy_from_slice(&30i16.to_be_bytes());
+        assert!(!pict_layout(&d).unwrap().1.short_bands);
+        d[6..8].copy_from_slice(&30i16.to_be_bytes());
+        assert!(pict_layout(&d).unwrap().1.short_bands);
         let long: Vec<u8> = (0..400)
             .map(|i| if i < 200 { 7 } else { (i % 3) as u8 })
             .collect();
