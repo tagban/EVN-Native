@@ -13,8 +13,12 @@ The site should feel like landing at a spaceport in EV Nova. Each section is one
 
 Mockups: [mockup/](mockup/) (`index.html`, `archive.html`, `item.html`, `library-doc.html`), with
 `site.css` as the design system and `site.js` for the starfield, sprites and Cap'n Hector.
-`archive.js` reads the real archive for `archive.html` and `item.html` (`item.html?id=<id>`), so
-those two pages show every item; the library page is still a mockup.
+`archive.js` reads the real archive for `archive.html`, `item.html` (`item.html?id=<id>`) and
+`library-doc.html` (`library-doc.html?id=<id>`), so those pages show every item.
+
+The home page's macOS download goes to the launcher's latest release on GitHub,
+`https://github.com/tagban/EVN-Native/releases/latest` (its asset is `EV-Nova-<version>-mac.zip`),
+not to a fixed file, so a new release needs no change to the site.
 
 The section is called **Archive**, not Store, because nothing on the site costs anything (decided
 2026-11-30). The launcher's tab uses the same name.
@@ -105,7 +109,7 @@ and on their items' pages, the whole page wears that game's interface, not just 
 | Tested | white dot | plug-ins, cheats, TCs | it loads, and someone has played it |
 | Converted | grey dot | plug-ins, cheats, TCs | only the format changed; it loads |
 | Ported | amber ring | EV and EVO plug-ins | moved onto the Nova engine; nobody has played it yet |
-| Web page | grey dot | guides | readable in the library; original kept |
+| Web page | grey square | guides | in the library as its original file; a readable page later |
 | As is | grey dot | utilities, misc | kept as downloaded, for history |
 | Missing | ✕, greyed tile | anything | the saved original is broken or empty; it's still offered if it holds anything |
 
@@ -212,6 +216,24 @@ the plan). The saved Ambrosia index pages add the date, rating, votes and downlo
 
 Each game's tab opens with what it needs to play: EV Override's and EV's tabs link to *EV Override
 for Nova* and *EV Classic for Nova*.
+
+### The library
+
+`library-doc.html` holds the archive's Guides category (106 on 2026-12-01), as the mission BBS: the
+contents on the left, the document beside them, its details on the right.
+
+- **Contents:** by game (EV Nova, EV Override, Escape Velocity), each with its Bibles and references
+  first (a name with Bible, Reference, templates or Developers Kit in it), then its guides, by name.
+  A box above finds by name, description or author.
+- **The document:** its description from Ambrosia's index, in the reading font, with a light-page
+  switch. An original that's a PDF or a picture shows in the page; the rest are StuffIt, BinHex and
+  the like, so the page says to download the original and what opens it. None is a readable web
+  page yet: that waits for a converter that turns them into one.
+- **Downloads** as on the item page: the original, and ours for the 6 guides that hold game data.
+  "In the archive" opens the item page, and a guide's item page links back with "In the library".
+- **Details:** its readout, "Rating now", and up to six others from its group, most downloaded first.
+- **Addresses:** `?id=<id>` opens one, `?game=evn|evo|ev` that game's most downloaded reference;
+  with neither, EV Nova's. Picking one doesn't reload the page, and the address follows.
 
 ### Each plug-in's own picture
 

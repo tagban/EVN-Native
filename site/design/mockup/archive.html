@@ -284,7 +284,8 @@ function buttons(it) {
     : o ? `<a class="btn red block big" href="${esc(o.url)}" title="${oTitle}">Download ${o.zipped ? 'originals' : 'original'} <span class="sub">${esc(o.ext)} · ${o.size}</span></a>`
     : `<a class="btn block big" aria-disabled="true">${it.status === 'missing' ? 'Missing' : 'Not here yet'}</a>`;
   const orig = it.url && o ? `<a class="btn block" href="${esc(o.url)}" title="${oTitle}">${oWord} <span class="sub">${esc(o.ext)} · ${o.size}</span></a>` : '';
-  return main + orig + `<a class="btn block" href="${link(it)}">Details</a>`;
+  const lib = it.cat === 'Guides' ? `<a class="btn block" href="library-doc.html?id=${encodeURIComponent(it.id)}">In the library</a>` : '';
+  return main + orig + lib + `<a class="btn block" href="${link(it)}">Details</a>`;
 }
 function detail() {
   const it = ITEMS.find(i => same(i.id, st.sel)), d = document.querySelector('#detail');

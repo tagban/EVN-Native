@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EV Nova Bible · Library · evedit.net</title>
+<title>Library · evedit.net</title>
 <link rel="stylesheet" href="site.css">
 <style>
   .dhead .in { display: grid; grid-template-columns: 1fr auto; gap: 16px 28px; padding: 22px 24px; align-items: end; }
@@ -17,9 +17,11 @@
   .dgrid { display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; gap: 22px; margin-top: 22px; align-items: start; }
   .toc { position: sticky; top: 84px; }
   .toc .field { width: calc(100% - 24px); margin: 12px; padding-left: 10px; height: 30px; }
-  .toc .list { max-height: 56vh; overflow: auto; padding-bottom: 8px; }
+  .toc .list { max-height: 64vh; overflow: auto; padding-bottom: 8px; }
+  .toc .list a .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toc .list a .n { flex: none; font-family: var(--f-mono); font-size: 11px; }
+  .toc .none { padding: 10px 14px; font-size: 12.5px; color: var(--text-dim); }
   .toc .list a { font-size: 12.5px; padding: 5px 14px; }
-  .toc .list .t { font-family: var(--f-mono); font-size: 12px; }
   .toc .grp { padding: 10px 14px 4px; font: 10.5px var(--f-head); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); }
 
   .reader .in { padding: 0; }
@@ -28,23 +30,12 @@
   .page-text > * { max-width: 68ch; }
   .page-text h2 { font-size: 22px; margin: 34px 0 6px; color: var(--text); }
   .page-text h2:first-child { margin-top: 0; }
-  .page-text h2 .t { font-family: var(--f-mono); text-transform: none; letter-spacing: 0; color: var(--accent); }
   .page-text h3 { font-size: 14px; margin: 24px 0 6px; color: var(--text-dim); letter-spacing: .1em; }
   .page-text p { margin: 0 0 14px; }
-  .page-text code { font: 15px var(--f-mono); color: #fff; background: #16161b; padding: 1px 5px; border: 1px solid #26262c; }
-  .page-text .fields { width: 100%; border-collapse: collapse; font: 13px/1.45 var(--f-ui); margin: 8px 0 18px; }
-  .page-text .fields th { text-align: left; font: 10.5px var(--f-head); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); font-weight: normal; padding: 8px 10px; border-bottom: 1px solid var(--grid); }
-  .page-text .fields td { padding: 6px 10px; border-bottom: 1px solid #1a1a1f; vertical-align: top; }
-  .page-text .fields td:first-child { font-family: var(--f-mono); color: var(--text-dim); width: 64px; }
-  .page-text .fields .sw { display: inline-block; width: 12px; height: 12px; border: 1px solid #555; vertical-align: -1px; margin-right: 6px; }
   .page-text .note { border-left: 3px solid var(--accent); padding: 8px 14px; background: #0f0f13; font: 14px/1.55 var(--f-ui); color: #cfcfd4; }
-  .page-text .orig { font: 11px var(--f-mono); color: var(--text-mute); display: block; margin: 22px 0 4px; }
   .reader.light .page-text { background: #f4f1e8; color: #1b1b1b; }
   .reader.light .page-text h2 { color: #000; }
   .reader.light .page-text h3 { color: #555; }
-  .reader.light .page-text code { background: #e6e2d6; border-color: #d2cdbd; color: #000; }
-  .reader.light .page-text .fields td { border-color: #ddd8c9; }
-  .reader.light .page-text .fields th { color: #666; border-color: #b9b4a5; }
   .reader.light .page-text .note { background: #ebe7da; color: #333; }
   .pager { display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--grid); }
 
@@ -58,16 +49,33 @@
     .side { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 900px) {
-    .dhead .in { grid-template-columns: 1fr; padding: 18px 16px; }
+    .dhead .in { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; }
     .dhead h1 { font-size: 28px; }
     .dhead .acts { min-width: 0; }
-    .dgrid { grid-template-columns: 1fr; gap: 12px; }
+    .dgrid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .toc { position: static; display: none; }
     .toc.open { display: block; }
     .btn.contents-btn { display: flex; }
     .page-text { padding: 20px 18px 26px; font-size: 17px; }
-    .page-text .fields .k { display: none; }
     .side { grid-template-columns: 1fr; }
+  }
+  .lib-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
+  .lib-head p { margin: 6px 0 0; max-width: 72ch; }
+  .dhead .acts .btn + .btn { margin-top: 0; }
+  .viewer { border-bottom: 1px solid var(--grid); background: #000; }
+  .viewer iframe { display: block; width: 100%; height: 78vh; border: 0; background: #222; }
+  .viewer img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  .viewer .open { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px; font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--grid); }
+  .side .others a .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side .rate-wrap { padding: 0 16px 16px; }
+  .page-text .dim { color: var(--text-dim); }
+  .dhead h1, .page-text, .dhead .prov { overflow-wrap: anywhere; }
+  .pager .btn { min-width: 0; max-width: 48%; gap: 6px; }
+  .pager .pg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .reader.light .page-text .dim { color: #666; }
+  @media (max-width: 900px) {
+    .lib-head { flex-direction: column; align-items: stretch; }
+    .viewer iframe { height: 70vh; }
   }
 </style>
 </head>
@@ -94,134 +102,169 @@
 </div></header>
 
 <main class="wrap">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Library</a><span aria-hidden="true">›</span><a href="#">EV Nova</a><span aria-hidden="true">›</span><a href="#">Reference</a><span aria-hidden="true">›</span><span>EV Nova Bible</span></nav>
-
-  <section class="dhead frame"><div class="in">
+  <nav class="crumbs" aria-label="Breadcrumb" id="crumbs"><a href="index.html">evedit.net</a><span aria-hidden="true">›</span><span>Library</span></nav>
+  <div class="lib-head">
     <div>
-      <span class="kicker">EV Nova · Reference</span>
-      <h1>EV Nova Bible</h1>
-      <p class="sub">The guide to every resource in EV Nova's data, written by Matt Burch for plug-in makers.</p>
-      <div class="chips"><span class="chip game">EV Nova</span><span class="chip">Guides</span><span class="chip">Reference</span><span class="chip">Web page and original</span></div>
+      <h1>Library</h1>
+      <p class="dim" id="lib-sum">Guides, Bibles and references from the Ambrosia years, for Escape Velocity, EV Override and EV Nova.</p>
     </div>
-    <div class="acts">
-      <a class="btn red block" href="#">Download original <span class="sub">.sit.hqx</span></a>
-      <a class="btn block" href="#">One page, to print</a>
-    </div>
-    <div class="prov">
-      <span><b>Ambrosia #</b>1391</span>
-      <span><b>Original</b><span class="mono">1391_EV_Nova_Bible.sit.hqx</span></span>
-      <span><b>Unpacked</b>BinHex › StuffIt › text</span>
-      <span><b>Web page made</b>2026, by the library converter</span>
-    </div>
-  </div></section>
+  </div>
+
+  <section class="dhead frame" id="dhead"><div class="in"><p class="dim">Loading the library…</p></div></section>
 
   <button class="btn block contents-btn" id="contents-btn" aria-expanded="false">Contents</button>
 
   <div class="dgrid">
     <nav class="toc frame thin" id="toc" aria-label="Contents"><div class="in">
-      <input class="field" type="search" placeholder="Find in this document" aria-label="Find in this document">
-      <ul class="list">
-        <li class="grp">Getting started</li>
-        <li><a href="#">Introduction</a></li>
-        <li><a href="#">How plug-ins work</a></li>
-        <li><a href="#">Control bits</a></li>
-        <li class="grp">Resources</li>
-        <li><a href="#"><span class="t">bööm</span><span class="n">explosions</span></a></li>
-        <li><a href="#"><span class="t">chär</span><span class="n">start</span></a></li>
-        <li><a href="#" aria-current="true"><span class="t">cölr</span><span class="n">interface</span></a></li>
-        <li><a href="#"><span class="t">crön</span><span class="n">events</span></a></li>
-        <li><a href="#"><span class="t">dësc</span><span class="n">text</span></a></li>
-        <li><a href="#"><span class="t">düde</span><span class="n">ship mixes</span></a></li>
-        <li><a href="#"><span class="t">flët</span><span class="n">fleets</span></a></li>
-        <li><a href="#"><span class="t">gövt</span><span class="n">governments</span></a></li>
-        <li><a href="#"><span class="t">ïntf</span><span class="n">status bar</span></a></li>
-        <li><a href="#"><span class="t">mïsn</span><span class="n">missions</span></a></li>
-        <li><a href="#"><span class="t">oütf</span><span class="n">outfits</span></a></li>
-        <li><a href="#"><span class="t">shïp</span><span class="n">ships</span></a></li>
-        <li><a href="#"><span class="t">spöb</span><span class="n">planets</span></a></li>
-        <li><a href="#"><span class="t">sÿst</span><span class="n">systems</span></a></li>
-        <li><a href="#"><span class="t">wëap</span><span class="n">weapons</span></a></li>
-      </ul>
+      <input class="field" id="find" type="search" placeholder="Find a document" aria-label="Find a document">
+      <ul class="list" id="docs"></ul>
     </div></nav>
 
-    <article class="reader frame" id="reader"><div class="in">
-      <div class="plate"><span class="led"></span><h2>The cölr resource</h2><button class="btn" id="light" aria-pressed="false">Light page</button></div>
-      <div class="page-text">
-        <p class="note">Sample text in the mockup's own words. The real page is the Bible itself, converted, with its wording and layout kept.</p>
-        <h2>Interface colours, <span class="t">cölr</span></h2>
-        <p>A <code>cölr</code> resource sets the colours and fonts of the game's interface: its buttons, the menus, the grids in the shipyard and outfitter, the lists, and the bar on the loading screen. EV Nova's own is ID 128, and a plug-in or total conversion replaces it by shipping its own <code>cölr</code> with that ID.</p>
-        <p>Colours are given as three bytes, red, green and blue, in a four-byte field. Fonts are given by name, so a TC can bring its own font file and name it here.</p>
-        <h3>Fields</h3>
-        <table class="fields">
-          <thead><tr><th>Offset</th><th>Field</th><th class="k">Nova's own</th></tr></thead>
-          <tbody>
-            <tr><td>0</td><td>Button text, up</td><td class="k"><span class="sw" style="background:#fff"></span>white</td></tr>
-            <tr><td>4</td><td>Button text, pressed</td><td class="k"><span class="sw" style="background:#808080"></span>grey</td></tr>
-            <tr><td>8</td><td>Button text, disabled</td><td class="k"><span class="sw" style="background:#262626"></span>dark grey</td></tr>
-            <tr><td>12</td><td>Menu font, and its size at 76</td><td class="k">Geneva, 9</td></tr>
-            <tr><td>78</td><td>Menu text, bright</td><td class="k"><span class="sw" style="background:#f00"></span>red</td></tr>
-            <tr><td>82</td><td>Menu text, dim</td><td class="k"><span class="sw" style="background:#800000"></span>dark red</td></tr>
-            <tr><td>86</td><td>Shipyard and outfitter grid, bright</td><td class="k"><span class="sw" style="background:#f00"></span>red</td></tr>
-            <tr><td>90</td><td>Shipyard and outfitter grid, dim</td><td class="k"><span class="sw" style="background:#404040"></span>grey</td></tr>
-            <tr><td>146</td><td>List background</td><td class="k"><span class="sw" style="background:#000"></span>black</td></tr>
-            <tr><td>150</td><td>List highlight</td><td class="k"><span class="sw" style="background:#800000"></span>dark red</td></tr>
-            <tr><td>158</td><td>Button font, and its size at 222</td><td class="k">Charcoal, 12</td></tr>
-          </tbody>
-        </table>
-        <p>Every field, with its offset and type, is in <a href="#">Nova's resource types</a> in the Docs. This site's own colours are the values in the last column.</p>
-      </div>
-      <div class="pager"><a class="btn" href="#">‹ chär</a><a class="btn" href="#">crön ›</a></div>
-    </div></article>
+    <article class="reader frame" id="reader"><div class="in"></div></article>
 
-    <aside class="side">
-      <section class="frame"><div class="in">
-        <div class="plate"><span class="led"></span><h2>This document</h2></div>
-        <table class="readout"><tbody>
-          <tr><th>By</th><td>Matt Burch</td></tr>
-          <tr><th>For</th><td>EV Nova</td></tr>
-          <tr><th>Kept as</th><td>web page and original file</td></tr>
-          <tr><th>On Ambrosia</th><td>#1391</td></tr>
-        </tbody></table>
-      </div></section>
-      <section class="frame"><div class="in">
-        <div class="plate"><span class="led"></span><h2>Other versions</h2></div>
-        <ul class="list">
-          <li><a href="#"><span>EVN Bible, HTML</span><span class="n">#1397</span></a></li>
-          <li><a href="#"><span>CE Nova Resource Bible</span><span class="n">#1385</span></a></li>
-          <li><a href="#"><span>Non-Technical EVN Bible</span><span class="n">#1413</span></a></li>
-          <li><a href="#"><span>EVN Bits Bible 0.1.0</span><span class="n">#1399</span></a></li>
-        </ul>
-      </div></section>
-      <section class="frame"><div class="in">
-        <div class="plate"><span class="led"></span><h2>In the Docs</h2></div>
-        <ul class="list">
-          <li><a href="#"><span>How plug-in files are built</span></a></li>
-          <li><a href="#"><span>Nova's resource types, field by field</span></a></li>
-        </ul>
-      </div></section>
-    </aside>
+    <aside class="side" id="side"></aside>
   </div>
 </main>
 
 <footer class="foot">
   <div class="wrap">
-    <div><h3>The library</h3><p>Documents from the Ambrosia years, kept as their original files and as readable pages. Each belongs to its author; to have one taken down, write to <span class="mono">takedown@evedit.net</span>.</p></div>
-    <div><h3>Library</h3><a href="#">EV</a><a href="#">EV Override</a><a href="#">EV Nova</a></div>
-    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="#">index.json</a></div>
+    <div><h3>The library</h3><p>Documents from the Ambrosia years, kept as their original files. Each belongs to its author; to have one taken down, write to <span class="mono">takedown@evedit.net</span>.</p></div>
+    <div><h3>Library</h3><a href="library-doc.html?game=ev">Escape Velocity</a><a href="library-doc.html?game=evo">EV Override</a><a href="library-doc.html?game=evn">EV Nova</a></div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="archive/index.json">index.json</a></div>
     <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
   </div>
 </footer>
 </div>
-<div class="mock-note">Mockup · document details are real; the text is a sample</div>
 <script src="site.js"></script>
+<script src="archive.js"></script>
 <script>
+// The library: the archive's Guides (archive.js), by game, Bibles and references first. Each is kept
+// as its original file; a PDF or a picture shows in the page, the rest download. library-doc.html?id=
+// opens one, ?game=evn|evo|ev the first of that game.
+const ORDER = ['evn', 'evo', 'ev', 'tc'];
+const REF = /bible|(^|[^p])reference|templates?\b|tmpls?\b|developers? kit/i;
+const VIEW = { '.pdf': 'pdf', '.gif': 'img', '.png': 'img', '.jpg': 'img' };
+const n = x => x.toLocaleString();
+const params = new URLSearchParams(location.search);
+let DOCS = [], sel = null;
+const isRef = it => REF.test(it.name);
+const group = it => (it.game === 'tc' ? 'tc' : it.game) + (isRef(it) ? '-ref' : '');
+function prose(t) { return t.split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join(''); }
+const page = it => 'library-doc.html?id=' + encodeURIComponent(it.id);
+
+function contents() {
+  const q = who(document.getElementById('find').value);
+  const shown = DOCS.filter(it => !q || it.hay.includes(q));
+  let html = '', last = '';
+  for (const it of shown) {
+    const g = group(it);
+    if (g !== last) { html += `<li class="grp">${esc(GAMES[it.game] || it.game)} · ${isRef(it) ? 'Bibles and references' : 'Guides'}</li>`; last = g; }
+    html += `<li><a href="${page(it)}" data-id="${esc(it.id)}"${same(it.id, sel) ? ' aria-current="true"' : ''}><span class="nm">${esc(it.name)}</span><span class="n">${it.status === 'missing' ? 'missing' : esc((it.orig && it.orig.ext) || it.ext || '')}</span></a></li>`;
+  }
+  document.getElementById('docs').innerHTML = html || '<li class="none">Nothing matches.</li>';
+}
+
+function buttons(it) {
+  const o = it.orig, oTitle = o && o.zipped ? 'Zipped here, each file byte for byte as Ambrosia served it' : 'Exactly as Ambrosia served it';
+  const orig = o ? `<a class="btn red block" href="${esc(o.url)}" title="${oTitle}">Download original <span class="sub">${esc(o.ext)} · ${o.size}</span></a>` : '';
+  const ours = it.url ? `<a class="btn block" href="${esc(it.url)}" title="Its game data, as a plug-in">Download ${esc(it.ext)} <span class="sub">${it.size}</span></a>` : '';
+  return (orig || ours ? orig + ours : `<a class="btn block" aria-disabled="true">Missing</a>`) + `<a class="btn block" href="item.html?id=${encodeURIComponent(it.id)}">In the archive</a>`;
+}
+
+function show(it) {
+  sel = it.id;
+  const o = it.orig, raw = it.raw, src = raw.source || {}, game = it.game === 'tc' ? 'evn' : it.game;
+  document.title = it.name + ' · Library · evedit.net';
+  document.querySelector('.page').dataset.game = game;
+  document.getElementById('crumbs').innerHTML = `<a href="index.html">evedit.net</a><span aria-hidden="true">›</span><a href="library-doc.html?game=${game}">Library</a><span aria-hidden="true">›</span><a href="library-doc.html?game=${game}">${esc(GAMES[it.game] || it.game)}</a><span aria-hidden="true">›</span><span>${esc(it.name)}</span>`;
+  const via = raw.converted && raw.converted.via;
+  document.querySelector('#dhead .in').innerHTML = `
+    <div>
+      <span class="kicker">${esc(GAMES[it.game] || it.game)} · ${isRef(it) ? 'Bible or reference' : 'Guide'}</span>
+      <h1>${esc(it.name)}</h1>
+      ${it.author ? `<p class="sub">by <a href="archive.html?by=${encodeURIComponent(it.author)}">${esc(it.author)}</a></p>` : ''}
+      <div class="chips"><span class="chip game">${esc(GAMES[it.game] || it.game)}</span><span class="chip">Guides</span>${isRef(it) ? '<span class="chip">Reference</span>' : ''}<span class="chip">${it.status === 'missing' ? 'Missing' : it.url ? 'Original and plug-in' : 'Original file'}</span></div>
+    </div>
+    <div class="acts">${buttons(it)}</div>
+    <div class="prov">
+      ${src.ambrosia_id ? `<span><b>Ambrosia #</b>${esc(src.ambrosia_id)}</span>` : `<span><b>Archive id</b>${esc(it.id)}</span>`}
+      ${o ? `<span><b>Original</b><span class="mono">${esc(o.file)}</span></span>` : ''}
+      ${via && via.length ? `<span><b>Unpacked</b>${via.map(esc).join(' › ')}</span>` : ''}
+      ${it.date ? `<span><b>On Ambrosia</b>${esc(it.date)}</span>` : ''}
+    </div>`;
+  const kind = o && VIEW[o.ext];
+  const viewer = kind === 'pdf' ? `<div class="viewer"><iframe src="${esc(o.url)}" title="${esc(it.name)}" loading="lazy"></iframe><div class="open"><span>The original PDF, as Ambrosia served it.</span><a href="${esc(o.url)}" target="_blank" rel="noopener">Open it on its own</a></div></div>`
+    : kind === 'img' ? `<div class="viewer"><img src="${esc(o.url)}" alt="${esc(it.name)}"><div class="open"><span>The original picture, as Ambrosia served it.</span><a href="${esc(o.url)}" target="_blank" rel="noopener">Open it on its own</a></div></div>` : '';
+  const note = it.status === 'missing' ? (o ? 'Our converter can’t open the saved original, so there’s nothing to read here. It’s offered as it is, in case it opens on an old Mac.' : 'The saved original is broken or empty, so there’s nothing to read.') + ' Have a good copy? <a href="submit.html">Send it in</a>.'
+    : kind ? '' : 'It isn’t a readable page here yet. Until it is, download the original: most are StuffIt or BinHex archives, which The Unarchiver or StuffIt Expander opens.';
+  const i = DOCS.indexOf(it), prev = DOCS[i - 1], next = DOCS[i + 1];
+  document.querySelector('#reader .in').innerHTML = `
+    <div class="plate"><span class="led"></span><h2>${kind ? 'The document' : 'About it'}</h2><button class="btn" id="light" aria-pressed="${document.getElementById('reader').classList.contains('light')}">${document.getElementById('reader').classList.contains('light') ? 'Dark page' : 'Light page'}</button></div>
+    ${viewer}
+    <div class="page-text">
+      ${note ? `<p class="note">${note}</p>` : ''}
+      ${it.desc ? prose(it.desc) : '<p class="dim">No description was saved with it.</p>'}
+      ${it.desc ? `<p class="dim" style="font-size:13px">${src.ambrosia_id ? 'From Ambrosia’s add-on index.' : 'From the owner’s archive.'}</p>` : ''}
+      ${it.url ? `<p class="note">It holds game data too, so it’s also offered as a plug-in, <span class="mono">${esc(it.ext)}</span>.</p>` : ''}
+    </div>
+    <div class="pager">${prev ? `<a class="btn" href="${page(prev)}" data-id="${esc(prev.id)}" title="${esc(prev.name)}">‹ <span class="pg">${esc(prev.name)}</span></a>` : '<span></span>'}${next ? `<a class="btn" href="${page(next)}" data-id="${esc(next.id)}" title="${esc(next.name)}"><span class="pg">${esc(next.name)}</span> ›</a>` : '<span></span>'}</div>`;
   document.getElementById('light').addEventListener('click', e => {
     const on = document.getElementById('reader').classList.toggle('light');
     e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'Dark page' : 'Light page';
   });
-  document.getElementById('contents-btn').addEventListener('click', e => {
-    const o = document.getElementById('toc').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o);
-  });
+  const others = DOCS.filter(d => d !== it && group(d) === group(it)).sort((a, b) => b.dl - a.dl).slice(0, 6);
+  const rows = [
+    it.author && ['By', esc(it.author)], ['For', esc(GAMES[it.game] || it.game)],
+    ['Kept as', it.status === 'missing' ? (o ? 'original file, which may not open' : 'nothing yet') : it.url ? 'original file and plug-in' : 'original file'],
+    o && ['Size', o.size], it.date && ['On Ambrosia', esc(it.date)], it.dl && ['Downloads then', n(it.dl)],
+    it.votes && ['Rating then', `${it.rating.toFixed(2)} of 5 · ${n(it.votes)} votes`],
+  ].filter(Boolean);
+  document.getElementById('side').innerHTML = `
+    <section class="frame"><div class="in">
+      <div class="plate"><span class="led"></span><h2>This document</h2></div>
+      <table class="readout"><tbody>${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>
+      ${it.status === 'missing' ? '' : `<div class="rate-wrap"><div class="rate" data-rate="${esc(it.id)}"></div></div>`}
+    </div></section>
+    ${others.length ? `<section class="frame"><div class="in">
+      <div class="plate"><span class="led"></span><h2>${isRef(it) ? 'Other references' : 'Other guides'}</h2></div>
+      <ul class="list others">${others.map(d => `<li><a href="${page(d)}" data-id="${esc(d.id)}"><span class="nm">${esc(d.name)}</span><span class="n">${esc(d.date.slice(0, 4))}</span></a></li>`).join('')}</ul>
+    </div></section>` : ''}`;
+  document.querySelectorAll('#side [data-rate]').forEach(rating);
+  contents();
+}
+
+// Picking one: no reload; the address follows, so it can be shared
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-id]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const it = DOCS.find(d => same(d.id, a.dataset.id)); if (!it) return;
+  e.preventDefault(); show(it); history.replaceState(null, '', page(it));
+  const toc = document.getElementById('toc');
+  if (toc.classList.contains('open')) { toc.classList.remove('open'); document.getElementById('contents-btn').setAttribute('aria-expanded', false); }
+  if (!a.closest('#toc') || innerWidth <= 900) document.getElementById('dhead').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.getElementById('find').addEventListener('input', contents);
+document.getElementById('contents-btn').addEventListener('click', e => {
+  const o = document.getElementById('toc').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o);
+});
+
+loadArchive().then(arc => {
+  if (!arc) { document.querySelector('#dhead .in').innerHTML = '<p class="dim">The library’s list didn’t load. Try again in a while.</p>'; return; }
+  DOCS = arc.items.filter(it => it.cat === 'Guides');
+  for (const it of DOCS) it.hay = who(it.name + ' ' + it.desc + ' ' + it.author);
+  DOCS.sort((a, b) => ORDER.indexOf(a.game) - ORDER.indexOf(b.game) || isRef(b) - isRef(a) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  const by = {}; for (const it of DOCS) by[it.game] = (by[it.game] || 0) + 1;
+  document.getElementById('lib-sum').textContent = `${n(DOCS.length)} guides, Bibles and references from the Ambrosia years: ${ORDER.filter(g => by[g]).map(g => `${n(by[g])} for ${GAMES[g]}`).join(', ')}. Each is kept as its original file.`;
+  const id = params.get('id'), game = params.get('game');
+  // otherwise the most downloaded reference for the game (EV Nova's first), never a missing one
+  const first = g => DOCS.filter(d => d.game === g && d.status !== 'missing').sort((a, b) => isRef(b) - isRef(a) || b.dl - a.dl)[0];
+  const it = DOCS.find(d => same(d.id, id)) || (game && first(game)) || first('evn') || DOCS[0];
+  if (!it) { document.querySelector('#dhead .in').innerHTML = '<p class="dim">The library is empty.</p>'; return; }
+  if (id && !same(it.id, id)) document.getElementById('lib-sum').textContent += ` Nothing here has the id “${id}”.`;
+  show(it);
+  // the chosen one in view in the contents, without moving the page
+  const list = document.getElementById('docs'), cur = list.querySelector('[aria-current="true"]');
+  if (cur) list.scrollTop = cur.offsetTop - list.offsetTop - list.clientHeight / 3;
+});
 </script>
 </body>
 </html>

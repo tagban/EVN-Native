@@ -26,7 +26,7 @@ const SAY = {
   converted: 'Only the format changed. It loads; nobody has played it here yet.',
   ported: 'Moved from the original game onto the Nova engine. Nobody has played it yet.',
   'needs-port': 'Being moved onto the Nova engine, and held back until it’s ready. The original file is here meanwhile.',
-  page: 'A guide, to be readable as a web page in the library. Until then, it’s here to download.',
+  page: 'A guide, kept in the library as its original file. A readable page of it comes later.',
   asis: 'Kept as downloaded, for history. Most need classic Mac OS or old Windows.',
   'not-a-plugin': 'Not a plug-in: a saved pilot, a program or something else the game doesn’t load, so there’s nothing to convert. The original file is here as it was.',
   unsupported: 'Our converter can’t open the saved original yet. It’s offered as it is, in case it opens on an old Mac.',

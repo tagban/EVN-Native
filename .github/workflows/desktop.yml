@@ -2,13 +2,21 @@
 # tools/build.py with zig, against SDL3) and the Tauri launcher around it, as an installer
 # (Windows: NSIS) and AppImage and .deb (Linux). No game files are involved: the launcher builds
 # the game on the player's computer. Run it by hand (Actions, "Desktop builds", Run workflow) or
-# by pushing a v* tag; the bundles are kept as the run's artifacts, for a release to carry. The
+# by pushing a v* tag; the bundles are kept as the run's artifacts. A v* tag's run, or a run by
+# hand that names a release, also puts them on that GitHub release (the release job), named so the
+# launcher's update check finds its own: EV-Nova-<version>-windows-setup.exe, -linux.AppImage and
+# -linux.deb. The macOS zip is built, notarized and put there from a Mac. The
 # game's music and movies on Linux come from the system's GStreamer when it runs (gst_common.h),
 # so it isn't needed here.
 name: Desktop builds
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Put the bundles on this release too (its tag, e.g. v0.1.1); empty for none"
+        required: false
+        default: ""
   push:
     tags: ['v*']
 
@@ -93,3 +101,32 @@ jobs:
           path: |
             launcher/src-tauri/target/release/bundle/appimage/*.AppImage
             launcher/src-tauri/target/release/bundle/deb/*.deb
+
+  release:
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # this job only: adding files to the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.release || github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: bundles
+      - name: Onto the release
+        run: |
+          v="${TAG#v}"
+          exe=$(find bundles -name "*_${v}_*setup.exe")
+          app=$(find bundles -name "*_${v}_*.AppImage")
+          deb=$(find bundles -name "*_${v}_*.deb")
+          if [ -z "$exe" ] || [ -z "$app" ] || [ -z "$deb" ]; then
+            echo "no $v bundles (the launcher's version and the tag differ?)"; find bundles; exit 1
+          fi
+          mkdir out
+          cp "$exe" "out/EV-Nova-$v-windows-setup.exe"
+          cp "$app" "out/EV-Nova-$v-linux.AppImage"
+          cp "$deb" "out/EV-Nova-$v-linux.deb"
+          ls -la out
+          gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber

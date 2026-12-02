@@ -22,7 +22,8 @@
   .yard .turn { position: absolute; right: 12px; bottom: 8px; display: flex; gap: 0; }
   .yard .turn .btn { min-height: 26px; padding: 0 12px; font-size: 11px; }
   .info { padding: 24px 24px 20px; display: flex; flex-direction: column; gap: 12px; }
-  .info h1 { font-size: 34px; }
+  .info h1 { font-size: 34px; overflow-wrap: anywhere; }
+  .prose { overflow-wrap: anywhere; }
   .info .by { margin-top: -6px; color: var(--text-dim); }
   .info .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .state { border: 1px solid var(--grid); padding: 10px 12px; background: #000; }
@@ -196,7 +197,7 @@ function show(it) {
         <span class="status ${esc(it.status)}">${esc(STATUS_WORD[it.status] || it.status)}</span>
         ${say ? `<p>${say}</p>` : ''}
       </div>
-      <div class="acts">${main}${orig}</div>
+      <div class="acts">${main}${orig}${it.cat === 'Guides' ? `<a class="btn block" href="library-doc.html?id=${encodeURIComponent(it.id)}">In the library</a>` : ''}</div>
       ${parts}
       ${it.status === 'missing' ? '' : `<div class="rate" data-rate="${esc(it.id)}"></div>`}
       ${fine || fineOrig ? `<p class="fine">${fine}${fineOrig}</p>` : ''}

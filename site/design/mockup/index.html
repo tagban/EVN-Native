@@ -33,6 +33,7 @@
   .plat h3 { font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; }
   .plat p { margin: 0; color: #cfcfd4; font-size: 13px; }
   .plat .btn { margin-top: 6px; }
+  .plat p.fine { font-size: 11.5px; color: var(--text-mute); }
   .mobile-note { padding: 12px 18px; border-top: 1px solid var(--grid); font-size: 12.5px; color: var(--text-dim); }
   .ms .bar { grid-template-columns: 34px 1fr 120px; }
   .ms .bar .lbl { color: var(--text); }
@@ -196,8 +197,9 @@
     <div class="plats">
       <div class="plat">
         <h3>macOS <span class="chip">first</span></h3>
-        <p>Apple silicon and Intel. The launcher downloads EV Nova Community Edition (88 MB) and builds the game in a minute or two. After that, no connection is needed.</p>
-        <a class="btn block" aria-disabled="true">Not released yet <span class="sub">milestone M4</span></a>
+        <p>Apple silicon and Intel, macOS 11 or later. The launcher downloads EV Nova Community Edition (88 MB) and builds the game in a minute or two. After that, no connection is needed.</p>
+        <a class="btn red block" href="https://github.com/tagban/EVN-Native/releases/latest">Download for macOS <span class="sub">GitHub</span></a>
+        <p class="fine">From the latest release: <span class="mono">EV-Nova-&lt;version&gt;-mac.zip</span>, signed and notarized. The launcher checks there for newer versions as it opens.</p>
       </div>
       <div class="plat">
         <h3>Windows <span class="chip">after macOS</span></h3>
@@ -218,6 +220,7 @@
   <div class="frame" id="news"><div class="in">
     <div class="plate"><span class="led"></span><h2>News</h2><a class="dim" href="#" style="font-size:12px">All news</a></div>
     <ul class="news">
+      <li><time datetime="2026-12-01">2026-12-01</time><h3>The macOS launcher, v0.1.0</h3><p>The first release is <a href="https://github.com/tagban/EVN-Native/releases/latest">on GitHub</a>: one app for Apple silicon and Intel, macOS 11 or later, signed and notarized. It gets EV Nova Community Edition and builds the game on your Mac, and it checks GitHub for newer versions as it opens. The archive’s pages now list every add-on.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>M3 done; M4 and M5 under way</h3><p>Nova plays as normal, so M3 is done. Opening a Mac pilot moves to M5, with the other Mac files. The macOS launcher is built, signed and notarized, with updates next; it isn’t released yet. Nova’s whole add-on archive is converted, and EV and EV Override plug-ins are being ported for their TCs: the <a href="#porting">porting tracker</a> shows how far.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>M3: Nova plays</h3><p>Landing, the spaceport, trading, outfitting, hyperspace and combat all work in a window, and EV Classic and EV Override run as TCs. Still to come: the movies, opening Mac pilots, and music on Windows and Linux.</p></li>
       <li><time datetime="2026-11-30">2026-11-30</time><h3>M2: the game in a window</h3><p>A new pilot, typed names, the intro and the first flight, with mouse and keyboard, at Nova's own frame rate.</p></li>
@@ -232,7 +235,7 @@
       <div class="bar"><span class="lbl">M1</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Boot: reaches the main menu, headless</span></div>
       <div class="bar"><span class="lbl">M2</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">First frame in a window, mouse and keyboard</span></div>
       <div class="bar"><span class="lbl">M3</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Playable: flying, landing, missions, sound, movies, TCs</span></div>
-      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill next" style="width:80%;display:block"></span></span><span class="v">now</span><span class="name">The macOS launcher: built, signed and notarized; updates next</span></div>
+      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill next" style="width:80%;display:block"></span></span><span class="v">now</span><span class="name">The macOS launcher: <a href="#download">v0.1.0 released</a>, with updates from GitHub</span></div>
       <div class="bar"><span class="lbl">M5</span><span class="track"><span class="fill next" style="width:50%;display:block"></span></span><span class="v">now</span><span class="name">Plug-ins: Nova’s archive converted; EV and EV Override plug-ins being ported for their TCs. <a href="#porting">The porting tracker</a></span></div>
     </div>
   </div></div>
