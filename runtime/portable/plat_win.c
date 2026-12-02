@@ -276,14 +276,44 @@ void plat_yield(void)
     SwitchToThread();
 }
 
+/* WaitOnAddress and WakeByAddressAll (Windows 8 on), looked up when first used rather than linked:
+ * zig on Windows doesn't find the import library that holds them. Where they're missing, a wait is
+ * a short sleep (a waiter looks again either way). */
+typedef BOOL(WINAPI* WaitOnAddressFn)(volatile VOID*, PVOID, SIZE_T, DWORD);
+typedef VOID(WINAPI* WakeByAddressAllFn)(PVOID);
+static WaitOnAddressFn g_wait_on_address;
+static WakeByAddressAllFn g_wake_by_address_all;
+static volatile LONG g_sync_looked;
+
+static void sync_lookup(void)
+{
+    if (InterlockedCompareExchange(&g_sync_looked, 0, 0))
+        return;
+    HMODULE m = LoadLibraryW(L"api-ms-win-core-synch-l1-2-0.dll");
+    if (!m)
+        m = GetModuleHandleW(L"kernelbase.dll");
+    if (m)
+    {
+        g_wait_on_address = (WaitOnAddressFn)(void*)GetProcAddress(m, "WaitOnAddress");
+        g_wake_by_address_all = (WakeByAddressAllFn)(void*)GetProcAddress(m, "WakeByAddressAll");
+    }
+    InterlockedExchange(&g_sync_looked, 1);
+}
+
 void plat_wait32(volatile uint32_t* addr, uint32_t expected)
 {
-    WaitOnAddress((volatile VOID*)addr, &expected, sizeof expected, INFINITE);
+    sync_lookup();
+    if (g_wait_on_address)
+        g_wait_on_address((volatile VOID*)addr, &expected, sizeof expected, INFINITE);
+    else if (*addr == expected)
+        Sleep(1);
 }
 
 void plat_wake_all32(volatile uint32_t* addr)
 {
-    WakeByAddressAll((PVOID)addr);
+    sync_lookup();
+    if (g_wake_by_address_all)
+        g_wake_by_address_all((PVOID)addr);
 }
 
 uint32_t plat_atomic_add32(volatile uint32_t* p, uint32_t v)
@@ -341,7 +371,11 @@ void plat_debug(const char* text)
 
 void plat_wait32_ms(volatile uint32_t* addr, uint32_t expected, uint32_t ms)
 {
-    WaitOnAddress((volatile VOID*)addr, &expected, sizeof expected, ms == ~0u ? INFINITE : ms);
+    sync_lookup();
+    if (g_wait_on_address)
+        g_wait_on_address((volatile VOID*)addr, &expected, sizeof expected, ms == ~0u ? INFINITE : ms);
+    else if (ms && *addr == expected)
+        Sleep(1);
 }
 
 /* --- files ------------------------------------------------------------------------------------ */

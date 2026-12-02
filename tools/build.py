@@ -236,10 +236,11 @@ def cross_host(args):
             raise SystemExit('the resources failed')
         objs = objs + [res]
         out = os.path.join(out_dir, 'ev-host.exe')
-        # zig's linker doesn't look for .dll.a; WaitOnAddress is in synchronization; Media
-        # Foundation (music and movies: mf_common.h) in mfplat, mfreadwrite and ole32
-        libs = [os.path.join(sdl, 'lib', 'libSDL3.dll.a'), '-lsynchronization', '-lmfplat', '-lmfreadwrite',
-                '-lole32']
+        # zig's linker doesn't look for .dll.a. Nothing else is named: zig on Windows doesn't find
+        # import libraries the way it does cross-building (-lsynchronization failed on GitHub's
+        # Windows machine), so WaitOnAddress (plat_win.c) and Media Foundation (mf_common.h) are
+        # looked up when they're first used
+        libs = [os.path.join(sdl, 'lib', 'libSDL3.dll.a')]
         beside = glob.glob(os.path.join(ROOT, sdl, 'bin', 'SDL3.dll'))
     else:
         out = os.path.join(out_dir, 'ev-host')
