@@ -14,10 +14,11 @@ each item it sends what index.json names, so the index never names a file that i
 - `picture.path`: its picture, from <run>/pictures/
 Every file is checked against its size and SHA-256, and its address against the SHA-256's start.
 
---hold-note TEXT (repeatable) holds back the ported items whose notes contain TEXT: they're published as they
-were before porting (their entry in --base, an earlier run's index.json, status needs-port, and
-its files from that run's folder), so they show as still to port and only their original is
-offered.
+--hold-note TEXT (repeatable) holds back the ported items whose notes contain TEXT, and --hold-id
+IDS (repeatable; ids split by commas or spaces) the ported items named, with --hold-why saying why:
+they're published as they were before porting (their entry in --base, an earlier run's index.json,
+status needs-port, and its files from that run's folder), so they show as still to port and only
+their original is offered.
 
 Beside index.json it writes, as site/api reads them:
 - archive/ids.txt     every item's id, one per line (what the ratings service accepts)
@@ -115,8 +116,11 @@ def run_cmd(cmd):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('run')
-    ap.add_argument('--base', help="an earlier run's index.json, for --hold-note")
+    ap.add_argument('--base', help="an earlier run's index.json, for --hold-note and --hold-id")
     ap.add_argument('--hold-note', action='append', help='hold back ported items whose notes contain this (repeatable)')
+    ap.add_argument('--hold-id', action='append', help='hold back these ported items (ids, by commas or spaces; repeatable)')
+    ap.add_argument('--hold-why', default="ported, but it points at sprites it doesn't carry",
+                    help='why the --hold-id items are held, for index.json')
     ap.add_argument('--upload', action='store_true')
     ap.add_argument('--r2-only', action='store_true')
     args = ap.parse_args()
@@ -126,12 +130,18 @@ def main():
     items = index['items']
 
     held = []
-    if args.hold_note:
+    hold_ids = {x for a in args.hold_id or [] for x in a.replace(',', ' ').split()}
+    if args.hold_note or hold_ids:
         if not args.base:
-            sys.exit('--hold-note needs --base (an earlier run whose entries are from before porting)')
+            sys.exit('--hold-note and --hold-id need --base (an earlier run whose entries are from before porting)')
         base = {i['id']: i for i in json.load(open(args.base))['items']}
+        status = {i['id']: i['status'] for i in items}
+        wrong = sorted(x for x in hold_ids if status.get(x) != 'ported')
+        if wrong:
+            sys.exit('--hold-id: not ported items in this run: %s' % ' '.join(wrong))
         for n, i in enumerate(items):
-            if i['status'] == 'ported' and any(t in s for t in args.hold_note for s in i.get('notes') or []):
+            if i['status'] == 'ported' and (i['id'] in hold_ids or
+                                            any(t in s for t in args.hold_note or [] for s in i.get('notes') or [])):
                 b = base.get(i['id'])
                 if not b or b['status'] != 'needs-port' or b.get('path'):
                     sys.exit('%s: no entry from before porting in --base' % i['id'])
@@ -179,7 +189,12 @@ def main():
             os.unlink(link)
         os.symlink(local, link)
     if held:
-        index['held_back'] = {'ids': held, 'why': 'ported, but a sprite sheet still needs reading (%s)' % ' / '.join(args.hold_note)}
+        reasons = []
+        if args.hold_note:
+            reasons.append('ported, but a sprite sheet still needs reading (%s)' % ' / '.join(args.hold_note))
+        if hold_ids:
+            reasons.append(args.hold_why)
+        index['held_back'] = {'ids': held, 'why': '; '.join(reasons)}
     by_status, by_game = {}, {}
     for i in items:
         by_status[i['status']] = by_status.get(i['status'], 0) + 1
