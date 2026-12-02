@@ -1,0 +1,529 @@
+{
+ "type": "përs",
+ "title": "Person",
+ "about": "A named character flying a ship of their own, who can talk, hold grudges and offer a mission.",
+ "summary": [
+  "A person is a particular pilot the player can meet. The target display shows the person’s name, which is the resource name, instead of the ship class. Each time the game makes a ship there’s a 5% chance it makes a person as well; a person who is killed stays dead and stops appearing.",
+  "A person flies one [[shïp]] class with extra or fewer weapons, carries credits, and can speak: a comm dialog quote, a radio hail, and a [[mïsn]] offered when the player hails or boards them. A [[sÿst]] can make a person always appear with its AlwaysPers fields."
+ ],
+ "size": 68,
+ "ids": {
+  "first": 128,
+  "last": 639,
+  "count": 512,
+  "text": "Room for 512 persons, IDs 128 to 639. Systems name a person by ID."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "7100",
+   "what": "comm dialog quotes, picked by CommQuote; patched by `STR ` 12000–12511"
+  },
+  {
+   "type": "STR#",
+   "id": "7101",
+   "what": "radio hails, picked by HailQuote; patched by `STR ` 5000–5511"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Where they appear",
+   "label": "LinkSyst",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "any system"
+    ],
+    [
+     "128–1127",
+     "only this [[sÿst]]"
+    ],
+    [
+     "9999",
+     "listed with the government codes but not explained in the Bible; Nova reads it as independent"
+    ],
+    [
+     "10000–10127",
+     "systems of government 128 + (value − 10000)"
+    ],
+    [
+     "15000–15127",
+     "systems of that government’s allies"
+    ],
+    [
+     "20000–20127",
+     "systems of any government but that one"
+    ],
+    [
+     "25000–25127",
+     "systems of that government’s enemies"
+    ]
+   ],
+   "desc": "Which systems the person can turn up in. The government codes count from 0, not from the ID."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ],
+    [
+     "128–255",
+     "this [[gövt]]"
+    ]
+   ],
+   "desc": "Who the person flies for."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "AI type",
+   "label": "AIType",
+   "values": [
+    [
+     "1",
+     "wimpy trader"
+    ],
+    [
+     "2",
+     "brave trader"
+    ],
+    [
+     "3",
+     "warship"
+    ],
+    [
+     "4",
+     "interceptor"
+    ]
+   ],
+   "desc": "How the person behaves, as for a [[düde]]."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Aggression",
+   "label": "Aggress",
+   "desc": "How close other ships must come before the person attacks, from `1` to `3`. The Bible doesn’t say which end is closer."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Cowardice",
+   "label": "Coward",
+   "desc": "The shield level, in percent, at which the person runs from a fight: `25` means they flee at 25% shields."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Ship",
+   "label": "ShipType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The [[shïp]] class the person flies, by ID."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Weapon 1",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ],
+    [
+     "128–191",
+     "this [[wëap]]"
+    ]
+   ],
+   "desc": "A weapon added to the ship’s stock ones."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Weapon 2",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ],
+   "desc": "A second weapon."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Weapon 3",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ],
+   "desc": "A third weapon."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Weapon 4",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ],
+   "desc": "A fourth weapon."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Weapon 1 count",
+   "label": "WeapCount",
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ],
+    [
+     "1 and up",
+     "add this many"
+    ],
+    [
+     "minus the ship’s stock count",
+     "removes a stock weapon"
+    ]
+   ],
+   "desc": "How many of Weapon 1 to add, on top of the ship’s stock weapons. To take a stock weapon away, name it in WeapType and put minus its stock count here."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Weapon 2 count",
+   "label": "WeapCount",
+   "desc": "How many of Weapon 2."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Weapon 3 count",
+   "label": "WeapCount",
+   "desc": "How many of Weapon 3."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Weapon 4 count",
+   "label": "WeapCount",
+   "desc": "How many of Weapon 4."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Weapon 1 ammo",
+   "label": "AmmoLoad",
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ],
+   "desc": "Rounds of ammunition for Weapon 1, if it uses any."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Weapon 2 ammo",
+   "label": "AmmoLoad",
+   "desc": "Rounds for Weapon 2."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Weapon 3 ammo",
+   "label": "AmmoLoad",
+   "desc": "Rounds for Weapon 3."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Weapon 4 ammo",
+   "label": "AmmoLoad",
+   "desc": "Rounds for Weapon 4."
+  },
+  {
+   "at": 36,
+   "kind": "int32",
+   "name": "Credits",
+   "label": "Credits",
+   "values": [
+    [
+     "0",
+     "none"
+    ],
+    [
+     "1 and up",
+     "about this many, give or take a quarter"
+    ]
+   ],
+   "desc": "Money the person carries."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Shield strength",
+   "label": "ShieldMod",
+   "desc": "The person’s shields as a percentage of the ship’s stock shields: `130` is 30% stronger, `70` is 30% weaker. Use `100` for stock."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "always"
+    ],
+    [
+     "0–511",
+     "appears only while this mission bit is set"
+    ]
+   ],
+   "desc": "Ties the person’s appearance to a mission bit. The Bible gives no clear-bit form (`1000` and up) for persons."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Comm quote",
+   "label": "CommQuote",
+   "desc": "Which entry of `STR#` 7100 to show in the comm dialog. The Bible calls it an index without saying whether the first entry is 0 or 1. The patch `STR ` 12000 replaces the list’s first entry. `-1` for none, as the TCs’ records have it."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Hail quote",
+   "label": "HailQuote",
+   "desc": "Which entry of `STR#` 7101 the person says over the radio, at the bottom of the screen. Flags decide when. The patch `STR ` 5000 replaces the list’s first entry. `-1` for none."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Linked mission",
+   "label": "LinkMission",
+   "refs": [
+    [
+     128,
+     639,
+     "mïsn",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "A [[mïsn]] offered when the player hails the person (or boards them, with flag `0x0200`). The mission should have AvailLoc `2`. The Bible doesn’t say whether this is an ID or an index; the porter copies it unchanged into Nova’s field, which takes an ID."
+  },
+  {
+   "at": 50,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "Grudges, quotes and how the linked mission is offered.",
+   "bits": [
+    [
+     "0x0001",
+     "Holds a grudge",
+     "Once attacked, the person attacks the player wherever they meet."
+    ],
+    [
+     "0x0002",
+     "Escape pod and afterburner",
+     "The person ejects when destroyed and has an afterburner."
+    ],
+    [
+     "0x0004",
+     "Hail only with grudge",
+     "The hail quote only plays when the person holds a grudge against the player."
+    ],
+    [
+     "0x0008",
+     "Hail only when friendly",
+     "The hail quote only plays when the person likes the player."
+    ],
+    [
+     "0x0010",
+     "Hail when attacking",
+     "The hail quote only plays as the person starts attacking the player."
+    ],
+    [
+     "0x0020",
+     "Hail when disabled",
+     "The hail quote only plays when the person is disabled."
+    ],
+    [
+     "0x0040",
+     "Becomes the mission ship",
+     "When the player accepts the linked mission and it has one special ship, this person takes that ship’s place and the original is taken out of play. For escort missions."
+    ],
+    [
+     "0x0080",
+     "Quote once",
+     "The quote is only shown once."
+    ],
+    [
+     "0x0100",
+     "Gone after mission",
+     "Once the player accepts the linked mission, the person doesn’t appear again."
+    ],
+    [
+     "0x0200",
+     "Offer on boarding",
+     "The linked mission is offered when the player boards the person, not when hailing."
+    ],
+    [
+     "0x0400",
+     "Quiet without mission",
+     "No quote while the linked mission isn’t available."
+    ],
+    [
+     "0x0800",
+     "Leaves after mission",
+     "The person leaves once the player accepts the linked mission."
+    ],
+    [
+     "0x1000",
+     "Not for wimpy freighters",
+     "Not offered if the player flies a ship whose inherent AI is `1`."
+    ],
+    [
+     "0x2000",
+     "Not for brave traders",
+     "Not offered if the player’s ship has inherent AI `2`, the sturdier freighters."
+    ],
+    [
+     "0x4000",
+     "Not for warships",
+     "Not offered if the player’s ship has inherent AI `3`."
+    ],
+    [
+     "0x8000",
+     "Disaster news",
+     "Gives news of disasters when hailed."
+    ]
+   ]
+  },
+  {
+   "at": 52,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Using a government’s ID in LinkSyst. The codes count from 0: government 130’s systems are `10002`.",
+  "Forgetting that a person’s weapons are added to the ship’s stock ones. To replace a stock weapon, remove it with a negative count.",
+  "Setting ShieldMod to `0` and getting a person with no shields. `100` is normal.",
+  "Linking a mission that isn’t set to be offered from a ship (AvailLoc `2`).",
+  "Writing CommQuote or HailQuote as a `STR#` ID. They pick entries of lists 7100 and 7101.",
+  "Expecting a killed person to come back. They stop appearing for good; a government with flag `0x0100` has the game treat its persons as having escaped instead."
+ ],
+ "port": [
+  "IDs stay the same, except person 638, which becomes 1150, where *EV Override for Nova* keeps it.",
+  "LinkSyst, Govt, AIType, Aggress, Coward, ShipType, the weapons, counts and ammo, Credits and ShieldMod are copied to Nova’s fields (ship 191 becomes 895). CommQuote, HailQuote, LinkMission and Flags are copied; Nova reads the flags the same way.",
+  "MissionBit becomes the ActiveOn test expression (`b12`; a value of 1000 and up would become `!b12`).",
+  "The quotes’ patches (`STR ` 12000–12511 and 5000–5511) go into Nova’s lists 7100 and 7101."
+ ]
+}

@@ -1,0 +1,185 @@
+{
+ "topic": "graphics",
+ "title": "Pictures, sprites and sounds",
+ "about": "Which `PICT`, `spïn` and `snd ` IDs EV reads for ships, weapons, stellars, outfits, the shipyard and landing.",
+ "sections": [
+  {
+   "title": "Sprites",
+   "paras": [
+    "Everything that moves or turns in space is a sprite: a grid of frames in one `PICT`, with a second `PICT` as its mask. A [[spïn]] record names the two pictures and gives the frame size and grid. EV finds a sprite only through its spïn’s ID, so the pictures can have any ID.",
+    "The spïn IDs are fixed by what they draw. A ship uses the spïn with its own ID; a weapon’s shot uses 200 + its `Graphic`; a planet or station uses 300 + its `Type`. Frame widths should be multiples of 8.",
+    "EV’s own sprites are in its graphics file, and the Bible says a scenario can override them from its data file, as plug-ins do."
+   ],
+   "table": {
+    "head": [
+     "spïn",
+     "Draws",
+     "EV 1.0.5’s pictures"
+    ],
+    "rows": [
+     [
+      "128–191",
+      "ships, one per [[shïp]] ID",
+      "`PICT` 1000–1049"
+     ],
+     [
+      "200–263",
+      "weapon shots, by [[wëap]] `Graphic` (0–63)",
+      "`PICT` 200–231"
+     ],
+     [
+      "300–363",
+      "planets and stations, by [[spöb]] `Type` (0–63)",
+      "`PICT` 2000–2064"
+     ],
+     [
+      "400–402",
+      "explosions, small to large (16 × 12, 32 × 26 and 32 × 32 frames)",
+      "`PICT` 4000–4005"
+     ],
+     [
+      "500",
+      "cargo boxes",
+      "`PICT` 500–501"
+     ],
+     [
+      "700, 800, 801, 900",
+      "not in the Bible: EV’s own data has them, with 8 × 1, 24 × 24 and 32 × 32 frames",
+      "`PICT` 700–701, 800–803, 8005–8006"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Pictures",
+   "paras": [
+    "Other pictures are found by ID. The shipyard and outfitter show their item lists as one menu picture each (`PICT` 5100 and 6100); a plug-in adds or replaces a single item with `PICT` 5101 + the ship’s index or 6101 + the outfit’s index, without touching the rest of the menu.",
+    "A stellar’s landscape is any `PICT` its `CustPicID` names, 333 × 271 pixels. Nebulae use `PICT` 9500–9511, three per [[nëbu]]; EV’s own three are different sizes of one image.",
+    "EV’s graphics file also holds pictures the Bible doesn’t describe; their use isn’t documented, so treat the notes below as what the data shows, not rules."
+   ],
+   "table": {
+    "head": [
+     "PICT",
+     "What"
+    ],
+    "rows": [
+     [
+      "5100",
+      "the shipyard menu"
+     ],
+     [
+      "5101 + (ID − 128)",
+      "one ship’s item in the shipyard menu"
+     ],
+     [
+      "6100",
+      "the outfitter menu"
+     ],
+     [
+      "6101 + (ID − 128)",
+      "one outfit’s item in the outfitter menu"
+     ],
+     [
+      "any, by [[spöb]] `CustPicID`",
+      "landing pictures, 333 × 271; EV’s own use 10000 and up"
+     ],
+     [
+      "9500–9511",
+      "nebula pictures, three per [[nëbu]]"
+     ],
+     [
+      "3000 + (ID − 128)",
+      "not in the Bible: a 128 × 64 picture per ship"
+     ],
+     [
+      "5000 + and 5300 + (ID − 128)",
+      "not in the Bible: 100 × 100 pictures per ship"
+     ],
+     [
+      "6000 + (ID − 128)",
+      "not in the Bible: a 100 × 100 picture per outfit"
+     ],
+     [
+      "7000–7119",
+      "not in the Bible: small strips 25 pixels high, apparently interface buttons"
+     ],
+     [
+      "9001",
+      "not in the Bible: one 64 × 385 picture"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Sounds",
+   "paras": [
+    "A weapon’s `Sound` (0–63) plays `snd ` 200 + that number. A stellar’s `CustSndID` names any `snd ` to play while landed; the Bible says it must be recorded at 11 kHz. EV’s own sounds file also holds 128–154, 300–390, 460–461, 600–602, 700–730 and 3000, which the Bible doesn’t describe, and 10000–10018, of which EV’s stellars use 10000–10002."
+   ],
+   "table": {
+    "head": [
+     "snd",
+     "Plays"
+    ],
+    "rows": [
+     [
+      "200–263",
+      "weapon sounds, by [[wëap]] `Sound`"
+     ],
+     [
+      "any, by [[spöb]] `CustSndID`",
+      "while landed on that stellar, 11 kHz"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes",
+   "paras": [
+    "Giving a new ship a sprite with a different spïn ID. A ship’s sprite is always the spïn with the ship’s ID.",
+    "Putting a spïn ID in a weapon’s `Graphic` or a stellar’s `Type`. Both take 0–63; EV adds 200 or 300.",
+    "Replacing `PICT` 5100 or 6100 to add one item. Use the item’s own 5101 + index or 6101 + index, so other plug-ins’ items survive.",
+    "A frame width that isn’t a multiple of 8, or a spïn grid that doesn’t match the picture.",
+    "A landing sound at 22 kHz or a landscape of another size."
+   ]
+  },
+  {
+   "title": "Ported to Nova",
+   "paras": [
+    "Sprites become Nova’s `rlëD`, with the sheet’s own ID, cut into frames by the spïn and made see-through by the mask. The porter accepts masks drawn either way round, ignores blank masks, and recuts grids that don’t fit their sheet.",
+    "Nova keeps ships’ sprites in `shän`, not spïn, and numbers weapon and stellar spïns differently. Menu pictures have no use in Nova and are left out. Other pictures and sounds keep their IDs; nebula pictures are not renumbered, though Nova uses seven per nebula."
+   ],
+   "table": {
+    "head": [
+     "EV",
+     "Nova"
+    ],
+    "rows": [
+     [
+      "spïn 128–191",
+      "the ship’s `shän` (191, the escape pod, as 895), with exit points from the [[shïp]]"
+     ],
+     [
+      "spïn 200–263",
+      "spïn 3000–3063"
+     ],
+     [
+      "spïn 300–363",
+      "spïn 1000–1063"
+     ],
+     [
+      "`PICT` 5100–5299, 6100–6299",
+      "left out"
+     ],
+     [
+      "`PICT` 9500–9511",
+      "unchanged (Nova’s nebula with index n starts at 9500 + 7 × n)"
+     ],
+     [
+      "`snd ` and other `PICT`s",
+      "same IDs"
+     ]
+    ]
+   }
+  }
+ ]
+}

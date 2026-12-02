@@ -1,0 +1,194 @@
+{
+ "topic": "bits",
+ "title": "Mission bits",
+ "about": "EV’s 256 on-off switches that tie missions, ships, outfits, people, systems and disasters to the story.",
+ "sections": [
+  {
+   "title": "What they are",
+   "paras": [
+    "EV keeps 256 mission bits (`NumMissionBits`), numbered 0 to 255. Each is either set or clear. Only missions change them, when they succeed, fail or abort themselves; many records test them to decide whether something is offered, appears or happens.",
+    "The Bible gives three uses: making a mission available only once, branching a story on what the player did, and offering several missions at once of which the player may take only one. EV’s own data also uses them to open up ships and outfits as rewards, bring in story characters and run news items. Systems can be hidden and shown by a bit as well, though EV’s own systems don’t use it.",
+    "A few of the Bible’s ranges disagree with the 256: the outfit section prints 0–1255, and the disaster section 0–191. Read both as 0–255."
+   ]
+  },
+  {
+   "title": "How a field names a bit",
+   "paras": [
+    "A plain number from `0` to `255` is the bit itself. In the mission fields that accept it, and in a system’s visibility bit, `1000` plus the number means the same bit the other way round. `-1` means the field isn’t used.",
+    "In a test, `40` is true while bit 40 is set and `1040` while it’s clear. In a change, `40` sets bit 40 and `1040` clears it.",
+    "Ships, outfits, people and disasters take only the plain form: they can wait for a bit to be set, never for one to be clear."
+   ],
+   "table": {
+    "head": [
+     "Value",
+     "In a test",
+     "In a change"
+    ],
+    "rows": [
+     [
+      "`-1`",
+      "no test",
+      "no change"
+     ],
+     [
+      "`0`–`255`",
+      "true while the bit is set",
+      "sets the bit"
+     ],
+     [
+      "`1000`–`1255`",
+      "true while bit (value − 1000) is clear",
+      "clears bit (value − 1000)"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Fields that test a bit",
+   "paras": [
+    "Each of these holds one bit. A mission can test two, one in each of its availability fields."
+   ],
+   "table": {
+    "head": [
+     "Field",
+     "Offset",
+     "Effect"
+    ],
+    "rows": [
+     [
+      "[[mïsn]] `AvailBitSet`",
+      "2",
+      "offered only while the bit is set, or with 1000 added, clear"
+     ],
+     [
+      "[[mïsn]] `AvailBitClr`",
+      "70",
+      "offered only while the bit is clear (plain form only)"
+     ],
+     [
+      "[[shïp]] `MissionBit`",
+      "70",
+      "sold at shipyards only while the bit is set"
+     ],
+     [
+      "[[oütf]] `MissionBit`",
+      "0",
+      "sold at outfitters only while the bit is set"
+     ],
+     [
+      "[[përs]] `MissionBit`",
+      "42",
+      "the person appears only while the bit is set"
+     ],
+     [
+      "[[sÿst]] `VisBit`",
+      "48",
+      "the system is shown only while the bit is set, or with 1000 added, clear"
+     ],
+     [
+      "[[öops]] `MissionBit`",
+      "10",
+      "the disaster runs all the time while the bit is set"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Fields that change a bit",
+   "paras": [
+    "Only missions change bits in EV. Outfits, ships and people can’t, and there is no way to change a bit when a mission is accepted except the auto-abort trick below."
+   ],
+   "table": {
+    "head": [
+     "Field",
+     "Offset",
+     "When"
+    ],
+    "rows": [
+     [
+      "[[mïsn]] `CompBitSet`",
+      "44",
+      "on success"
+     ],
+     [
+      "[[mïsn]] `CompBitSet2`",
+      "78",
+      "on success"
+     ],
+     [
+      "[[mïsn]] `FailBitSet`",
+      "50",
+      "on failure"
+     ],
+     [
+      "[[mïsn]] flag `0x0001`",
+      "80",
+      "the mission aborts itself as soon as it’s accepted, and its two success bits are changed as it does"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Patterns",
+   "paras": [
+    "Once only: set bit N on success and give the mission `AvailBitClr` N. The player can’t be offered it again.",
+    "A chain: mission B needs the bit mission A sets. For a story that branches, give A’s success and failure different bits, and let different missions wait for each.",
+    "Pick one of several: every mission of the set tests that bit N is clear and sets it on success, so taking and finishing one closes the rest.",
+    "Rewards: a ship or outfit whose `MissionBit` is set on success goes on sale only after the mission. The same works for a [[përs]] who should turn up later in the story.",
+    "Changing the map: duplicate a system, give the original `VisBit` 1000 + N and the copy `VisBit` N, and set bit N in a mission. The old system vanishes and the changed one takes its place.",
+    "News: a disaster with stellar `-2` and a bit runs while the bit is set, which EV uses to report what the player did. An auto-abort mission (flag `0x0001`) offered in a bar can set bits the moment the player accepts it."
+   ]
+  },
+  {
+   "title": "Ported to Nova",
+   "paras": [
+    "Nova keeps 10000 bits and tests and changes them with expressions. The porter writes each EV bit field as an expression, with the same bit numbers, so plug-ins that share bits still affect each other.",
+    "A plain bit becomes `bN`; 1000 + N becomes `!bN`. Tests from two fields are joined with `&`; changes are written one after the other, separated by spaces."
+   ],
+   "table": {
+    "head": [
+     "EV field",
+     "Nova field"
+    ],
+    "rows": [
+     [
+      "[[mïsn]] `AvailBitSet`, `AvailBitClr`",
+      "mïsn `AvailableOn`, for example `b12 & !b40`"
+     ],
+     [
+      "[[mïsn]] `CompBitSet`, `CompBitSet2`",
+      "mïsn `OnSuccess`"
+     ],
+     [
+      "[[mïsn]] `FailBitSet`",
+      "mïsn `OnFailure`"
+     ],
+     [
+      "[[mïsn]] flag `0x0001` with success bits",
+      "the success bits again in mïsn `OnAbort`"
+     ],
+     [
+      "[[shïp]] `MissionBit`",
+      "shïp `Availability`"
+     ],
+     [
+      "[[oütf]] `MissionBit`",
+      "oütf `Availability`"
+     ],
+     [
+      "[[përs]] `MissionBit`",
+      "përs `ActiveOn`"
+     ],
+     [
+      "[[sÿst]] `VisBit`",
+      "sÿst `Visibility`"
+     ],
+     [
+      "[[öops]] `MissionBit`",
+      "öops `ActivateOn`; Nova starts the disaster by chance while it’s true, so one with a daily chance of 0 never runs"
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "type": "nëbu",
+ "title": "Nebula",
+ "about": "A picture drawn behind part of the star map.",
+ "summary": [
+  "A nebula is scenery on the star map and nothing more: nothing in space changes because of it. To make one feel real, give the [[sÿst]] records under it asteroids or interference of their own.",
+  "The record only places and sizes the picture. The pictures themselves are `PICT` resources from 9500 to 9511."
+ ],
+ "size": 8,
+ "ids": {
+  "first": 128,
+  "last": 131,
+  "count": 4,
+  "text": "EV Override draws at most four nebulae, IDs 128 to 131. Their pictures are `PICT` 9500–9511: twelve for four nebulae, but the Bible doesn’t say how they’re shared out."
+ },
+ "linked": [
+  {
+   "type": "PICT",
+   "id": "9500–9511",
+   "what": "the pictures of the four nebulae; the Bible doesn’t say which belongs to which"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "X position",
+   "label": "XPos",
+   "desc": "Where the picture’s left edge sits on the star map, measured at the map’s normal zoom, in the same units as a [[sÿst]]’s position."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Y position",
+   "label": "YPos",
+   "desc": "Where its top edge sits, in the same units."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Width",
+   "label": "XSize",
+   "desc": "How wide the picture is drawn at the map’s normal zoom."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Height",
+   "label": "YSize",
+   "desc": "How tall it’s drawn at normal zoom."
+  }
+ ],
+ "mistakes": [
+  "Expecting the nebula to do something in space. It’s only on the map; put asteroids and interference in the systems under it.",
+  "Adding a fifth nebula (ID 132 or up), which the game never reads.",
+  "Measuring the position from the picture’s centre. XPos and YPos are its top-left corner."
+ ],
+ "port": [
+  "IDs stay the same, and the four fields are copied to Nova’s position and size. Nova adds a visibility test and an on-explore expression, both left empty.",
+  "The pictures keep their IDs. Nova reads seven pictures per nebula, one for each map zoom, from 9500 + 7 × (ID − 128): nebula 128 uses 9500–9506 and nebula 129 uses 9507–9513. EV Override’s pictures from 9501 up may land in another nebula’s slots there."
+ ]
+}

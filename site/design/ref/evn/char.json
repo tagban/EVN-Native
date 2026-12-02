@@ -1,0 +1,456 @@
+{
+ "type": "chär",
+ "title": "Starting character",
+ "about": "A way to begin a new pilot: the starting ship, money, place, date, standing and opening scenes.",
+ "summary": [
+  "When the player creates a pilot, the game lists the available characters and the player picks one. The character decides the starting ship, money and system, the pilot’s standing with up to four governments, the combat rating and the date, and how the date is written. It then plays an opening: up to four pictures in turn, followed by a text that can carry a movie.",
+  "Its OnStart set expression runs once, as the pilot is created. That’s where a scenario sets the control bits that open its first missions, so each character can begin a different story. A plug-in that changes chär 128 changes Nova’s own start; one that adds a new ID gives the player another choice."
+ ],
+ "size": 362,
+ "ids": {
+  "first": 128,
+  "text": "The Bible sets no range or limit: the player is offered every chär the game has. Start at 128. Nova’s own data has a single one, ID 128."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int32",
+   "name": "Starting credits",
+   "label": "Cash",
+   "desc": "The money the new pilot starts with, in credits."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Starting ship",
+   "label": "ShipType",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The ID of the ship the pilot starts in."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Starting system 1",
+   "label": "System1",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "One of up to four systems the pilot may start in, by ID. The game picks one of the four at random. If all four are `-1`, the pilot starts in system 128."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Starting system 2",
+   "label": "System2",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another possible starting system, or `-1` if unused."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Starting system 3",
+   "label": "System3",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another possible starting system, or `-1` if unused."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Starting system 4",
+   "label": "System4",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another possible starting system, or `-1` if unused."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Government 1",
+   "label": "Govt1",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "A government whose standing with the pilot is set at the start, by ID; Status 1 gives the value. `-1` if unused."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Government 2",
+   "label": "Govt2",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "A second government, with Status 2, or `-1`."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Government 3",
+   "label": "Govt3",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "A government set with Status 3, or `-1`."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Government 4",
+   "label": "Govt4",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "A government set with Status 4, or `-1`."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Status 1",
+   "label": "Status1",
+   "desc": "The starting legal record for Government 1. It applies in systems of that government and of its allies; in systems of its enemies the record starts at the negative of this value. It uses the same scale as a mission’s `CompReward`: positive is good, negative is criminal."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Status 2",
+   "label": "Status2",
+   "desc": "The starting record for Government 2, applied the same way."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Status 3",
+   "label": "Status3",
+   "desc": "The starting record for Government 3, applied the same way."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Status 4",
+   "label": "Status4",
+   "desc": "The starting record for Government 4, applied the same way."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Combat rating",
+   "label": "Kills",
+   "desc": "The pilot’s starting combat rating, in the points the game adds up for kills (each destroyed ship’s strength, scaled). On the Bible’s scale, 0 is the lowest rating, 1 the next, then 100, and each step after doubles, up to 25,600; `STR#` 138 holds the rating names. Missions test it with `AvailRating`."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Intro picture 1",
+   "label": "IntroPict1",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "The first of up to four pictures shown one after another when the new pilot starts, before the intro text. `-1` if unused."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Intro picture 2",
+   "label": "IntroPict2",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Picture 2 of the opening, or `-1`."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Intro picture 3",
+   "label": "IntroPict3",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Picture 3 of the opening, or `-1`."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Intro picture 4",
+   "label": "IntroPict4",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Picture 4 of the opening, or `-1`."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Picture delay 1",
+   "label": "PictDelay1",
+   "desc": "The longest time intro picture 1 stays up, in seconds. Nova’s own character uses 45."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Picture delay 2",
+   "label": "PictDelay2",
+   "desc": "The longest time intro picture 2 stays up, in seconds."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Picture delay 3",
+   "label": "PictDelay3",
+   "desc": "The longest time intro picture 3 stays up, in seconds."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Picture delay 4",
+   "label": "PictDelay4",
+   "desc": "The longest time intro picture 4 stays up, in seconds."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Intro text",
+   "label": "IntroTextID",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The [[dësc]] shown after the intro pictures. Its movie file, if it names one, gives the new game an intro movie, so each character can have its own opening. Pick an ID that no other type claims (5000 and up)."
+  },
+  {
+   "at": 50,
+   "kind": "ncb",
+   "size": 256,
+   "name": "On start",
+   "label": "OnStart",
+   "desc": "A set expression run once, when a new pilot is created with this character. Use it to set the control bits that open the character’s first missions, grant outfits (`Gxxx`), activate ranks (`Kxxx`) or mark systems explored (`Xxxx`). Up to 255 characters."
+  },
+  {
+   "at": 306,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "One bit is defined; leave the others clear.",
+   "bits": [
+    [
+     "0x0001",
+     "Default",
+     "This character is selected in the new-pilot menu to begin with. If several have the bit, the one with the lowest ID is selected."
+    ]
+   ]
+  },
+  {
+   "at": 308,
+   "kind": "int16",
+   "name": "Starting day",
+   "label": "Starting Day",
+   "desc": "The day of the month the game starts on, 1–31. The Bible names only the year; this and the month are in the record and in ResForge’s template."
+  },
+  {
+   "at": 310,
+   "kind": "int16",
+   "name": "Starting month",
+   "label": "Starting Month",
+   "desc": "The month the game starts in, 1–12."
+  },
+  {
+   "at": 312,
+   "kind": "int16",
+   "name": "Starting year",
+   "label": "StartYear",
+   "desc": "The year the game starts in. Nova’s own character starts on day 23, month 6, year 1177."
+  },
+  {
+   "at": 314,
+   "kind": "text",
+   "size": 16,
+   "name": "Date prefix",
+   "label": "DatePrefix",
+   "desc": "Text put in front of the date wherever the game shows it. Up to 15 characters; empty for none. Nova’s own is empty."
+  },
+  {
+   "at": 330,
+   "kind": "text",
+   "size": 16,
+   "name": "Date suffix",
+   "label": "DateSuffix",
+   "desc": "Text put after the date wherever it’s shown, up to 15 characters. Nova’s own is ` NC`, with a leading space so it doesn’t run into the year."
+  },
+  {
+   "at": 346,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  0,
+  4,
+  6,
+  312
+ ],
+ "mistakes": [
+  "Leaving unused systems, governments or pictures at `0`. The Bible asks for `-1`; `0` names nothing, and what the game makes of it isn’t documented.",
+  "Setting the default flag on more than one character. Only the one with the lowest ID is selected.",
+  "Forgetting that a good starting record with a government is a bad one with its enemies: their systems get the negative of the value.",
+  "A date suffix without a leading space, which runs into the year (`1177NC`), or a prefix or suffix longer than 15 characters.",
+  "Using an intro text ID that belongs to something else, such as 128–2175 (stellars’ landing texts) or 4000–4999 (missions’ offers). The same text then shows up there too."
+ ],
+ "notes": [
+  "The opening runs in this order: the intro pictures, each for up to its delay, then the intro text with its movie, if any."
+ ]
+}

@@ -1,0 +1,130 @@
+{
+ "type": "öops",
+ "title": "Planetary event",
+ "about": "A random local event that pushes one commodity’s price up or down at a stellar object for a number of days.",
+ "summary": [
+  "An event, often called a disaster, only changes the price of one of the six standard commodities at one [[spöb]], for better or worse, for a while. Each day an event that isn’t running has a percent chance of starting; once started it lasts its Duration in days.",
+  "The resource’s name is the text the player sees: the commodity exchange shows it to explain why a price is unusual, so write it as a phrase, as Nova does (“A minor drought”). Ships and people can also tell the player about running events when hailed: see the disaster-info options of [[düde]] and [[përs]]."
+ ],
+ "size": 282,
+ "ids": {
+  "first": 128,
+  "last": 383,
+  "count": 256,
+  "text": "Nova reads 256 events, IDs 128 to 383. Nova’s own run from 128 to 146. Nothing else points at an event by ID."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Stellar object",
+   "label": "Stellar",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "128 to 2175",
+     "The ID of the [[spöb]] where the event happens."
+    ],
+    [
+     "-1",
+     "Any planet or station. Use it sparingly."
+    ],
+    [
+     "-2",
+     "No stellar object. The Bible says this is for news that goes with a mission, and doesn’t say more."
+    ]
+   ],
+   "desc": "Where the event happens. The Bible gives the range as 128 to 1628, although stellar object IDs run to 2175; it doesn’t say why."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Commodity",
+   "label": "Commodity",
+   "values": [
+    [
+     "0",
+     "Food"
+    ],
+    [
+     "1",
+     "Industrial goods"
+    ],
+    [
+     "2",
+     "Medical supplies"
+    ],
+    [
+     "3",
+     "Luxury goods"
+    ],
+    [
+     "4",
+     "Metal"
+    ],
+    [
+     "5",
+     "Equipment"
+    ]
+   ],
+   "desc": "Which of the six standard commodities changes price. The Bible doesn’t say whether a special commodity ([[jünk]]) can be used."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Price change",
+   "label": "PriceDelta",
+   "desc": "How much the price goes up; a negative number brings it down. Nova’s own events use from `-180` to `115`."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Duration",
+   "label": "Duration",
+   "desc": "How many days the event lasts once it starts."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Frequency",
+   "label": "Freq",
+   "desc": "The percent chance, each day, that the event starts. Nova’s own use `25` to `75`."
+  },
+  {
+   "at": 10,
+   "kind": "ncb",
+   "size": 256,
+   "name": "Activate on",
+   "label": "ActivateOn",
+   "desc": "A test expression: the event can only start while it’s true. Leave it empty to allow it always. This field is 256 bytes long, one more than most expression fields."
+  },
+  {
+   "at": 266,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  0,
+  2,
+  4,
+  6,
+  8
+ ],
+ "mistakes": [
+  "Using Stellar `-1` for an ordinary event. It can then strike anywhere, and with a high frequency prices everywhere stop making sense.",
+  "A high frequency with a long duration, which leaves the event running nearly all the time.",
+  "A name written as a title (“Food Glut”) instead of a phrase. The name is shown to the player in the commodity exchange.",
+  "Using the stellar object’s index (ID − 128) instead of its ID.",
+  "Treating ActivateOn as 255 bytes, as most expression fields are, when writing a converter or template. It’s 256, and the record is 282 bytes."
+ ]
+}

@@ -1,0 +1,367 @@
+{
+ "type": "oütf",
+ "title": "Outfit",
+ "about": "An item sold in the outfitter: a weapon, its ammunition, an upgrade, a map or a permit.",
+ "summary": [
+  "Everything the player can buy under “Outfit Ship” is an `oütf` record. Each has up to two functions, each a ModType (what kind of change) and a ModVal (how much, or which record). The first can be anything; the second shouldn’t be a weapon or ammunition.",
+  "Weapons are sold through outfits: an outfit with ModType `1` names a [[wëap]] by ID, and ammunition is a second outfit with ModType `3` naming the same weapon. Every weapon needs an outfit, even ones the player can’t buy.",
+  "Where an outfit is sold depends on its tech level against each [[spöb]]’s, and optionally on a mission bit. Its names in the outfitter and the player info come from string lists, not from the resource name (see the strings topic)."
+ ],
+ "size": 38,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "Room for 128 outfits, IDs 128 to 255. Ships (DefaultItems) and mission pay codes name an outfit by ID. The large outfitter pictures have a gap: the first 100 outfits use `PICT` 6000–6099 and the last 28 use 6300–6327, because 6100 and up hold the outfitter menu."
+ },
+ "linked": [
+  {
+   "type": "dësc",
+   "id": "ID + 2872 (3000–3127)",
+   "what": "its description in the outfitter"
+  },
+  {
+   "type": "PICT",
+   "id": "ID + 5872 (6000–6099) for IDs 128–227; ID + 6072 (6300–6327) for IDs 228–255",
+   "what": "its large (100 × 100) picture in the outfitter. Before version 1.0.2 the numbering was different."
+  },
+  {
+   "type": "PICT",
+   "id": "ID + 5973 (6101–6228)",
+   "what": "its entry in the outfitter menu, replacing that line of the whole menu picture, `PICT` 6100"
+  },
+  {
+   "type": "STR#",
+   "id": "5000, 5004, 5005",
+   "what": "its short name, lowercase name and lowercase plural: entry ID − 127 of each list"
+  },
+  {
+   "type": "STR ",
+   "id": "3000, 3200, 3400 + (ID − 128)",
+   "what": "single-string patches for those three names, which win over the lists"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "always offered"
+    ],
+    [
+     "0–511",
+     "offered only while this mission bit is set"
+    ],
+    [
+     "1000–1511",
+     "offered only while bit (value − 1000) is clear"
+    ]
+   ],
+   "desc": "Ties the item’s sale to a mission bit (see the mission bits topic)."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Mass",
+   "label": "Mass",
+   "desc": "Tons of the ship’s free mass the item takes. `0` for items with no real weight."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Tech level",
+   "label": "TechLevel",
+   "desc": "Sold at every outfitter whose [[spöb]] tech level is this or higher, and wherever a stellar lists this exact number in a SpecialTech field."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Function",
+   "label": "ModType",
+   "values": [
+    [
+     "1",
+     "weapon: ModVal is the [[wëap]] ID"
+    ],
+    [
+     "2",
+     "cargo space: tons to add"
+    ],
+    [
+     "3",
+     "ammunition: ModVal is the [[wëap]] ID it reloads"
+    ],
+    [
+     "4",
+     "shield capacity: points to add"
+    ],
+    [
+     "5",
+     "shield recharge: how much faster; `-30` is one more point a second"
+    ],
+    [
+     "6",
+     "armor: points to add"
+    ],
+    [
+     "7",
+     "acceleration: amount to add, in [[shïp]] Accel units"
+    ],
+    [
+     "8",
+     "top speed: amount to add, in [[shïp]] Speed units"
+    ],
+    [
+     "9",
+     "turn rate: `1` is 30° a second more"
+    ],
+    [
+     "10",
+     "jammer: ModVal holds jamming bits (see below)"
+    ],
+    [
+     "11",
+     "escape pod; ModVal ignored"
+    ],
+    [
+     "12",
+     "fuel capacity: `100` is one more jump"
+    ],
+    [
+     "13",
+     "density scanner; ModVal ignored"
+    ],
+    [
+     "14",
+     "IFF, a coloured radar; ModVal ignored"
+    ],
+    [
+     "15",
+     "afterburner; ModVal ignored"
+    ],
+    [
+     "16",
+     "map: how many jumps around the current system it reveals"
+    ],
+    [
+     "17",
+     "cloaking device: ModVal picks the screen tint while cloaked, `1` red, `2` green, `3` blue, `4` cyan, `5` magenta, `6` yellow"
+    ],
+    [
+     "18",
+     "fuel scoop: frames per unit of fuel made; a negative value drains fuel at that rate instead"
+    ],
+    [
+     "19",
+     "auto-refueller; ModVal ignored"
+    ],
+    [
+     "20",
+     "auto-eject; ModVal ignored, needs an escape pod"
+    ],
+    [
+     "21",
+     "clean legal record: ModVal is the [[gövt]] ID, or `-1` for every government"
+    ],
+    [
+     "22",
+     "hyperspace speed: days to add to or take off each jump (never under 1 day)"
+    ],
+    [
+     "23",
+     "jump distance: how much to grow or shrink the radius of the zone where jumping isn’t allowed (normally 1000)"
+    ],
+    [
+     "24",
+     "interference: taken off the system’s Interference when the radar decides how much static to show"
+    ],
+    [
+     "25",
+     "marines: added to the crew when working out capture odds"
+    ],
+    [
+     "26",
+     "mission bit: `0`–`511` sets that bit when bought, `1000`–`1511` clears bit (value − 1000)"
+    ]
+   ],
+   "desc": "What the item does. ModVal’s meaning depends on it."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Function value",
+   "label": "ModVal",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "desc": "How much, or which record, for the first function: see ModType. For a weapon (`1`) or ammunition (`3`) it’s a [[wëap]] ID; for a clean record (`21`) a [[gövt]] ID. For a jammer (`10`) add these bits: `0x0001` to `0x0008` weak jamming of types I to IV, `0x0010` to `0x0080` strong jamming of types I to IV. Which missiles each type fools is set by their [[wëap]] Seeker flags."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Most owned",
+   "label": "Max",
+   "desc": "The most of this item a ship can carry. The ship’s gun and turret limits and its free mass can stop the player sooner."
+  },
+  {
+   "at": 12,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "What kind of item it is and how it behaves when you trade ships or sell. The Bible lists no meaning for bits above `0x0010`.",
+   "bits": [
+    [
+     "0x0001",
+     "Fixed gun",
+     "Counts against the ship’s MaxGun."
+    ],
+    [
+     "0x0002",
+     "Turret",
+     "Counts against the ship’s MaxTur."
+    ],
+    [
+     "0x0004",
+     "Stays with the pilot",
+     "Kept when the player trades in for a new ship."
+    ],
+    [
+     "0x0008",
+     "Can’t be sold",
+     "The outfitter won’t buy it back."
+    ],
+    [
+     "0x0010",
+     "Removed after purchase",
+     "Taken away as soon as it’s bought. Use it for permits, record cleaning and other things that aren’t equipment."
+    ],
+    [
+     "0x0020",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0040",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0080",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0100",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ]
+   ]
+  },
+  {
+   "at": 14,
+   "kind": "int32",
+   "name": "Cost",
+   "label": "Cost",
+   "desc": "The price in credits."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Second function",
+   "label": "ModType2",
+   "values": [
+    [
+     "0 or less",
+     "none (the Bible doesn’t say which value; the porter treats anything below 1 as none)"
+    ],
+    [
+     "2, 4–26",
+     "as for ModType"
+    ]
+   ],
+   "desc": "A second effect, using the same codes as ModType: a weapon that also slows the ship’s turning, say. Don’t use `1` (weapon) or `3` (ammunition) here."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Second function value",
+   "label": "ModVal2",
+   "desc": "The value for the second function, read as ModVal is for that ModType."
+  },
+  {
+   "at": 22,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Using ModType `1` or `3` as the second function. The Bible rules out weapons and ammunition there.",
+  "Forgetting the outfit for a weapon. Every [[wëap]] a ship can carry needs one, or the game removes the weapon when the player lands.",
+  "Forgetting flag `0x0001` or `0x0002` on a weapon outfit, so it doesn’t count against the ship’s gun and turret limits.",
+  "Selling a permit or record cleaning without flag `0x0010`, so it stays on the ship as an item.",
+  "Numbering the large picture `PICT` 6100 and up for outfits past the 100th. Those IDs are the outfitter menu; use 6300–6327.",
+  "Giving the outfit a name only as its resource name. The outfitter shows the names from `STR#` 5000, 5004 and 5005 or their patches.",
+  "Writing ModVal for a weapon as the weapon’s place in the list. Outfits name weapons by ID, `128`–`191`."
+ ],
+ "notes": [
+  "A missile launcher is two outfits: the launcher (ModType `1`, ModVal the missile’s [[wëap]] ID, flag `0x0001`) and the missiles (ModType `3`, the same ModVal). The [[wëap]]’s AmmoType points the launcher at its own ammunition.",
+  "A permit: ModType `26` with the bit to set, flag `0x0010` so it vanishes once bought, and missions or ships that test that bit."
+ ],
+ "port": [
+  "IDs stay the same. Large pictures 6300–6327 become Nova’s 6100–6127 (ID + 5872, as Nova numbers all outfit pictures); the menu pictures 6100–6299 are left out, as Nova has no use for them.",
+  "Mass, TechLevel, Max and Cost are copied. Flags are copied with `0x4000` added (in Nova, hide the item unless its availability test is true). A turret (`0x0002`) is also marked a gun (`0x0001`), as *EV Override for Nova* does.",
+  "Functions are rewritten to Nova’s units: shield recharge × −6, acceleration × 9/4, speed × 3/2, turn rate × 150, fuel scoop × 2/3. An afterburner gets Nova’s fuel use (its ModVal if above 0, else 37). A cloak becomes Nova’s cloak flags `108` (its tint is lost). Other functions keep their values.",
+  "A jammer splits into Nova’s jamming types 33–36, one per type: 50 for strong jamming, 13 for weak. The first function becomes Nova’s primary one and the rest Nova’s three secondary ones; jamming that doesn’t fit is left out with a note.",
+  "A mission bit function (ModType `26`) becomes Nova’s OnPurchase set expression (`b7` or `!b7`).",
+  "MissionBit becomes the Availability test expression.",
+  "Tech level 32767 becomes 32766. Tech 9999 and up means never offered: Nova’s availability chance is 0, else 100.",
+  "Names: short name from `STR#` 5000 or `STR ` 3000+, lowercase from 5004 or 3200+, plural from 5005 or 3400+. A new outfit with none uses its resource name, its lowercase form, and that with an “s” added."
+ ]
+}

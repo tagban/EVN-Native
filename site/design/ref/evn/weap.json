@@ -1,0 +1,986 @@
+{
+ "type": "wëap",
+ "title": "Weapon",
+ "about": "One kind of shot: how it flies, what it hits for, how it looks and sounds, and what ammunition it burns.",
+ "summary": [
+  "A weapon record describes the shot, not the thing you buy. The player gets a weapon through an [[oütf]] whose ModType is `1` (the launcher) and buys its ammunition through a second outfit whose ModType is `3`. Ships get stock weapons from the [[shïp]] record, and the record’s resource name is what the status bar shows in its weapon list.",
+  "The Guidance field picks the kind of weapon: a straight shot, a homing missile, a beam, a turret, a bomb, point defence, or a bay that launches other ships. Several fields mean different things depending on that choice. A beam reads beam length, width and colours where a projectile reads its sprite and animation settings, and a fighter bay reads a ship ID where other weapons read their ammunition.",
+  "Graphics, sounds and explosions are named by a small index, not by resource ID: Graphic `5` is [[spïn]] 3005, Sound `5` is `snd ` 205 and Explosion `1` is [[bööm]] 129. Ammunition works the same way: AmmoType is the ammo weapon’s ID minus 128."
+ ],
+ "size": 134,
+ "ids": {
+  "first": 128,
+  "last": 383,
+  "count": 256,
+  "text": "Nova reads 256 weapons, IDs 128 to 383. Most fields that point at a weapon use its ID (an outfit’s ModVal, SubType here), but AmmoType uses the index, ID − 128, so weapon 134 is AmmoType `6`. Nova’s own weapons run from 128 to 234."
+ },
+ "linked": [
+  {
+   "type": "spïn",
+   "id": "3000 + Graphic",
+   "what": "the shot’s sprite; Graphic `0` is spïn 3000, up to Graphic `255` at 3255"
+  },
+  {
+   "type": "snd ",
+   "id": "200 + Sound",
+   "what": "the firing sound; Sound `0` to `63` is snd 200 to 263"
+  },
+  {
+   "type": "bööm",
+   "id": "128 + Explosion",
+   "what": "the explosion when a shot hits; Explosion `1000` to `1063` uses the same bööm, value − 872"
+  },
+  {
+   "type": "oütf",
+   "id": "any outfit with ModType 1 and ModVal = this ID",
+   "what": "the launcher the player buys; every weapon needs one, or Nova strips the weapon when the player lands"
+  },
+  {
+   "type": "oütf",
+   "id": "any outfit with ModType 3 and ModVal = this ID",
+   "what": "an ammunition outfit: each one bought adds a round of this weapon’s ammunition"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Reload",
+   "label": "Reload",
+   "desc": "Frames between shots from one launcher. The game runs at 30 frames a second, so `30` fires once a second and lower numbers fire faster."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Duration",
+   "label": "Count",
+   "desc": "How long each shot lives, in frames (`30` is one second). When it runs out the shot disappears, or explodes if Flags bit `0x8000` is set; either way it releases its submunitions unless Flags2 bit `0x0020` stops that. For a beam (guidance `0`, `3`, `10`) it’s how many frames the beam stays on screen; with a Decay above zero the beam actually lasts Count + 16 − Falloff frames."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Mass damage",
+   "label": "MassDmg",
+   "desc": "Damage done to armour per hit. Armour can’t be hurt while the target still has shields, unless the weapon has Flags bit `0x0020` (passes through shields). Point defence uses it too: a guided shot hit by point defence loses all of the attacker’s mass damage plus half its energy damage from its Durability."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Energy damage",
+   "label": "EnergyDmg",
+   "desc": "Damage done to shields per hit. It never touches armour."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Guidance",
+   "label": "Guidance",
+   "values": [
+    [
+     "-1",
+     "Unguided projectile, fired the way the ship is facing."
+    ],
+    [
+     "0",
+     "Beam: a line from the ship, drawn with the beam fields (offsets 48–61) instead of a sprite."
+    ],
+    [
+     "1",
+     "Homing weapon: steers toward its target, using Seeker, GuidedTurn, Durability and the jamming fields."
+    ],
+    [
+     "2",
+     "Unused."
+    ],
+    [
+     "3",
+     "Turreted beam: a beam that aims at the target in any direction."
+    ],
+    [
+     "4",
+     "Turreted unguided projectile."
+    ],
+    [
+     "5",
+     "Freefall bomb: dropped at 80% of the ship’s current speed, and swings round to point the way it’s drifting."
+    ],
+    [
+     "6",
+     "Freeflight rocket: leaves straight ahead and speeds up to its top speed."
+    ],
+    [
+     "7",
+     "Front-quadrant turret: aims up to 45° either side of the nose, and fires straight ahead when there’s no target."
+    ],
+    [
+     "8",
+     "Rear-quadrant turret: aims up to 45° either side of the tail."
+    ],
+    [
+     "9",
+     "Point defence turret: fires on its own at incoming guided weapons and nearby ships."
+    ],
+    [
+     "10",
+     "Point defence beam: the same, as a beam. It ignores Inaccuracy."
+    ],
+    [
+     "99",
+     "Carried ship (fighter bay): each shot launches a ship, whose [[shïp]] ID is in AmmoType."
+    ]
+   ],
+   "desc": "What kind of weapon this is. It decides which of the later fields apply: see the notes below for what each kind reads. Values not in this list aren’t described by the Bible."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Speed",
+   "label": "Speed",
+   "desc": "How fast the shot travels, in hundredths of a pixel per frame: `100` is one pixel a frame, `1500` is 15. Beams ignore it. For a carried ship (guidance `99`) ResForge’s template calls this the launch speed; the Bible doesn’t say."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Ammunition",
+   "label": "AmmoType",
+   "refs": [
+    [
+     0,
+     255,
+     "wëap",
+     128
+    ],
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "No ammunition: fires without limit."
+    ],
+    [
+     "0 to 255",
+     "Uses up ammunition belonging to weapon ID value + 128. A launcher usually points at its own ammo weapon, but it can share another weapon’s supply."
+    ],
+    [
+     "-999",
+     "Firing it destroys the firing ship."
+    ],
+    [
+     "-1000 and below",
+     "Burns fuel instead: (−1000 − value) ÷ 10 units a shot, so `-1010` costs 1 unit and `-1005` half a unit. A jump is 100 units."
+    ],
+    [
+     "128 to 895, guidance 99",
+     "For a fighter bay, the ID of the [[shïp]] it launches."
+    ]
+   ],
+   "desc": "What each shot uses up. For most weapons it’s the index of the weapon whose ammunition count is spent (ID − 128, not the ID). A fighter bay reads it as a ship ID instead, which is why Nova’s own bays hold numbers like `144`. MaxAmmo below, or the ammo outfit’s Max, limits how many rounds the player can carry."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Graphic",
+   "label": "Graphic",
+   "refs": [
+    [
+     0,
+     255,
+     "spïn",
+     3000
+    ]
+   ],
+   "values": [
+    [
+     "0 to 255",
+     "Draw the shot with [[spïn]] 3000 + value."
+    ]
+   ],
+   "desc": "Which sprite set the shot uses, as an index from `0` to `255`: the game loads [[spïn]] 3000 + Graphic. Beams and fighter bays don’t use it; Nova’s own beams and bays hold negative numbers here, and a launched ship is drawn from its own [[shän]]."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Inaccuracy",
+   "label": "Inaccuracy",
+   "values": [
+    [
+     "0",
+     "Fires dead straight."
+    ],
+    [
+     "1 and up",
+     "Each shot leaves up to this many degrees off its aim."
+    ]
+   ],
+   "desc": "Random spread as the shot leaves the ship, in degrees. Point defence beams (guidance `10`) ignore it. ResForge’s template also treats `-2` and below as a fixed angle for unguided weapons, which it says needs off-axis weapon exit points on the [[shän]]; the Bible doesn’t describe negative values."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Sound",
+   "label": "Sound",
+   "refs": [
+    [
+     0,
+     63,
+     "snd ",
+     200
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "Silent."
+    ],
+    [
+     "0 to 63",
+     "Play `snd ` 200 + value when it fires."
+    ]
+   ],
+   "desc": "The firing sound, as an index: Sound `0` plays `snd ` 200 and `63` plays 263. Flags bit `0x0010` loops it while the trigger is held instead of playing it once per shot."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Impact",
+   "label": "Impact",
+   "values": [
+    [
+     "0",
+     "No push."
+    ],
+    [
+     "1 and up",
+     "Knocks the target back; the effect shrinks as the target’s mass grows. Nova’s IR missile uses `50`."
+    ],
+    [
+     "below 0, beams only",
+     "A tractor beam: it pulls smaller ships toward the firer, and a small ship firing it at a larger ship or asteroid is dragged along with it."
+    ]
+   ],
+   "desc": "How hard a hit shoves the target. For beams a negative value turns the beam into a tractor beam. A ship held by a tractor beam from a larger ship can’t jump to hyperspace, and inertialess ships (an outfit with ModType `38`) aren’t pulled at all."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Explosion",
+   "label": "ExplodType",
+   "refs": [
+    [
+     0,
+     63,
+     "bööm",
+     128
+    ],
+    [
+     1000,
+     1063,
+     "bööm",
+     -872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "No explosion."
+    ],
+    [
+     "0 to 63",
+     "Show explosion type value, defined by [[bööm]] 128 + value."
+    ],
+    [
+     "1000 to 1063",
+     "The same explosion type (value − 1000), with a scatter of type-0 explosions around it."
+    ]
+   ],
+   "desc": "The explosion drawn where a shot hits or detonates. It’s an explosion index (`0` to `63`), not a [[bööm]] ID."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Proximity radius",
+   "label": "ProxRadius",
+   "values": [
+    [
+     "0",
+     "Needs a direct hit."
+    ]
+   ],
+   "desc": "The proximity fuse, in pixels: the shot goes off when a target comes this close. Handy for unguided missiles and bombs. Beams ignore it. ProxSafety delays when the fuse arms, and Flags2 bits `0x0004` and `0x0008` change what sets it off."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Blast radius",
+   "label": "BlastRadius",
+   "values": [
+    [
+     "0",
+     "No blast: only the ship hit takes damage."
+    ]
+   ],
+   "desc": "When the shot goes off, ships within this many pixels are damaged too. Beams ignore it. Flags bit `0x0100` keeps the blast from hurting the player."
+  },
+  {
+   "at": 28,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "General behaviour. All sixteen bits are used.",
+   "bits": [
+    [
+     "0x0001",
+     "Spin graphic",
+     "Plays the sprite’s frames over and over as an animation. BeamWidth (offset 50) then sets the delay between frames."
+    ],
+    [
+     "0x0002",
+     "Secondary",
+     "Fired with the secondary trigger instead of the primary."
+    ],
+    [
+     "0x0004",
+     "Start on first frame",
+     "For a spinning sprite, always start the animation on its first frame."
+    ],
+    [
+     "0x0008",
+     "Skip agile targets",
+     "Guided weapons won’t be fired at fast-turning ships. The Bible gives the limit as a turn rate over 3; ResForge’s template says over 30."
+    ],
+    [
+     "0x0010",
+     "Looping sound",
+     "The firing sound loops while firing instead of playing once per shot."
+    ],
+    [
+     "0x0020",
+     "Passes shields",
+     "Damages armour even while the target’s shields are up. Use it rarely."
+    ],
+    [
+     "0x0040",
+     "Fire together",
+     "All launchers of this weapon on the ship fire at once instead of taking turns."
+    ],
+    [
+     "0x0080",
+     "Ignored by point defence",
+     "Point defence won’t shoot at it. Only works on homing weapons."
+    ],
+    [
+     "0x0100",
+     "Blast spares player",
+     "The blast doesn’t damage the player’s ship."
+    ],
+    [
+     "0x0200",
+     "Small smoke",
+     "Leaves a small smoke trail."
+    ],
+    [
+     "0x0400",
+     "Big smoke",
+     "Leaves a large smoke trail."
+    ],
+    [
+     "0x0800",
+     "Lasting smoke",
+     "The smoke trail stays longer."
+    ],
+    [
+     "0x1000",
+     "Front blind spot",
+     "A turret can’t fire toward the front."
+    ],
+    [
+     "0x2000",
+     "Side blind spots",
+     "A turret can’t fire to the sides."
+    ],
+    [
+     "0x4000",
+     "Rear blind spot",
+     "A turret can’t fire toward the rear."
+    ],
+    [
+     "0x8000",
+     "Detonates at end",
+     "The shot explodes when its Duration runs out, as flak does, instead of fading away."
+    ]
+   ]
+  },
+  {
+   "at": 30,
+   "kind": "flags16",
+   "name": "Seeker flags",
+   "label": "Seeker",
+   "desc": "How a homing weapon (guidance `1`) behaves. Bits `0x0001` and `0x0020` also work on other weapons. Bits `0x0004` and `0x0040` to `0x2000` aren’t described.",
+   "bits": [
+    [
+     "0x0001",
+     "Over asteroids",
+     "The shot flies over asteroids instead of hitting them."
+    ],
+    [
+     "0x0002",
+     "Decoyed by asteroids",
+     "Asteroids can pull the missile off its target."
+    ],
+    [
+     "0x0008",
+     "Confused by interference",
+     "The system’s interference throws off its tracking."
+    ],
+    [
+     "0x0010",
+     "Turns away when jammed",
+     "A jammed missile turns away from the target."
+    ],
+    [
+     "0x0020",
+     "No firing when ionized",
+     "The ship can’t fire this weapon while it’s ionized."
+    ],
+    [
+     "0x4000",
+     "Needs target ahead",
+     "Loses its lock when the target isn’t straight in front of it."
+    ],
+    [
+     "0x8000",
+     "Can turn on owner",
+     "A jammed missile may go after the ship that fired it."
+    ]
+   ]
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Smoke set",
+   "label": "SmokeSet",
+   "desc": "Which colour icons draw the smoke trail set by Flags bits `0x0200` and `0x0400`. Set N uses the eight `cicn` resources from 1000 + 8 × N: set `0` is 1000–1007, set `1` is 1008–1015. The icons can be any size, and smaller ones draw faster. Nova’s own weapons all hold `-1` and its files have no `cicn` in that range; the Bible doesn’t say what `-1` does."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Decay",
+   "label": "Decay",
+   "values": [
+    [
+     "-1 or 0",
+     "No decay."
+    ],
+    [
+     "1 and up",
+     "Lose one point of mass and energy damage every time this many frames pass."
+    ]
+   ],
+   "desc": "Makes a shot weaker the longer it flies. For a beam, any value above zero makes the beam shrink before it disappears, which keeps it on screen for Count + 16 − Falloff frames."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Particles",
+   "label": "Particles",
+   "values": [
+    [
+     "0",
+     "No particles."
+    ]
+   ],
+   "desc": "How many particles each shot gives off every frame, as a trail."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Particle speed",
+   "label": "PartVel",
+   "desc": "How fast the trail’s particles move, from `1` up to about `200`. The Bible gives no unit."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Particle life minimum",
+   "label": "PartLifeMin",
+   "desc": "The shortest a trail particle lasts, in frames."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Particle life maximum",
+   "label": "PartLifeMax",
+   "desc": "The longest a trail particle lasts, in frames."
+  },
+  {
+   "at": 44,
+   "kind": "color",
+   "name": "Particle colour",
+   "label": "PartColor",
+   "desc": "The trail particles’ base colour, as `00RRGGBB` (the same as an HTML colour)."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Beam length",
+   "label": "BeamLength",
+   "desc": "Beams only: how long the beam is, in pixels. Nova’s own beams run from `100` to `400`."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Beam width",
+   "label": "BeamWidth",
+   "desc": "For a beam, the half-width of its bright core, in pixels; `0` leaves only the glow of the corona. A lightning beam (LiDensity above zero) needs at least `1`. For a projectile whose sprite spins (Flags bit `0x0001`) this field is the delay between frames instead, in 30ths of a second."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Corona falloff",
+   "label": "Falloff",
+   "desc": "For a beam, how quickly the corona fades away from the core: higher numbers give a thinner glow. The Bible allows `2` to `16`; ResForge’s template says `1` to `16`. Lightning beams have no corona and ignore it. It also sets how long a decaying beam lingers (see Count). For projectiles ResForge’s template calls this field a fade-out rate over the shot’s last 32 frames; the Bible doesn’t describe that."
+  },
+  {
+   "at": 54,
+   "kind": "color",
+   "name": "Beam colour",
+   "label": "BeamColor",
+   "desc": "Beams only: the colour of the core, as `00RRGGBB`. Lightning beams use this colour too."
+  },
+  {
+   "at": 58,
+   "kind": "color",
+   "name": "Corona colour",
+   "label": "CoronaColor",
+   "desc": "Beams only: the colour of the glow around the core, as `00RRGGBB`. The corona is see-through, so at its brightest it shows at about half the strength you give. Lightning beams ignore it."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Submunition count",
+   "label": "SubCount",
+   "values": [
+    [
+     "0 or -1",
+     "No submunitions."
+    ]
+   ],
+   "desc": "How many shots of SubType to release when this shot expires or its proximity fuse goes off."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Submunition type",
+   "label": "SubType",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "None."
+    ]
+   ],
+   "desc": "The ID (not index) of the weapon released as submunitions. Any kind works except beams and fighter bays. It may be this weapon’s own ID, for a shot that keeps splitting; SubLimit caps that."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Submunition spread",
+   "label": "SubTheta",
+   "desc": "How far, in degrees, each submunition may stray from the parent shot’s heading. ResForge’s template also treats `-2` and below as a fixed angle between the shots; the Bible doesn’t describe negative values."
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Submunition limit",
+   "label": "SubLimit",
+   "desc": "For a weapon whose submunitions are itself, the most times it may split. Ignored for any other weapon."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Proximity safety",
+   "label": "ProxSafety",
+   "values": [
+    [
+     "0",
+     "The fuse is live as soon as the shot leaves."
+    ]
+   ],
+   "desc": "How many frames after launch the proximity fuse arms, so the shot doesn’t go off beside the ship that fired it."
+  },
+  {
+   "at": 72,
+   "kind": "flags16",
+   "name": "Flags 2",
+   "label": "Flags2",
+   "desc": "More behaviour. All sixteen bits are used.",
+   "bits": [
+    [
+     "0x0001",
+     "Hold first frame",
+     "A spinning sprite stays on its first frame until the proximity fuse arms."
+    ],
+    [
+     "0x0002",
+     "Stop on last frame",
+     "A spinning sprite stops on its last frame instead of looping."
+    ],
+    [
+     "0x0004",
+     "Fuse ignores asteroids",
+     "Asteroids don’t set off the proximity fuse."
+    ],
+    [
+     "0x0008",
+     "Any ship sets off fuse",
+     "For a guided weapon, ships other than the target can set off the proximity fuse."
+    ],
+    [
+     "0x0010",
+     "Subs aim at targets",
+     "Submunitions head for the nearest valid target instead of following the parent’s heading."
+    ],
+    [
+     "0x0020",
+     "No subs on expiry",
+     "Submunitions are released only when the fuse goes off, not when the shot runs out of time."
+    ],
+    [
+     "0x0040",
+     "Hide ammo count",
+     "The status bar doesn’t show how much ammunition is left."
+    ],
+    [
+     "0x0080",
+     "Needs key ship aboard",
+     "Can only fire while at least one ship of the firing ship’s KeyCarried type is on board."
+    ],
+    [
+     "0x0100",
+     "AI won’t use",
+     "Computer-controlled ships never fire it."
+    ],
+    [
+     "0x0200",
+     "Weapon glow",
+     "Firing it lights up the ship’s weapon glow sprite (from its [[shän]]), if it has one."
+    ],
+    [
+     "0x0400",
+     "Planet weapon",
+     "Can only hit planet-type ships and stellar objects that can be destroyed."
+    ],
+    [
+     "0x0800",
+     "Hide when empty",
+     "Can’t be selected, and isn’t listed, while it has no ammunition."
+    ],
+    [
+     "0x1000",
+     "Disables only",
+     "Can disable a ship but never destroy it."
+    ],
+    [
+     "0x2000",
+     "Beam under ships",
+     "A beam is drawn beneath ships instead of over them."
+    ],
+    [
+     "0x4000",
+     "Fires while cloaked",
+     "Can be fired while the ship is cloaked."
+    ],
+    [
+     "0x8000",
+     "Asteroid breaker",
+     "Does ten times its mass damage to asteroids."
+    ]
+   ]
+  },
+  {
+   "at": 74,
+   "kind": "int16",
+   "name": "Ionization",
+   "label": "Ionization",
+   "desc": "Ion charge added to the ship that’s hit. A ship with enough charge is almost frozen in place until it drains away; ion outfits (ModType `39` and `40`) change how fast and how much. `0` for none."
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Hit particles",
+   "label": "HitParticles",
+   "values": [
+    [
+     "0",
+     "None."
+    ]
+   ],
+   "desc": "How many particles fly off when a shot hits a ship or an asteroid."
+  },
+  {
+   "at": 78,
+   "kind": "int16",
+   "name": "Hit particle life",
+   "label": "HitPartLife",
+   "desc": "How long the hit particles last on average, in frames."
+  },
+  {
+   "at": 80,
+   "kind": "int16",
+   "name": "Hit particle speed",
+   "label": "HitPartVel",
+   "desc": "How fast the hit particles move, in hundredths of a pixel per frame (`100` is one pixel)."
+  },
+  {
+   "at": 82,
+   "kind": "color",
+   "name": "Hit particle colour",
+   "label": "HitPartColor",
+   "desc": "The hit particles’ colour, as `00RRGGBB`."
+  },
+  {
+   "at": 86,
+   "kind": "int16",
+   "name": "Recoil",
+   "label": "Recoil",
+   "values": [
+    [
+     "0 or -1",
+     "No recoil."
+    ],
+    [
+     "1 and up",
+     "Pushes the firing ship backward."
+    ],
+    [
+     "below -1",
+     "Pushes the firing ship forward."
+    ]
+   ],
+   "desc": "A push on the firing ship each time it fires. Heavier ships move less for the same value."
+  },
+  {
+   "at": 88,
+   "kind": "int16",
+   "name": "Exit point",
+   "label": "ExitType",
+   "values": [
+    [
+     "-1",
+     "The middle of the ship."
+    ],
+    [
+     "0",
+     "The gun exit points (GunPosX/Y in the [[shän]])."
+    ],
+    [
+     "1",
+     "The turret exit points (TurretPosX/Y)."
+    ],
+    [
+     "2",
+     "The guided-weapon exit points (GuidedPosX/Y)."
+    ],
+    [
+     "3",
+     "The beam exit points (BeamPosX/Y)."
+    ]
+   ],
+   "desc": "Which set of the ship’s weapon exit points the shot leaves from. The sets’ names are only labels: any weapon can use any set. Flags3 bit `0x0010` picks the exit nearest the target."
+  },
+  {
+   "at": 90,
+   "kind": "int16",
+   "name": "Burst count",
+   "label": "BurstCount",
+   "values": [
+    [
+     "0 or -1",
+     "No bursts: the weapon fires at its normal Reload rate forever."
+    ]
+   ],
+   "desc": "Shots fired before the weapon must wait out BurstReload. When the launchers take turns, this is multiplied by how many the ship carries: a count of `4` on a ship with three launchers allows twelve shots. With Flags bit `0x0040` (fire together) it isn’t multiplied."
+  },
+  {
+   "at": 92,
+   "kind": "int16",
+   "name": "Burst reload",
+   "label": "BurstReload",
+   "desc": "Frames of wait once BurstCount shots have been fired. Ignored when BurstCount is `0` or `-1`."
+  },
+  {
+   "at": 94,
+   "kind": "int16",
+   "name": "Jamming vulnerability 1",
+   "label": "JamVuln1",
+   "desc": "How much jamming of type 1 affects this weapon, `0` to `100` percent. Outfits with ModType `33` give ships type-1 jamming. Only guided weapons read the four jamming fields."
+  },
+  {
+   "at": 96,
+   "kind": "int16",
+   "name": "Jamming vulnerability 2",
+   "label": "JamVuln2",
+   "desc": "The same for jamming type 2 (outfit ModType `34`)."
+  },
+  {
+   "at": 98,
+   "kind": "int16",
+   "name": "Jamming vulnerability 3",
+   "label": "JamVuln3",
+   "desc": "The same for jamming type 3 (outfit ModType `35`)."
+  },
+  {
+   "at": 100,
+   "kind": "int16",
+   "name": "Jamming vulnerability 4",
+   "label": "JamVuln4",
+   "desc": "The same for jamming type 4 (outfit ModType `36`)."
+  },
+  {
+   "at": 102,
+   "kind": "flags16",
+   "name": "Flags 3",
+   "label": "Flags3",
+   "desc": "A few more options. Bit `0x0008` and bits `0x0040` and up aren’t described.",
+   "bits": [
+    [
+     "0x0001",
+     "Ammo per burst",
+     "Spends ammunition only at the end of each burst, not per shot."
+    ],
+    [
+     "0x0002",
+     "Translucent",
+     "Shots are drawn see-through."
+    ],
+    [
+     "0x0004",
+     "One shot at a time",
+     "The ship can’t fire again until its last shot of this weapon has hit something or run out."
+    ],
+    [
+     "0x0010",
+     "Nearest exit",
+     "Fires from whichever weapon exit point is closest to the target."
+    ],
+    [
+     "0x0020",
+     "Exclusive",
+     "While this weapon fires or reloads, no other weapon on the ship can fire."
+    ]
+   ]
+  },
+  {
+   "at": 104,
+   "kind": "int16",
+   "name": "Durability",
+   "label": "Durability",
+   "values": [
+    [
+     "0",
+     "Destroyed by any point defence hit."
+    ]
+   ],
+   "desc": "Guided weapons only: how much point defence fire a shot survives. Each point defence hit counts all of that weapon’s mass damage plus half its energy damage. Unguided projectiles and beams ignore it."
+  },
+  {
+   "at": 106,
+   "kind": "int16",
+   "name": "Guided turn rate",
+   "label": "GuidedTurn",
+   "desc": "Guided weapons only: how fast the missile turns. Higher is more agile. The Bible gives no unit; ResForge’s template says `10` is about 30° a second, the same scale as a ship’s turn rate. Nova’s own missiles use `20` to `70`."
+  },
+  {
+   "at": 108,
+   "kind": "int16",
+   "name": "Maximum ammunition",
+   "label": "MaxAmmo",
+   "values": [
+    [
+     "0 or -1",
+     "No per-launcher limit: the ammunition outfit’s Max decides."
+    ]
+   ],
+   "desc": "The most rounds each launcher can hold. Two launchers hold twice as many, and so on. For a fighter bay it’s how many ships each bay carries."
+  },
+  {
+   "at": 110,
+   "kind": "int16",
+   "name": "Lightning density",
+   "label": "LiDensity",
+   "values": [
+    [
+     "0",
+     "A straight beam."
+    ],
+    [
+     "1 and up",
+     "A lightning beam with this many zig-zags per 100 pixels."
+    ]
+   ],
+   "desc": "Beams only. A lightning beam looks different but does the same damage. It has no corona, so it uses only Beam colour and Beam width. Lightning beams cost much more to draw than plain ones."
+  },
+  {
+   "at": 112,
+   "kind": "int16",
+   "name": "Lightning amplitude",
+   "label": "LiAmplitude",
+   "desc": "Lightning beams only: how far each zig-zag swings, in pixels. Large values make it jagged and can leave drawing glitches."
+  },
+  {
+   "at": 114,
+   "kind": "color",
+   "name": "Ionization colour",
+   "label": "IonizeColor",
+   "values": [
+    [
+     "0",
+     "The default bluish colour."
+    ]
+   ],
+   "desc": "The tint a ship hit by this weapon takes on once it’s ionized enough, as `00RRGGBB`. Bright colours look best; dark ones look odd."
+  },
+  {
+   "at": 118,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  8,
+  4,
+  6,
+  0,
+  10,
+  12
+ ],
+ "mistakes": [
+  "A weapon with no [[oütf]] that grants it. When the player lands, Nova removes any weapon no outfit gives, so the player’s loadout breaks. Two outfits granting the same weapon also cause trouble.",
+  "Putting IDs where indexes belong: AmmoType `134` instead of `6`, Graphic `3005` instead of `5`, Sound `205` instead of `5`, Explosion `129` instead of `1`. SubType is the exception: it takes the full weapon ID.",
+  "A beam whose Reload is shorter than the time it stays on screen. With Decay above zero that’s Count + 16 − Falloff frames, and short reloads fill the screen with overlapping beams.",
+  "Leaving a missile or other ammunition weapon without Flags bit `0x0002`, so it fires with the primary trigger along with the guns.",
+  "Expecting Flags bit `0x0080` or Durability to protect an unguided shot from point defence. Both only apply to homing weapons.",
+  "A shot that splits into copies of itself with no SubLimit, or submunitions of a beam or fighter-bay type, which the game doesn’t handle.",
+  "Setting jamming vulnerabilities on a weapon that isn’t guided: only guidance `1` reads them."
+ ],
+ "notes": [
+  "Which fields each guidance reads. Projectiles (guidance `-1`, `4`, `5`, `6`, `7`, `8`, `9`) use the sprite, proximity, blast, smoke, trail and submunition fields, and Beam width as their frame delay when the sprite spins. Homing weapons (`1`) use all of that plus Seeker, the four jamming fields, Durability and GuidedTurn.",
+  "Beams (`0`, `3`, `10`) ignore Speed, Graphic, ProxRadius, BlastRadius and the trail particles, and read Beam length, Beam width, Falloff, the two beam colours and the lightning fields instead. A negative Impact makes a tractor beam, and Decay only switches the shrinking effect on. ResForge’s editing template also hides SmokeSet, the submunition fields, the jamming fields and Durability for beams.",
+  "Fighter bays (`99`) read AmmoType as the [[shïp]] ID to launch; the ships are the bay’s ammunition, so MaxAmmo caps how many each bay carries. The Bible says little more about bays. ResForge’s template shows only Speed (as the launch speed), AmmoType, Inaccuracy, Sound, the four flag fields, Recoil, the two burst fields and MaxAmmo for them, besides the first five fields, and hides the rest; Nova’s own bays leave the hidden fields at `0` or `-1`.",
+  "A ship’s gun and turret limits (MaxGun and MaxTur in the [[shïp]]) count outfits, not weapons: the launcher’s [[oütf]] needs Flags bit `0x0001` to count as a fixed gun or `0x0002` to count as a turret."
+ ]
+}

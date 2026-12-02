@@ -1,0 +1,254 @@
+{
+ "type": "flët",
+ "title": "Fleet",
+ "about": "A flagship with escorts that EV can bring into a system as one group.",
+ "summary": [
+  "A fleet is a lead ship plus up to four kinds of escort, each with a minimum and maximum count, all flying for one government. EV creates fleets at random in the systems the fleet’s `LinkSyst` allows, which is how pirate packs and naval task forces turn up.",
+  "A [[sÿst]] can also ask for a fleet by putting minus the fleet’s ID in one of its `DudeTypes`. That fleet then appears there a set share of the time instead of by chance."
+ ],
+ "size": 30,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "EV allows 128 fleets (`MaxFleets`), IDs 128 to 255. A system calls on one with a `DudeTypes` value of −128 to −255."
+ },
+ "linked": [
+  {
+   "type": "sÿst",
+   "id": "any system with −ID in its DudeTypes",
+   "what": "systems that call on this fleet directly"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Flagship",
+   "label": "LeadShipType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The fleet’s lead ship, by [[shïp]] ID."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Escort type 1",
+   "label": "EscortType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The first kind of escort, by [[shïp]] ID. Every escort slot needs a real ship ID even when you don’t use it; give an unused slot any valid ship and set its minimum and maximum to `0`."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Escort type 2",
+   "label": "EscortType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The second kind of escort, by [[shïp]] ID. Same rule: a valid ship even when unused."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Escort type 3",
+   "label": "EscortType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The third kind of escort, by [[shïp]] ID."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Escort type 4",
+   "label": "EscortType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The fourth kind of escort, by [[shïp]] ID."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Minimum 1",
+   "label": "Min",
+   "desc": "The fewest escorts of type 1 the fleet brings. `0` allows none."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Minimum 2",
+   "label": "Min",
+   "desc": "The fewest escorts of type 2."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Minimum 3",
+   "label": "Min",
+   "desc": "The fewest escorts of type 3."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Minimum 4",
+   "label": "Min",
+   "desc": "The fewest escorts of type 4."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Maximum 1",
+   "label": "Max",
+   "desc": "The most escorts of type 1 the fleet brings; EV picks a number between the minimum and this. Set both to `0` for a slot you don’t use."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Maximum 2",
+   "label": "Max",
+   "desc": "The most escorts of type 2."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Maximum 3",
+   "label": "Max",
+   "desc": "The most escorts of type 3."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Maximum 4",
+   "label": "Max",
+   "desc": "The most escorts of type 4."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no government"
+    ]
+   ],
+   "desc": "The government every ship in the fleet flies for, by [[gövt]] ID, or `-1` for none."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Where it appears",
+   "label": "LinkSyst",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "any system"
+    ],
+    [
+     "128–1127",
+     "this one system, by ID"
+    ],
+    [
+     "10000 + n",
+     "any system of government n (n counts from 0, so 10000 is [[gövt]] 128)"
+    ],
+    [
+     "15000 + n",
+     "any system of an ally of government n"
+    ],
+    [
+     "20000 + n",
+     "any system not of government n"
+    ],
+    [
+     "25000 + n",
+     "any system of an enemy of government n"
+    ]
+   ],
+   "desc": "Which systems EV may create the fleet in at random. Government codes take the government’s place in the list, not its ID: add 10000, 15000, 20000 or 25000 to ID − 128. The Bible prints the government ranges as 10000–10063 and so on here, though EV has 128 governments and its other fields allow up to 10127."
+  }
+ ],
+ "mistakes": [
+  "Leaving an unused escort slot at `-1` or `0`. Give it a real ship and set its minimum and maximum to `0`.",
+  "Writing a government code with the government’s ID, such as 10128 for government 128. The code adds its place in the list: 10000.",
+  "A minimum larger than the maximum.",
+  "Using a fleet’s ID in a [[sÿst]]’s `DudeTypes` without the minus sign; a positive value there means a [[düde]].",
+  "Putting a dude that brings fleets into a [[mïsn]]. The Bible warns this makes EV misbehave; missions should use plain single-ship dudes.",
+  "Too many ships. A system holds at most 36 ships at once (`MaxShipsInSystem`), and a big fleet eats into that."
+ ],
+ "port": [
+  "All fifteen fields go to the same offsets in Nova’s flët. Ship IDs carry over, except 191 (the escape pod), which becomes 895 as in the TCs. Government codes keep their values, since Nova uses the same 10000 + n form.",
+  "EV fleets have no mission bit, so the porter writes Nova’s `AppearOn` test empty and the fleet can always appear. The hail quote and flags stay as the TC has them, or unset in a new record."
+ ]
+}

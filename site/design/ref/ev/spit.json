@@ -1,0 +1,32 @@
+{
+ "type": "spït",
+ "title": "Sprite count",
+ "about": "The number of sprites in EV’s graphics file, used for the loading bar.",
+ "summary": [
+  "A spït record holds one number: how many sprites the graphics file contains. EV reads it at startup to pace the progress bar it shows while loading sprites.",
+  "It plays no part in finding or drawing sprites; that is the job of each [[spïn]]."
+ ],
+ "size": 2,
+ "ids": {
+  "first": 128,
+  "last": 128,
+  "count": 1,
+  "text": "EV reads only `spït` 128, kept in the EV Graphics file. No other ID means anything."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Total sprites",
+   "label": "TotalSprites",
+   "desc": "How many sprites EV Graphics holds, as a plain count. EV uses it only for the startup progress bar. In EV 1.0.5 it’s 1462. The Bible doesn’t say what happens when the number is wrong, or whether a plug-in’s sprites should be added to it."
+  }
+ ],
+ "mistakes": [
+  "Expecting the count to limit how many sprites EV loads, or raising it to make room for new ones. A new sprite needs a [[spïn]] record and its pictures; this number only paces the loading bar.",
+  "Using an ID other than 128. EV looks at no other spït."
+ ],
+ "port": [
+  "Left out. Nova has no use for a sprite count, so the porter drops spït records and lists them in the plug-in’s notes."
+ ]
+}

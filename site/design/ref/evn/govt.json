@@ -1,0 +1,645 @@
+{
+ "type": "gövt",
+ "title": "Government",
+ "about": "A government: who its friends and enemies are, how it treats the player, and the laws it enforces.",
+ "summary": [
+  "Every ship, stellar and system can belong to a government, and the government decides how they act: who they attack, whether they take bribes, what they think is illegal, and how much each crime counts against the player. The full name of the government is the resource’s name.",
+  "Friends and enemies are set by classes, not by government IDs. Each government belongs to up to four classes and names up to four classes as allies and four as enemies. Hurting a government pleases its enemies and angers its allies, who share what they know about the player.",
+  "The player has a legal record in each system. Crimes against a government’s ships add bad points by its penalties, and its crime tolerance decides when its warships attack and how the record is named (Citizen, Criminal, Public Enemy)."
+ ],
+ "size": 192,
+ "ids": {
+  "first": 128,
+  "last": 383,
+  "count": 256,
+  "text": "Nova has room for 256 governments, IDs 128 to 383; its own data uses 68, IDs 128 to 195. Government 128 has an extra job: in independent systems the game measures legal status by its crime tolerance. Many fields elsewhere name a government by its index (ID − 128) plus an offset, such as 10000–10255 for “systems of this government” in a [[flët]] or [[përs]] LinkSyst: 10002 means government 130. A [[shïp]]’s InherentGovt adds 1000 or 2000 to the ID instead."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "ID + 6872 (government 128 uses 7000)",
+   "what": "the greetings its ships give when hailed"
+  },
+  {
+   "type": "STR#",
+   "id": "6999",
+   "what": "the greetings of independent ships (the slot before government 128’s)"
+  },
+  {
+   "type": "STR ",
+   "id": "10000 + 10 × (ID − 127), and the next nine",
+   "what": "patches for the first ten greetings in its list (the Bible’s Appendix III; 10000–10009 patch the independent list)"
+  },
+  {
+   "type": "snd ",
+   "id": "1000 + 100 × voice type, and the next 29",
+   "what": "the voices of its ships when they escort the player"
+  },
+  {
+   "type": "ïntf",
+   "id": "Interface",
+   "what": "the status bar while the player flies one of its ship types"
+  },
+  {
+   "type": "PICT",
+   "id": "News picture (default 9000)",
+   "what": "the background of the news on its stellars"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Voice",
+   "label": "VoiceType",
+   "values": [
+    [
+     "-1",
+     "no speech"
+    ],
+    [
+     "0 to 7",
+     "voice type 0–7; each ship picks odd or even sounds for itself"
+    ],
+    [
+     "1000 to 1007",
+     "voice type 0–7, odd-numbered sounds only"
+    ],
+    [
+     "2000 to 2007",
+     "voice type 0–7, even-numbered sounds only"
+    ]
+   ],
+   "desc": "The voice its ships speak with when they fly as the player’s escorts (escorts whose [[shïp]] type has this as its inherent attributes government). Voice type N uses `snd ` 1000 + 100 × N and the next 29: the first ten acknowledge an order, the next ten call a target, the last ten are victory calls. When one of those sets has an even number of sounds, each ship speaks only the odd-numbered or only the even-numbered ones, which is how Nova gives the same government male and female voices. Add 1000 or 2000 to choose odd or even for every ship. Ship types with no inherent attributes government always use voice type 0."
+  },
+  {
+   "at": 2,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "bits": [
+    [
+     "0x0001",
+     "Xenophobic",
+     "Its warships attack every ship that isn’t an ally. Use it for pirates and monsters."
+    ],
+    [
+     "0x0002",
+     "Nosy",
+     "Its ships enforce its laws away from home too: in systems that don’t belong to it or its allies, they attack the player if the player is a criminal there. Without it, the government only cares what the player does on its own ground."
+    ],
+    [
+     "0x0004",
+     "Always attacks player",
+     "Its ships attack the player whatever the player’s record."
+    ],
+    [
+     "0x0008",
+     "Immune to player",
+     "The player’s shots don’t hit its ships."
+    ],
+    [
+     "0x0010",
+     "Warships retreat",
+     "Its warships run when their shields fall below 25%. Without it they fight to the death."
+    ],
+    [
+     "0x0020",
+     "Ignored by other nosy governments",
+     "Nosy ships of governments not allied with it leave its ships alone when they’re under attack, instead of stepping in."
+    ],
+    [
+     "0x0040",
+     "Never attacks player",
+     "Its ships never attack the player, and the player’s weapons can’t hit them."
+    ],
+    [
+     "0x0080",
+     "Freighters half-jammed",
+     "Its freighters (AI types 1 and 2) get half of the inherent jamming its warships (AI type 3) have."
+    ],
+    [
+     "0x0100",
+     "Persons survive",
+     "Its [[përs]] ships, when destroyed, act as if their pilot got away in an escape pod, without showing one. ResForge’s template reads this as “persons don’t stay dead”."
+    ],
+    [
+     "0x0200",
+     "Warships take bribes",
+     "The player can bribe its warships."
+    ],
+    [
+     "0x0400",
+     "Can’t be hailed",
+     "The player can’t hail its ships. A ship type with this as its inherent attributes government passes the rule to every ship of that type."
+    ],
+    [
+     "0x0800",
+     "Derelicts",
+     "Its ships start out disabled. Other governments don’t care if the player attacks or boards them."
+    ],
+    [
+     "0x1000",
+     "Warships plunder",
+     "Its warships board and rob their enemies (except the player and mission ships) before destroying them."
+    ],
+    [
+     "0x2000",
+     "Freighters take bribes",
+     "The player can bribe its freighters."
+    ],
+    [
+     "0x4000",
+     "Stellars take bribes",
+     "The player can bribe its stellars."
+    ],
+    [
+     "0x8000",
+     "Greedy",
+     "Its ships that take bribes want a bigger share of the player’s cash, and its stellars always take bribes. Made for pirates."
+    ]
+   ],
+   "desc": "How its ships and stellars behave toward the player and others."
+  },
+  {
+   "at": 4,
+   "kind": "flags16",
+   "name": "Flags 2",
+   "label": "Flags2",
+   "bits": [
+    [
+     "0x0001",
+     "Not talkative",
+     "When the player hails its ships, the button to ask for help or beg for mercy is off and they say little."
+    ],
+    [
+     "0x0002",
+     "Minor on the map",
+     "The map treats it as a minor government when drawing political borders."
+    ],
+    [
+     "0x0004",
+     "No map borders",
+     "Its systems don’t count when the map draws political borders."
+    ],
+    [
+     "0x0008",
+     "No distress calls",
+     "Its ships don’t call for help and don’t answer hails with a greeting. A ship type with this as its inherent attributes government passes it on to all ships of that type."
+    ],
+    [
+     "0x0010",
+     "Roadside assistance",
+     "Its ships always repair or refuel the player for free."
+    ],
+    [
+     "0x0020",
+     "No hypergates",
+     "Its ships never use hypergates."
+    ],
+    [
+     "0x0040",
+     "Prefers hypergates",
+     "Its ships leave through hypergates rather than jumping out."
+    ],
+    [
+     "0x0080",
+     "Prefers wormholes",
+     "Its ships leave through wormholes rather than jumping out."
+    ],
+    [
+     "0x0100",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ]
+   ],
+   "desc": "Talking, the map, assistance, and gates."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Scan fine",
+   "label": "ScanFine",
+   "values": [
+    [
+     "1 and up",
+     "a fine of this many credits"
+    ],
+    [
+     "0",
+     "a warning, no fine"
+    ],
+    [
+     "-1 and below",
+     "that percentage of the player’s cash"
+    ]
+   ],
+   "desc": "What the government’s ships charge when a scan finds illegal cargo or outfits (not mission cargo) on a player who isn’t yet bad enough for them to attack. A positive number is a fine in credits, `0` is a warning only, and a negative number takes that percentage of the player’s cash: `-5` takes 5%."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Crime tolerance",
+   "label": "CrimeTol",
+   "desc": "How bad the player’s record may get before its warships attack. It also sets the scale of the player’s legal status in its systems: each Crime tolerance’s worth of good or bad points counts as 1 on the status scale (see notes). ResForge’s template describes it the second way, as a factor the record is divided by."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Smuggling penalty",
+   "label": "SmugPenalty",
+   "desc": "Bad points added to the player’s record when its ships catch the player carrying [[mïsn]] cargo it considers illegal (see Scan mask)."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Disabling penalty",
+   "label": "DisabPenalty",
+   "desc": "Bad points for disabling one of its ships."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Boarding penalty",
+   "label": "BoardPenalty",
+   "desc": "Bad points for boarding and robbing one of its ships."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Killing penalty",
+   "label": "KillPenalty",
+   "desc": "Bad points for destroying one of its ships."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Shooting penalty",
+   "label": "ShootPenalty",
+   "desc": "Meant as bad points for shooting one of its ships. The Bible says the game ignores it."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Starting record",
+   "label": "InitialRec",
+   "desc": "The player’s legal record in its systems at the start of a new game: `0` is neutral, positive is good, negative is bad. A [[chär]] can set a different start with its Govt and Status fields."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Maximum odds",
+   "label": "MaxOdds",
+   "desc": "How heavily outnumbered its ships will fight, ×100. The game adds up the strength of a ship’s enemies and of its friends (each [[shïp]]’s Strength, cut to between 30% and 100% by how its shields stand) and compares them. At `100` its ships attack only when they’re at least as strong as their enemies; at `200` they fight unless outnumbered more than 2 to 1; at `300`, 3 to 1. A [[sÿst]]’s reinforcement fleet is called when the odds pass the fleet government’s value."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Class 1",
+   "label": "Class1",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Puts the government in a class: any number you choose, used to group governments. Ally and Enemy fields, here and in other governments, name classes rather than governments. Sharing a class doesn’t make two governments allies by itself; the Bible says it takes an Ally field naming that class on one of the two. `-1` for unused. `0` is a real class (Nova uses classes 0 to 55), so don’t use it to mean “none”. Some [[oütf]] mods also name classes: maps of a class, the reinforcement inhibitor and the IFF scrambler."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Class 2",
+   "label": "Class2",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another class the government belongs to, like Class 1. `-1` for unused."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Class 3",
+   "label": "Class3",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another class the government belongs to, like Class 1. `-1` for unused."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Class 4",
+   "label": "Class4",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another class the government belongs to, like Class 1. `-1` for unused."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Ally 1",
+   "label": "Ally1",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "A class this government is allied with: every government with this number in a Class field counts as a friend. Allies share news of the player’s crimes, so attacking one angers them all. `-1` for unused."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Ally 2",
+   "label": "Ally2",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another allied class, like Ally 1. `-1` for unused."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Ally 3",
+   "label": "Ally3",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another allied class, like Ally 1. `-1` for unused."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Ally 4",
+   "label": "Ally4",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another allied class, like Ally 1. `-1` for unused."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Enemy 1",
+   "label": "Enemy1",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "A class this government is at war with: every government with this number in a Class field is an enemy. Hurting a government pleases its enemies, and helping it angers them. `-1` for unused."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Enemy 2",
+   "label": "Enemy2",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another enemy class, like Enemy 1. `-1` for unused."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Enemy 3",
+   "label": "Enemy3",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another enemy class, like Enemy 1. `-1` for unused."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Enemy 4",
+   "label": "Enemy4",
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another enemy class, like Enemy 1. `-1` for unused."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Skill",
+   "label": "SkillMult",
+   "desc": "A percentage applied to the skill of its pilots. `100` leaves them as good as anyone flying the same ship, `50` makes them half as skilled, `150` half as skilled again. More skill gets more speed and acceleration out of the same ship. Values below 1 are ignored."
+  },
+  {
+   "at": 50,
+   "kind": "hex16",
+   "name": "Scan mask",
+   "label": "ScanMask",
+   "desc": "Which goods this government outlaws. Each bit is a category you define: if any bit set here is also set in the ScanMask of a [[mïsn]]’s cargo, an [[oütf]] or a [[jünk]] commodity, this government treats it as illegal. `0` if it outlaws nothing."
+  },
+  {
+   "at": 52,
+   "kind": "text",
+   "size": 16,
+   "name": "Comm name",
+   "label": "CommName",
+   "desc": "A short name for its ships, shown when the player hails one. Up to 15 characters."
+  },
+  {
+   "at": 68,
+   "kind": "text",
+   "size": 16,
+   "name": "Target code",
+   "label": "TargetCode",
+   "desc": "A short code shown on the target display when one of its ships is targeted. Up to 15 characters; Nova’s own codes start with a space (“ Fed.”)."
+  },
+  {
+   "at": 84,
+   "kind": "bits64",
+   "name": "Require",
+   "label": "Require",
+   "desc": "Bits the player must have to land on any of its stellars, for travel permits and the like. For every bit set here, at least one of the Contribute fields of the player’s [[shïp]], their [[oütf]] items or an active [[ränk]] must have the same bit; otherwise the government’s stellars turn the player away. The Bible shows it as two fields, which together make one 64-bit mask. All zeros for no requirement."
+  },
+  {
+   "at": 92,
+   "kind": "int16",
+   "name": "Jamming 1",
+   "label": "InhJam1",
+   "desc": "Inherent jamming against weapons of jamming type 1, from `0` to `100` percent. A ship type gets this from its inherent attributes government (see [[shïp]]). Flag `0x0080` halves it for the government’s freighters."
+  },
+  {
+   "at": 94,
+   "kind": "int16",
+   "name": "Jamming 2",
+   "label": "InhJam2",
+   "desc": "Inherent jamming against jamming type 2, `0` to `100` percent."
+  },
+  {
+   "at": 96,
+   "kind": "int16",
+   "name": "Jamming 3",
+   "label": "InhJam3",
+   "desc": "Inherent jamming against jamming type 3, `0` to `100` percent."
+  },
+  {
+   "at": 98,
+   "kind": "int16",
+   "name": "Jamming 4",
+   "label": "InhJam4",
+   "desc": "Inherent jamming against jamming type 4, `0` to `100` percent."
+  },
+  {
+   "at": 100,
+   "kind": "text",
+   "size": 64,
+   "name": "Medium name",
+   "label": "MediumName",
+   "desc": "A middle-length name for the government, used mostly in the message that warns of its reinforcement fleet arriving. The full name is the resource’s name. Up to 63 characters."
+  },
+  {
+   "at": 164,
+   "kind": "color",
+   "name": "Colour",
+   "label": "Color",
+   "desc": "The government’s theme colour, as `00RRGGBB` like an HTML colour, used where the game shows the government, such as its territory on the map."
+  },
+  {
+   "at": 168,
+   "kind": "color",
+   "name": "Ship paint",
+   "label": "ShipColor",
+   "desc": "A colour to tint its ships, as `00RRGGBB`. `0` means no tint (the same as white, `00FFFFFF`). The Bible advises using it rarely: many colours of one ship type flying around at once looks messy."
+  },
+  {
+   "at": 172,
+   "kind": "int16",
+   "name": "Interface",
+   "label": "Interface",
+   "refs": [
+    [
+     128,
+     32767,
+     "ïntf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "below 128",
+     "ïntf 128"
+    ]
+   ],
+   "desc": "An [[ïntf]] status bar to use while the player flies a ship whose inherent attributes or inherent combat government is this one. Values below 128 count as 128."
+  },
+  {
+   "at": 174,
+   "kind": "int16",
+   "name": "News picture",
+   "label": "NewsPic",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "below 128",
+     "the standard picture, PICT 9000"
+    ]
+   ],
+   "desc": "A `PICT` behind the news window on its stellars. Below 128, the game uses the standard independent news picture, `PICT` 9000."
+  },
+  {
+   "at": 176,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  24,
+  32,
+  40,
+  8,
+  2
+ ],
+ "mistakes": [
+  "Putting two governments in the same class and expecting them to be allies. A class is only a label; an Ally field has to name it.",
+  "Leaving unused Class, Ally or Enemy fields at `0`. Class 0 is a real class, so the government joins it, or befriends or fights everyone in it. Use `-1`.",
+  "Using a government’s ID where another type wants its index. A LinkSyst of “systems of government 130” is `10002` (10000 + 130 − 128), not `10130`.",
+  "Relying on Shooting penalty. The game ignores it; use Disabling and Killing penalty.",
+  "Setting Require bits and forgetting to sell a matching outfit or give a rank with them, which locks the player out of every one of the government’s stellars.",
+  "Turning on Immune to player (`0x0008`) or Never attacks player (`0x0040`) for a government the player is meant to fight.",
+  "Expecting odd/even voices with an odd number of sounds in a set. The split only happens when a set has an even number.",
+  "Forgetting the greetings list at `STR#` ID + 6872, which ships of a [[düde]] with the generic-greetings info type (`0x8000`) draw from."
+ ],
+ "notes": [
+  "Legal status, worked through. The names come from the scales in the Bible’s Appendix II (the text is in `STR#` 134). The record is divided by the government’s crime tolerance: with Crime tolerance `10`, a player with 160 bad points is at 16 on the evil scale, a Criminal. The evil scale steps are 1 Minor Offender, 4 Offender, 16 Criminal, 64 Wanted Criminal, 256 Fugitive, 1024 Hunted Fugitive and 4096 Public Enemy; the good scale is 4 Citizen up to 4096 Virtuous Citizen.",
+  "Voices, worked through. Voice `2004` is voice type 4 with even sounds only: acknowledgements from `snd ` 1400–1409, target calls from 1410–1419, victory calls from 1420–1429, using the even-numbered ones.",
+  "Allies, worked through. Give the Federation Class 1 = `1`, Ally 1 = `1` and Enemy 1 = `2`, and the pirates Class 1 = `2`. Every government in class 1 is then a Federation ally, and every government in class 2 its enemy."
+ ]
+}

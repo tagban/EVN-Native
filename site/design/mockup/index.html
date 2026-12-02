@@ -16,6 +16,12 @@
   .scene .cruise2 { position: absolute; left: -80px; top: 72px; animation: cruise 23s linear infinite; animation-delay: -9s; }
   @keyframes cruise { to { transform: translateX(calc(100vw + 240px)); } }
   @media (prefers-reduced-motion: reduce) { .scene .cruise, .scene .cruise2 { animation: none; left: 8%; } }
+  /* the banner's game (script below): until it starts, or without it, the still picture above */
+  .scene .scene-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .scene.live > img, .scene.live > i { display: none; }
+  .scene .era { position: absolute; left: 10px; bottom: 9px; font: 10px/1 var(--f-head); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); background: rgba(0, 0, 0, .6); border: 1px solid var(--grid); padding: 4px 7px; cursor: pointer; user-select: none; }
+  .scene .era:hover { color: var(--text); border-color: var(--accent-dim); }
+  .scene .era[hidden] { display: none; }
   .port-text { grid-column: 1; grid-row: 2; padding: 22px 26px 26px; border-right: 1px solid var(--grid); }
   .port-text h1 { margin: 10px 0 12px; }
   .port-text .lede { margin: 0 0 12px; }
@@ -34,7 +40,24 @@
   .plat p { margin: 0; color: #cfcfd4; font-size: 13px; }
   .plat .btn { margin-top: 6px; }
   .plat p.fine { font-size: 11.5px; color: var(--text-mute); }
+  .plat .btn + .btn { margin-top: 0; }
+  .plat .chip.preview { color: var(--ported); border-color: #4a3600; }
+  .plat.mine { background: linear-gradient(180deg, var(--accent-dim), transparent 120px); }
+  .plat .yours { font: 10.5px/1 var(--f-head); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
   .mobile-note { padding: 12px 18px; border-top: 1px solid var(--grid); font-size: 12.5px; color: var(--text-dim); }
+  .plate .chip.tag { text-decoration: none; color: var(--text); white-space: nowrap; }
+  .plate .chip.tag:hover { border-color: var(--accent-dim); }
+  .plate .chip.tag[hidden] { display: none; }
+  .ed { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .ed-about { padding: 18px; border-right: 1px solid var(--grid); display: grid; gap: 10px; align-content: start; }
+  .ed-about p { margin: 0; color: #cfcfd4; font-size: 13.5px; }
+  .ed-list { margin: 0; padding-left: 18px; color: #cfcfd4; font-size: 13px; display: grid; gap: 5px; }
+  .ed-dl { padding: 18px; display: grid; gap: 8px; align-content: start; }
+  .ed-dl h3 { font-size: 15px; }
+  .ed-dl p { margin: 0; font-size: 13px; color: #cfcfd4; }
+  .ed-dl p.fine { font-size: 11.5px; color: var(--text-mute); }
+  .ed-btns { display: grid; gap: 8px; }
+  .ed-dl [hidden], .ed-dl .btn[hidden] { display: none; }
   .ms .bar { grid-template-columns: 34px 1fr 120px; }
   .ms .bar .lbl { color: var(--text); }
   .ms .bar .v { text-align: left; font-family: var(--f-ui); }
@@ -123,7 +146,8 @@
     .port-text { grid-row: 2; border-right: 0; padding: 18px 16px 8px; }
     .port-btns { grid-column: 1; grid-row: 3; padding: 8px 12px 16px; background: none; }
     .port-btns .where, .port-btns .rule { display: none; }
-    .two, .plats, .games, .thanks { grid-template-columns: 1fr; }
+    .two, .plats, .games, .thanks, .ed { grid-template-columns: 1fr; }
+    .ed-about { border-right: 0; border-bottom: 1px solid var(--grid); }
     .makers { grid-template-columns: 1fr; }
     .games { grid-template-columns: 1fr 1fr; gap: 10px; }
     .game .viewport { height: 96px; }
@@ -146,15 +170,15 @@
     <a href="index.html" aria-current="page">Home</a>
     <a href="archive.html">Archive</a>
     <a href="library-doc.html">Library</a>
-    <a href="#">Docs</a>
-    <a href="#" class="mute">EV Edit<span class="soon">later</span></a>
+    <a href="docs.html">Docs</a>
+    <a href="#evedit">EV Edit</a>
   </nav>
   <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
   <a class="btn red get" href="#download">Get the launcher</a>
   <button class="btn menu-btn" aria-expanded="false">Menu</button>
   <div class="menu-panel">
     <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
-    <a class="btn block" href="index.html">Home</a><a class="btn block" href="archive.html">Archive</a><a class="btn block" href="library-doc.html">Library</a><a class="btn block" href="#">Docs</a><a class="btn block red" href="#download">Get the launcher</a>
+    <a class="btn block" href="index.html">Home</a><a class="btn block" href="archive.html">Archive</a><a class="btn block" href="library-doc.html">Library</a><a class="btn block" href="docs.html">Docs</a><a class="btn block" href="#evedit">EV Edit</a><a class="btn block red" href="#download">Get the launcher</a>
   </div>
 </div></header>
 
@@ -168,6 +192,8 @@
       <img class="station" data-art="station-b" alt="">
       <i class="cruise" data-ship="starliner" data-f="90"></i>
       <i class="cruise2" data-ship="viper" data-f="90" data-s="1"></i>
+      <canvas class="scene-cv"></canvas>
+      <span class="era" hidden></span>
     </div>
     <div class="port-text">
       <p class="kicker">EVN-Native · open source · MIT</p>
@@ -181,9 +207,9 @@
       <div class="rule"></div>
       <a class="btn block" href="archive.html">Archive <span class="sub">1,962 files</span></a>
       <a class="btn block" href="library-doc.html">Library <span class="sub">Bibles, guides</span></a>
-      <a class="btn block" href="#">Plug-in docs</a>
+      <a class="btn block" href="docs.html">Plug-in docs <span class="sub">types, default IDs</span></a>
       <a class="btn block" href="#news">News</a>
-      <a class="btn block" aria-disabled="true">EV Edit <span class="sub">later</span></a>
+      <a class="btn block" href="#evedit" id="ed-hero">EV Edit <span class="sub">coming soon</span></a>
       <div class="rule"></div>
       <a class="btn block" href="https://github.com/tagban/EVN-Native">Source on GitHub</a>
       <p class="where">You are docked at evedit.net. Its ships and worlds are EV Nova's own, by ATMOS.</p>
@@ -193,33 +219,73 @@
 
 <section class="wrap section" id="download">
   <div class="frame"><div class="in">
-    <div class="plate"><span class="led"></span><h2>Get the launcher</h2><span class="dim">It downloads the game and builds it for your machine</span></div>
-    <div class="plats">
-      <div class="plat">
-        <h3>macOS <span class="chip">first</span></h3>
-        <p>Apple silicon and Intel, macOS 11 or later. The launcher downloads EV Nova Community Edition (88 MB) and builds the game in a minute or two. After that, no connection is needed.</p>
-        <a class="btn red block" href="https://github.com/tagban/EVN-Native/releases/latest">Download for macOS <span class="sub">GitHub</span></a>
-        <p class="fine">From the latest release: <span class="mono">EV-Nova-&lt;version&gt;-mac.zip</span>, signed and notarized. The launcher checks there for newer versions as it opens.</p>
+    <div class="plate"><span class="led"></span><h2>Get the launcher</h2><a class="chip tag" id="dl-tag" hidden></a><span class="dim">It downloads the game and builds it for your machine</span></div>
+    <!-- The buttons go to the files on the latest GitHub release (EV-Nova-<version>-mac.zip,
+         -windows-setup.exe, -linux.AppImage, -linux.deb), found by the script below; until it
+         answers, or if it doesn't, they go to the release's page. This computer's platform comes first. -->
+    <div class="plats" id="plats">
+      <div class="plat" data-os="mac">
+        <h3>macOS <span class="chip">Apple silicon and Intel</span></h3>
+        <p>macOS 11 or later, signed and notarized by Apple. The launcher downloads EV Nova Community Edition (88 MB) and builds the game in a minute or two. After that, no connection is needed.</p>
+        <a class="btn block" data-file="-mac.zip" href="https://github.com/tagban/EVN-Native/releases/latest">Download for macOS <span class="sub">.zip</span></a>
       </div>
-      <div class="plat">
-        <h3>Windows <span class="chip">after macOS</span></h3>
-        <p>The same launcher and the same game, built with clang, or with zig if the machine has no compiler.</p>
-        <a class="btn block" aria-disabled="true">Planned</a>
+      <div class="plat" data-os="windows">
+        <h3>Windows <span class="chip preview">Preview</span></h3>
+        <p>Not yet run on a real Windows PC. It builds the game on your computer, and the first time it downloads its own compiler (zig).</p>
+        <a class="btn block" data-file="-windows-setup.exe" href="https://github.com/tagban/EVN-Native/releases/latest">Download for Windows <span class="sub">installer</span></a>
+        <p class="fine">The installer isn’t code-signed yet, so Windows says “Windows protected your PC”. Choose More info, then Run anyway.</p>
       </div>
-      <div class="plat">
-        <h3>Linux <span class="chip">after Windows</span></h3>
-        <p>An AppImage, then packages. Your plug-ins and pilots live in <span class="mono">~/EV Nova</span> on every desktop.</p>
-        <a class="btn block" aria-disabled="true">Planned</a>
+      <div class="plat" data-os="linux">
+        <h3>Linux <span class="chip preview">Preview</span></h3>
+        <p>Not yet run on a real Linux machine. It builds the game on your computer. Your plug-ins and pilots live in <span class="mono">~/EV Nova</span>, as on every desktop.</p>
+        <a class="btn block" data-file="-linux.AppImage" href="https://github.com/tagban/EVN-Native/releases/latest">AppImage <span class="sub">any distribution</span></a>
+        <a class="btn block" data-file="-linux.deb" href="https://github.com/tagban/EVN-Native/releases/latest">.deb <span class="sub">Debian, Ubuntu</span></a>
+        <p class="fine">Music and movies need GStreamer: the .deb recommends <span class="mono">gstreamer1.0-plugins-base</span>, <span class="mono">-good</span> and <span class="mono">-libav</span>.</p>
       </div>
     </div>
-    <div class="mobile-note">iOS, iPadOS and Android are planned once the desktop game is playable. Phones can't compile, so those apps come prebuilt.</div>
+    <div class="mobile-note">Every file is on <a href="https://github.com/tagban/EVN-Native/releases/latest">the latest release on GitHub</a>. iOS, iPadOS and Android are planned once the desktop game is playable. Phones can’t compile, so those apps come prebuilt.</div>
   </div></div>
 </section>
+
+<section class="wrap section" id="evedit">
+  <div class="frame"><div class="in">
+    <div class="plate"><span class="led"></span><h2>EV Edit</h2><a class="chip tag" id="ed-tag" hidden></a><span class="dim">The plug-in editor for EV, EV Override and EV Nova</span></div>
+    <!-- The buttons go to the files on EV Edit's newest GitHub release (EVEdit-<version>-mac.zip,
+         -windows-setup.exe, -linux.AppImage, -linux.deb), found by the end of their names. Until a
+         release has them, the section says it's coming, and no button is shown. -->
+    <div class="ed">
+      <div class="ed-about">
+        <p>EV Edit opens a plug-in in any form it comes in (<span class="mono">.rez</span>, <span class="mono">.evn</span>, <span class="mono">.evo</span>, <span class="mono">.ev</span>, or a Mac file with its resource fork) and saves it in that same form. Each resource is a form with every field named. Every change can be undone, and nothing is written until you save.</p>
+        <ul class="ed-list">
+          <li>Sprites play, go out as PNG sheets and come back, change colour, and get HD frames for big screens.</li>
+          <li>The sprite spinner turns one picture of a ship from above into the frames each game turns it with.</li>
+          <li>Ships, weapons and sprites copy in from other plug-ins, with their makers credited.</li>
+          <li>Claude, Gemini and other assistants can drive it, through the same commands as the window.</li>
+        </ul>
+        <p class="dim" style="font-size:12.5px">What every field means is in the <a href="docs.html">plug-in docs</a>, and every ID the games use is under <a href="ids.html">Default IDs</a>.</p>
+      </div>
+      <div class="ed-dl">
+        <h3>Download</h3>
+        <p id="ed-soon">Coming soon. The first early version isn’t out yet; its downloads will be here. <a href="https://github.com/tagban/EVEdit-Native">Follow it on GitHub</a>.</p>
+        <div class="ed-btns" id="ed-btns" hidden>
+          <a class="btn block" data-file="-mac.zip" data-os="mac" hidden>macOS <span class="sub">.zip</span></a>
+          <a class="btn block" data-file="-windows-setup.exe" data-os="windows" hidden>Windows <span class="sub">installer</span></a>
+          <a class="btn block" data-file="-linux.AppImage" data-os="linux" hidden>Linux <span class="sub">AppImage</span></a>
+          <a class="btn block" data-file="-linux.deb" data-os="linux" hidden>Linux <span class="sub">.deb</span></a>
+          <p class="fine" id="ed-early">An early version: keep a copy of a plug-in before you save over it.</p>
+          <p class="fine">Source and every file: <a id="ed-rel" href="https://github.com/tagban/EVEdit-Native/releases">EV Edit’s releases on GitHub</a>.</p>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
 
 <section class="wrap section two">
   <div class="frame" id="news"><div class="in">
     <div class="plate"><span class="led"></span><h2>News</h2><a class="dim" href="#" style="font-size:12px">All news</a></div>
     <ul class="news">
+      <li><time datetime="2026-12-01">2026-12-01</time><h3>Windows and Linux, as previews</h3><p>Version 0.1.1 adds <a href="#download">a Windows installer, and a Linux AppImage and .deb</a>, beside the macOS app. They’re previews: neither has run on a real Windows or Linux machine yet. Like the Mac app, they build the game on your computer. And the game now loads the archive’s <span class="mono">.evn</span>, <span class="mono">.evo</span> and <span class="mono">.ev</span> files as they download.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>The macOS launcher, v0.1.0</h3><p>The first release is <a href="https://github.com/tagban/EVN-Native/releases/latest">on GitHub</a>: one app for Apple silicon and Intel, macOS 11 or later, signed and notarized. It gets EV Nova Community Edition and builds the game on your Mac, and it checks GitHub for newer versions as it opens. The archive’s pages now list every add-on.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>M3 done; M4 and M5 under way</h3><p>Nova plays as normal, so M3 is done. Opening a Mac pilot moves to M5, with the other Mac files. The macOS launcher is built, signed and notarized, with updates next; it isn’t released yet. Nova’s whole add-on archive is converted, and EV and EV Override plug-ins are being ported for their TCs: the <a href="#porting">porting tracker</a> shows how far.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>M3: Nova plays</h3><p>Landing, the spaceport, trading, outfitting, hyperspace and combat all work in a window, and EV Classic and EV Override run as TCs. Still to come: the movies, opening Mac pilots, and music on Windows and Linux.</p></li>
@@ -235,7 +301,7 @@
       <div class="bar"><span class="lbl">M1</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Boot: reaches the main menu, headless</span></div>
       <div class="bar"><span class="lbl">M2</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">First frame in a window, mouse and keyboard</span></div>
       <div class="bar"><span class="lbl">M3</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Playable: flying, landing, missions, sound, movies, TCs</span></div>
-      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill next" style="width:80%;display:block"></span></span><span class="v">now</span><span class="name">The macOS launcher: <a href="#download">v0.1.0 released</a>, with updates from GitHub</span></div>
+      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill next" style="width:80%;display:block"></span></span><span class="v">now</span><span class="name">The launcher: <a href="#download">out for macOS</a>, with Windows and Linux as previews</span></div>
       <div class="bar"><span class="lbl">M5</span><span class="track"><span class="fill next" style="width:50%;display:block"></span></span><span class="v">now</span><span class="name">Plug-ins: Nova’s archive converted; EV and EV Override plug-ins being ported for their TCs. <a href="#porting">The porting tracker</a></span></div>
     </div>
   </div></div>
@@ -324,7 +390,7 @@
     </div>
     <div><h3>Project</h3><a href="#download">Launcher</a><a href="#news">News</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#">The plan</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
     <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="library-doc.html">Library</a><a href="#">index.json</a><a href="#">Mirror on archive.org</a></div>
-    <div><h3>Make plug-ins</h3><a href="#">Plug-in format</a><a href="#">Nova's resource types</a><a href="#">EV Edit (later)</a></div>
+    <div><h3>Make plug-ins</h3><a href="docs.html">Resource types</a><a href="ids.html">Default IDs</a><a href="#evedit">EV Edit</a></div>
   </div>
 </footer>
 </div>
@@ -382,6 +448,385 @@ function porting(data, sample) {
 porting(SAMPLE_PORTING, true);
 if (PORTING.live) fetch(PORTING.url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
   .then(d => { if (d && d.format === 1 && Array.isArray(d.archives)) porting(d, false); }).catch(() => {});
+// The banner: one of the three games each time, in turn (EV, then EV Override, then Nova), with that
+// game's own planets, moons, stations and ships (extract_art.py writes them, and era/eras.json).
+// Ships fly in, land (shrinking onto the planet or station, as in the game), wait, take off and
+// leave, and others take their places. Now and then a fighter chases another across, firing that
+// game's own beams. The planets turn slowly. With reduced motion it's one still picture.
+(function banner() {
+  const box = document.querySelector('.scene'), cv = box && box.querySelector('.scene-cv');
+  if (!cv || !cv.getContext || !window.fetch) return;
+  const ORDER = ['ev', 'evo', 'evn'];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Each time this page opens it's the next game in turn, counted in localStorage (a reload counts:
+  // keeping one game for the whole tab, as sessionStorage did, showed one game every time).
+  // ?era=ev, evo or evn picks one without moving the count.
+  let pick = new URLSearchParams(location.search).get('era');
+  if (!ORDER.includes(pick)) {
+    let n = Math.floor(Math.random() * 3);
+    try {
+      const v = localStorage.getItem('evn-era-n');
+      n = v === null ? 0 : (parseInt(v, 10) || 0);
+      localStorage.setItem('evn-era-n', String((n + 1) % 3));
+    } catch (e) { /* storage off: a game at random */ }
+    pick = ORDER[((n % 3) + 3) % 3];
+  }
+  const label = box.querySelector('.era');
+  let eras = null, scene = null;
+  fetch(ART + 'era/eras.json').then(r => (r.ok ? r.json() : null)).then(d => {
+    if (!d || !d[pick]) return;
+    eras = d; scene = run(pick);
+    if (label) label.addEventListener('click', () => {
+      pick = ORDER[(ORDER.indexOf(pick) + 1) % 3];   // this page only
+      if (scene) scene.stop();
+      scene = run(pick);
+    });
+  }).catch(() => {});
+
+  const rand = a => a[Math.floor(Math.random() * a.length)];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const imgs = {};
+  const load = src => imgs[src] || (imgs[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }));
+  const angTo = (x, y) => (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;      // 0 = north, clockwise
+  const diff = (a, b) => ((b - a + 540) % 360) - 180;
+
+  // A planet that turns: its surface slides across the disc as on a globe, taken from where the
+  // sprite is well lit, and shaded as the sprite is, so a lit side stays lit.
+  function globe(img) {
+    const w = img.naturalWidth, h = img.naturalHeight, N = w * h;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    let sd;
+    try { sd = g.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+    const out = g.createImageData(w, h), od = out.data;
+    let x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (sd[(y * w + x) * 4 + 3] > 128) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 - x0 < 12 || y1 - y0 < 12) return null;
+    const cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2, rx = (x1 - x0 + 1) / 2, ry = (y1 - y0 + 1) / 2;
+    // shading: luminance blurred over a fifth of the disc, weighted by coverage
+    const L = new Float32Array(N), A = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const a = sd[i * 4 + 3] / 255; A[i] = a; L[i] = a * (0.3 * sd[i * 4] + 0.59 * sd[i * 4 + 1] + 0.11 * sd[i * 4 + 2]) / 255; }
+    const blur = (src, r) => {
+      const t = new Float32Array(N), o = new Float32Array(N);
+      for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x < w + r; x++) { if (x + r < w && x + r >= 0) s += src[y * w + x + r]; if (x - r - 1 >= 0 && x - r - 1 < w) s -= src[y * w + x - r - 1]; if (x >= 0 && x < w) t[y * w + x] = s; } }
+      for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y < h + r; y++) { if (y + r < h && y + r >= 0) s += t[(y + r) * w + x]; if (y - r - 1 >= 0 && y - r - 1 < h) s -= t[(y - r - 1) * w + x]; if (y >= 0 && y < h) o[y * w + x] = s; } }
+      return o;
+    };
+    const rb = Math.max(2, Math.round(Math.min(rx, ry) / 5)), BL = blur(L, rb), BA = blur(A, rb), S = new Float32Array(N);
+    for (let i = 0; i < N; i++) S[i] = BA[i] > 0.01 ? BL[i] / BA[i] : 0;
+    const lon = new Float32Array(N), crx = new Float32Array(N), edge = new Float32Array(N), inside = new Uint8Array(N);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, r2 = nx * nx + ny * ny;
+      if (r2 >= 0.995 || sd[i * 4 + 3] < 8) continue;
+      const cl = Math.sqrt(1 - Math.min(1, ny * ny));
+      inside[i] = 1; lon[i] = Math.asin(Math.max(-1, Math.min(1, nx / cl))); crx[i] = cl * rx;
+      const r = Math.sqrt(r2); edge[i] = r < 0.84 ? 0 : r > 0.97 ? 1 : (r - 0.84) / 0.13;
+    }
+    // the longitudes to take the surface from: along the equator, where it's at least half as lit as the brightest
+    const ey = Math.min(h - 1, Math.max(0, Math.round(cy - 0.5)));
+    let top = 0, a = 9, b = -9;
+    for (let x = x0; x <= x1; x++) top = Math.max(top, S[ey * w + x]);
+    for (let x = x0; x <= x1; x++) { const i = ey * w + x; if (inside[i] && S[i] >= 0.55 * top) { a = Math.min(a, lon[i]); b = Math.max(b, lon[i]); } }
+    a = Math.max(a, -1.35); b = Math.min(b, 1.35);
+    if (!(b - a > 0.7)) { a = -1.2; b = 1.2; }
+    const span = b - a;
+    od.set(sd);
+    const acc = new Float32Array(3);
+    const take = (i, y, pp, ww) => {
+      let sx = Math.round(cx + crx[i] * Math.sin(a + pp) - 0.5);
+      if (sx < 0) sx = 0; else if (sx >= w) sx = w - 1;
+      let j = y * w + sx; if (sd[j * 4 + 3] < 128) j = i;
+      const f = ww * Math.min(2.6, S[i] / Math.max(S[j], 0.05));
+      acc[0] += sd[j * 4] * f; acc[1] += sd[j * 4 + 1] * f; acc[2] += sd[j * 4 + 2] * f;
+    };
+    return {
+      canvas: c,
+      turn(t) {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (!inside[i]) continue;
+          // two copies of the surface, half a band apart, each fading out where it wraps round
+          let p1 = (lon[i] + t - a) % span; if (p1 < 0) p1 += span;
+          let p2 = p1 + span / 2; if (p2 >= span) p2 -= span;
+          const w1 = 1 - Math.abs(2 * p1 / span - 1), e = edge[i], q = 1 - e;
+          acc[0] = acc[1] = acc[2] = 0;
+          take(i, y, p1, w1); take(i, y, p2, 1 - w1);
+          od[i * 4] = q * Math.min(255, acc[0]) + e * sd[i * 4];
+          od[i * 4 + 1] = q * Math.min(255, acc[1]) + e * sd[i * 4 + 1];
+          od[i * 4 + 2] = q * Math.min(255, acc[2]) + e * sd[i * 4 + 2];
+        }
+        g.putImageData(out, 0, 0);
+      },
+    };
+  }
+
+  function run(g) {
+    const E = eras[g], K = E.scale, smooth = K === 1, ctx = cv.getContext('2d');
+    if (label) { label.textContent = `${E.name} · ${E.year}`; label.hidden = false; label.title = 'Show another game'; }
+    let W = 0, H = 0, live = true, shown = true, T = 0, last = performance.now(), nextPatrol = rnd(4, 7), nextShip = 0;
+    const bodies = [], ships = [], beams = [], sparks = [];
+    function size() {
+      const r = box.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.max(1, r.width); H = Math.max(1, r.height);
+      cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      const narrow = W < 560;
+      for (const b of bodies) {
+        const [fx, fy] = narrow ? b.posN : b.pos;
+        b.x = fx * W; b.y = fy * H;
+        b.s = b.kind === 'planet' ? (smooth ? Math.max(0.8, Math.min(1.7, H * 0.84 / b.img.naturalHeight)) : K * (narrow ? 1 : 1.15))
+          : b.kind === 'moon' ? (smooth ? 1 : K) : (smooth ? 0.9 : K);
+        b.r = b.img.naturalWidth * b.s / 2;
+      }
+    }
+    const kinds = [['planet', E.planets, [0.66, 0.5], [0.7, 0.42]], ['moon', E.moons, [0.15, 0.27], [0.12, 0.22]], ['station', E.stations, [0.39, 0.76], [0.28, 0.8]]];
+    Promise.all(kinds.map(([, list]) => list.length ? load(ART + rand(list).file) : null)).then(found => {
+      if (!live) return;
+      found.forEach((img, k) => {
+        if (!img) return;
+        const [kind, , pos, posN] = kinds[k];
+        const gl = kind !== 'station' ? globe(img) : null;
+        bodies.push({ kind, img, pos, posN, gl, spin: kind === 'moon' ? 0.09 : smooth ? 0.035 : 0.06, at: 0 });
+      });
+      if (!bodies.length) return;
+      box.classList.add('live');
+      size();
+      for (const b of bodies) if (b.gl) b.gl.turn(0);
+      stage();
+      draw();
+      if (still) { Promise.all(ships.map(s => s.spr.ready)).then(() => { if (live) draw(); }); return; }
+      requestAnimationFrame(frame);
+    });
+    E.ships.forEach(s => load(ART + 'ship-' + s.ship + '.png'));
+
+    function sprite(name) {
+      const s = E.ships.find(x => x.ship === name) || { ship: name, size: SHIPS[name] ? SHIPS[name][0] : 32, frames: SHIPS[name] ? SHIPS[name][1] : 36 };
+      const o = { name, size: s.size, n: s.frames, img: null };
+      o.ready = load(ART + 'ship-' + name + '.png').then(i => { o.img = i; });
+      return o;
+    }
+    function stats(spr, fast) {
+      const z = spr.size * (smooth ? 1 : K);
+      const vmax = (fast ? 1.6 : 1) * Math.max(60, Math.min(170, 6000 / (z + 10)));
+      return { vmax, acc: vmax * 0.9, turn: Math.max(70, Math.min(220, 9000 / (z + 20))) };
+    }
+    function edgePoint(m) {
+      const side = Math.floor(Math.random() * 4);
+      return side === 0 ? [-m, rnd(0, H)] : side === 1 ? [W + m, rnd(0, H)] : side === 2 ? [rnd(0, W), -m] : [rnd(0, W), H + m];
+    }
+    function traffic(mode) {
+      const spr = sprite(rand(E.ships).ship), st = stats(spr, false), m = spr.size * (smooth ? 1 : K);
+      const ds = bodies.filter(b => b.kind !== 'moon' || Math.random() < 0.3), dest = rand(ds.length ? ds : bodies);
+      const s = { spr, ...st, v: 0, hd: 0, x: 0, y: 0, k: 1, state: 'in', t: 0, dest, kind: 'traffic' };
+      if (mode === 'docked') { s.state = 'docked'; s.t = rnd(0.5, 3); s.x = dest.x; s.y = dest.y; s.k = 0; }
+      else if (mode === 'near') {
+        const a = rnd(0, 360) * Math.PI / 180, d = dest.r + rnd(60, 140);
+        s.x = Math.max(m, Math.min(W - m, dest.x + Math.sin(a) * d)); s.y = Math.max(m / 2, Math.min(H - m / 2, dest.y - Math.cos(a) * d));
+        s.hd = angTo(dest.x - s.x, dest.y - s.y) + rnd(-40, 40); s.v = s.vmax * 0.5;
+      } else {
+        [s.x, s.y] = edgePoint(m); s.hd = angTo(dest.x - s.x, dest.y - s.y) + rnd(-25, 25); s.v = s.vmax * 0.8;
+      }
+      ships.push(s);
+    }
+    function patrol() {
+      if (!E.beams.length || !E.fighters.length) return;
+      const left = Math.random() < 0.5, y = rnd(0.2, 0.8) * H;
+      const prey = sprite(rand(E.ships.filter(s => s.size <= 64)).ship), hunter = sprite(rand(E.fighters));
+      const ps = stats(prey, false), hs = stats(hunter, true);
+      const exit = [left ? W + 900 : -900, rnd(0.15, 0.85) * H];
+      const p = { spr: prey, ...ps, vmax: ps.vmax * 1.45, turn: ps.turn * 0.7, x: left ? -60 : W + 60, y, hd: left ? 90 : 270, v: ps.vmax, k: 1, state: 'flee', t: 0, exit, kind: 'prey', dir: left ? 1 : -1 };
+      const h = { spr: hunter, ...hs, x: p.x + (left ? -150 : 150), y: y + rnd(-50, 50), hd: p.hd, v: hs.vmax, k: 1, state: 'chase', t: 0, prey: p, cool: 0.6, beam: rand(E.beams), kind: 'hunter' };
+      ships.push(p, h);
+    }
+    function stage() {
+      traffic('docked');
+      traffic(still ? 'near' : 'in');
+      if (still || Math.random() < 0.6) traffic('near');
+      if (still) {
+        const h = sprite(rand(E.fighters)); ships.push({ spr: h, x: W * 0.22, y: H * 0.55, hd: 70, k: 1, state: 'still' });
+      }
+    }
+    function steer(s, tx, ty, dt, vWant) {
+      const want = angTo(tx - s.x, ty - s.y), d = diff(s.hd, want), turn = s.turn * dt;
+      s.hd = (s.hd + Math.max(-turn, Math.min(turn, d)) + 360) % 360;
+      const v = vWant * Math.max(0.25, Math.cos(Math.min(Math.abs(d), 90) * Math.PI / 180));
+      s.v += Math.max(-s.acc * 1.6 * dt, Math.min(s.acc * dt, v - s.v));
+      return d;
+    }
+    function move(s, dt) { const a = s.hd * Math.PI / 180; s.x += Math.sin(a) * s.v * dt; s.y -= Math.cos(a) * s.v * dt; }
+    const away = s => s.x < -260 || s.x > W + 260 || s.y < -260 || s.y > H + 260;
+
+    function update(dt) {
+      T += dt;
+      for (const b of bodies) if (b.gl) { b.at += dt; if (b.at > 0.08) { b.gl.turn(T * b.spin); b.at = 0; } }
+      for (const s of ships) {
+        s.t += dt;
+        if (s.state === 'in') {
+          const dx = s.dest.x - s.x, dy = s.dest.y - s.y, dist = Math.hypot(dx, dy);
+          steer(s, s.dest.x, s.dest.y, dt, dist < 160 ? Math.max(14, dist * 0.8) : s.vmax);
+          move(s, dt);
+          if (dist < Math.max(10, s.dest.r * 0.3) && s.v < 70) { s.state = 'land'; s.t = 0; s.fx = s.x; s.fy = s.y; }
+          if (s.t > 40) s.state = 'gone';
+        } else if (s.state === 'land') {
+          const p = Math.min(1, s.t / 1.1), e = p * p * (3 - 2 * p);
+          s.x = s.fx + (s.dest.x - s.fx) * e; s.y = s.fy + (s.dest.y - s.fy) * e; s.k = 1 - e;
+          if (p >= 1) { s.state = 'docked'; s.t = 0; s.wait = rnd(3, 8); }
+        } else if (s.state === 'docked') {
+          s.k = 0;
+          if (s.t > (s.wait || 2)) {
+            s.state = 'up'; s.t = 0; s.x = s.dest.x; s.y = s.dest.y; s.v = 0;
+            s.exit = edgePoint(300); s.hd = angTo(s.exit[0] - s.x, s.exit[1] - s.y);
+          }
+        } else if (s.state === 'up') {
+          const p = Math.min(1, s.t / 1.1);
+          s.k = p * p * (3 - 2 * p); s.v = Math.min(s.vmax, s.v + s.acc * 0.5 * dt); move(s, dt);
+          if (p >= 1) s.state = 'out';
+        } else if (s.state === 'out') {
+          steer(s, s.exit[0], s.exit[1], dt, s.vmax); move(s, dt);
+          if (away(s)) s.state = 'gone';
+        } else if (s.state === 'flee') {
+          const wob = Math.sin(s.t * 1.4) * 60;
+          const want = angTo(s.exit[0] - s.x, s.exit[1] - s.y) + wob, a = want * Math.PI / 180;
+          steer(s, s.x + Math.sin(a) * 100, s.y - Math.cos(a) * 100, dt, s.vmax); move(s, dt);
+          if (s.dir > 0 ? s.x > W + 140 : s.x < -140) s.state = 'gone';
+        } else if (s.state === 'chase') {
+          const p = s.prey, dist = Math.hypot(p.x - s.x, p.y - s.y);
+          const d = steer(s, p.x, p.y, dt, dist < 90 ? p.v * 0.7 : dist < 150 ? p.v : s.vmax); move(s, dt);
+          s.cool -= dt;
+          const reach = s.beam.length * (smooth ? 0.8 : 0.9);
+          if (s.cool <= 0 && Math.abs(d) < 9 && dist < reach && p.state === 'flee' && s.x > -20 && s.x < W + 20) {
+            const a = s.hd * Math.PI / 180, nose = s.spr.size * (smooth ? 1 : K) * 0.35;
+            const x0 = s.x + Math.sin(a) * nose, y0 = s.y - Math.cos(a) * nose;
+            const hit = Math.abs(d) < 4, len = hit ? dist - p.spr.size * (smooth ? 1 : K) * 0.2 : reach;
+            beams.push({ x0, y0, x1: s.x + Math.sin(a) * len, y1: s.y - Math.cos(a) * len, c: s.beam.color, w: Math.max(2, s.beam.width * (smooth ? 1 : K * 0.75)), t: 0 });
+            if (hit) sparks.push({ x: p.x + rnd(-6, 6), y: p.y + rnd(-6, 6), c: s.beam.color, t: 0 });
+            s.cool = rnd(0.25, 0.7);
+          }
+          if (p.state === 'gone') { s.state = 'out'; s.exit = p.exit; }
+        }
+      }
+      for (let i = ships.length - 1; i >= 0; i--) {
+        const s = ships[i];
+        if (s.state === 'gone' || (s.state !== 'docked' && s.t > 45)) ships.splice(i, 1);
+      }
+      for (let i = beams.length - 1; i >= 0; i--) if ((beams[i].t += dt) > 0.16) beams.splice(i, 1);
+      for (let i = sparks.length - 1; i >= 0; i--) if ((sparks[i].t += dt) > 0.25) sparks.splice(i, 1);
+      const traffic_n = ships.filter(s => s.kind === 'traffic').length;
+      nextShip -= dt;
+      if (traffic_n < 3 && nextShip <= 0) { traffic(Math.random() < 0.25 ? 'docked' : 'in'); nextShip = rnd(2, 6); }
+      nextPatrol -= dt;
+      if (nextPatrol <= 0) { if (!ships.some(s => s.kind === 'hunter')) patrol(); nextPatrol = rnd(12, 22); }
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = smooth;
+      for (const b of bodies) {
+        const src = b.gl ? b.gl.canvas : b.img, w = b.img.naturalWidth * b.s, h = b.img.naturalHeight * b.s;
+        ctx.drawImage(src, Math.round(b.x - w / 2), Math.round(b.y - h / 2), Math.round(w), Math.round(h));
+      }
+      for (const s of ships) {
+        if (!s.spr.img || s.k <= 0.02) continue;
+        const z = s.spr.size, n = s.spr.n, f = Math.round(s.hd / (360 / n)) % n, d = z * (smooth ? 1 : K) * s.k;
+        ctx.globalAlpha = Math.min(1, 0.35 + s.k);
+        ctx.drawImage(s.spr.img, f * z, 0, z, z, Math.round(s.x - d / 2), Math.round(s.y - d / 2), Math.round(d), Math.round(d));
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineCap = 'round';
+      for (const b of beams) {
+        ctx.globalAlpha = 1 - b.t / 0.16; ctx.strokeStyle = b.c; ctx.lineWidth = b.w;
+        ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
+      }
+      for (const p of sparks) {
+        const q = p.t / 0.25, r = 3 + q * 9;
+        ctx.globalAlpha = 1 - q;
+        const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, p.c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function frame(now) {
+      if (!live) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (shown && !document.hidden) { update(dt); draw(); }
+      requestAnimationFrame(frame);
+    }
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { shown = es[0].isIntersecting; }) : null;
+    if (io) io.observe(box);
+    const onResize = () => { if (!bodies.length) return; size(); if (still) draw(); };
+    addEventListener('resize', onResize);
+    return { stop() { live = false; if (io) io.disconnect(); removeEventListener('resize', onResize); ctx.clearRect(0, 0, W, H); } };
+  }
+})();
+// A release's version and date, as a chip linking to its page on GitHub
+const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+const GH_REL = /^https:\/\/github\.com\/tagban\/[\w.-]+\/releases\//;
+function showTag(el, rel) {
+  const v = String(rel.tag_name || '').trim();
+  if (!v || !/^[\w.+-]{1,40}$/.test(v)) return;
+  el.textContent = (/^\d/.test(v) ? 'v' + v : v) + (rel.published_at ? ' · ' + String(rel.published_at).slice(0, 10) : '');
+  if (GH_REL.test(rel.html_url || '')) { el.href = rel.html_url; el.title = 'What’s in this version, on GitHub'; }
+  el.hidden = false;
+}
+const MY_OS = (() => {
+  const ua = navigator.userAgent, plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  if (/android|iphone|ipad|ipod/i.test(ua) || (/mac/i.test(plat) && navigator.maxTouchPoints > 1)) return null;
+  return /win/i.test(plat) ? 'windows' : /mac/i.test(plat) ? 'mac' : /linux/i.test(plat) && !/cros/i.test(ua) ? 'linux' : null;
+})();
+// Get the launcher: this computer's platform comes first, with the main button, and every button
+// goes to its file on the latest GitHub release, matched by the end of its name. If GitHub's API
+// doesn't answer, the buttons keep going to the release's page, so a new version needs no edit here.
+(function downloads() {
+  const os = MY_OS, box = document.getElementById('plats');
+  if (os) {
+    const card = box.querySelector(`[data-os="${os}"]`);
+    card.classList.add('mine'); box.prepend(card);
+    card.insertAdjacentHTML('afterbegin', '<span class="yours">Your computer</span>');
+    card.querySelector('.btn').classList.add('red');
+  }
+  fetch('https://api.github.com/repos/tagban/EVN-Native/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(r => r.ok ? r.json() : null).then(rel => {
+      if (!rel || !Array.isArray(rel.assets)) return;
+      showTag(document.getElementById('dl-tag'), rel);
+      box.querySelectorAll('[data-file]').forEach(b => {
+        const a = rel.assets.find(x => x.name.endsWith(b.dataset.file) && /^https:\/\/github\.com\//.test(x.browser_download_url));
+        if (!a) return;
+        b.href = a.browser_download_url; b.title = a.name;
+        const sub = b.querySelector('.sub'); sub.textContent += ' · ' + mb(a.size);
+      });
+    }).catch(() => {});
+})();
+// EV Edit: the newest release that has its files (an early one may be marked a pre-release, which
+// GitHub's "latest" skips). With none, the section keeps saying it's coming, and shows no button.
+(function evedit() {
+  fetch('https://api.github.com/repos/tagban/EVEdit-Native/releases?per_page=10', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(r => r.ok ? r.json() : null).then(list => {
+      if (!Array.isArray(list)) return;
+      const btns = document.getElementById('ed-btns');
+      const files = [...btns.querySelectorAll('[data-file]')];
+      const find = (rel, b) => (rel.assets || []).find(x => x.name.endsWith(b.dataset.file) && /^https:\/\/github\.com\//.test(x.browser_download_url));
+      const rel = list.find(r => !r.draft && files.some(b => find(r, b)));
+      if (!rel) return;
+      let mine = null;
+      files.forEach(b => {
+        const a = find(rel, b);
+        if (!a) return;
+        b.href = a.browser_download_url; b.title = a.name; b.hidden = false;
+        b.querySelector('.sub').textContent += ' · ' + mb(a.size);
+        if (!mine && b.dataset.os === MY_OS) mine = b;
+      });
+      if (mine) { mine.classList.add('red'); btns.prepend(mine); }
+      document.getElementById('ed-early').hidden = !(rel.prerelease || /^v?0\./.test(rel.tag_name || ''));
+      if (GH_REL.test(rel.html_url || '')) document.getElementById('ed-rel').href = rel.html_url;
+      showTag(document.getElementById('ed-tag'), rel);
+      document.getElementById('ed-soon').hidden = true; btns.hidden = false;
+      const t = document.getElementById('ed-tag').textContent;
+      if (t) document.querySelector('#ed-hero .sub').textContent = t.split(' · ')[0];
+    }).catch(() => {});
+})();
 </script>
 </body>
 </html>

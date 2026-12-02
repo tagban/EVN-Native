@@ -1,0 +1,67 @@
+{
+ "type": "nëbu",
+ "title": "Nebula",
+ "about": "A picture drawn on the star map behind a group of systems.",
+ "summary": [
+  "A nebula is map decoration and nothing more. EV draws its picture on the star map, behind the systems and their links, and nothing in flight changes because of it. To make the region feel different when the player is there, give the [[sÿst]] records under the picture their own interference and asteroids.",
+  "EV has room for four nebulae. Each record says where the picture sits on the map and how big it is at the map’s normal zoom; the pictures themselves are `PICT` resources at fixed IDs."
+ ],
+ "size": 8,
+ "ids": {
+  "first": 128,
+  "last": 131,
+  "count": 4,
+  "text": "EV reads at most four nebulae (its `MaxNebulae` is 4), IDs 128 to 131. The Bible puts all their pictures in `PICT` 9500–9511, twelve in all, without saying how they split up. EV’s own graphics file has two nebulae with three pictures each, smallest first: nebula 128 uses 9500–9502 (64, 128 and 256 pixels across) and nebula 129 uses 9503–9505. By that pattern nebula 130 would use 9506–9508 and nebula 131 9509–9511."
+ },
+ "linked": [
+  {
+   "type": "PICT",
+   "id": "9500 + 3 × (ID − 128), and the next two",
+   "what": "its pictures, smallest first, going by EV’s own two nebulae; the Bible gives only the whole range 9500–9511"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "X position",
+   "label": "XPos",
+   "desc": "Where the picture’s left edge sits on the star map, measured at the map’s normal zoom (neither zoomed in nor out), in the same units as a [[sÿst]]’s position. Negative values are left of the map’s centre."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Y position",
+   "label": "YPos",
+   "desc": "Where the picture’s top edge sits on the star map, in the same units. Negative values are above the centre."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Width",
+   "label": "XSize",
+   "desc": "How wide EV draws the picture at the map’s normal zoom, in the same map units. EV scales it for the other zoom levels. EV’s own first nebula is 128 wide."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Height",
+   "label": "YSize",
+   "desc": "How tall EV draws the picture at normal zoom, in the same units."
+  }
+ ],
+ "mistakes": [
+  "Expecting the nebula to change anything in space. It only draws on the map; static and asteroids in flight come from each [[sÿst]]’s `Interference` and `Asteroids`.",
+  "Using an ID past 131. EV keeps four nebulae and never reads a fifth.",
+  "Numbering the pictures as Nova does, seven per nebula from 9500. EV’s pictures are packed three to a nebula in 9500–9511, so Nova’s numbers land on the wrong nebula.",
+  "Measuring the position from the picture’s centre. `XPos` and `YPos` are its top-left corner.",
+  "Giving the width and height of the largest picture. They’re the size at normal zoom, which is the size EV scales from."
+ ],
+ "notes": [
+  "EV’s two stock nebulae double in size from one picture to the next (64, 128 and 256 pixels for the first). The Bible doesn’t say when EV shows which, so give each nebula all three sizes."
+ ],
+ "port": [
+  "The four fields go into Nova’s nëbu as they are: position at offsets 0–2 and size at 4–6. Nova’s `ActiveOn` and `OnExplore` expressions stay as the TC has them for a nebula that replaces one of its own, and empty for a new one, so the nebula is always shown.",
+  "The porter doesn’t renumber the pictures. Nova looks for nebula N’s pictures at `PICT` 9500 + 7 × (N − 128) and the six after it, so a plug-in’s pictures for nebula 128 (9500–9502) land in its first three slots, while pictures for nebula 129 (9503–9505) sit where Nova expects nebula 128’s larger ones. *EV Classic for Nova* itself keeps nebula 129’s picture at 9507."
+ ]
+}

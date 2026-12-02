@@ -1,0 +1,481 @@
+{
+ "topic": "ncb",
+ "title": "Control bits and expressions",
+ "about": "How Nova remembers the story in 10,000 control bits, and how to write the test and set expressions that read and change them.",
+ "sections": [
+  {
+   "title": "Control bits",
+   "paras": [
+    "Each pilot has 10,000 on/off switches, the control bits, numbered `b0` to `b9999`. They’re the memory of a scenario’s story: a mission sets a bit when it’s done, and other missions, ships, outfits, systems and events check that bit to decide whether they’re available. The Bible gives no bit a fixed meaning; each scenario decides what its bits stand for.",
+    "Bits are read and changed by short expressions kept in text fields of other records. A test expression asks a question, such as whether a mission should be offered now. A set expression makes changes, such as setting bits, starting a mission or giving the player an outfit. The fields are 255 or 256 bytes long, so an expression can run to 254 or 255 characters, ended by a zero byte.",
+    "Every plug-in shares the same 10,000 bits with Nova’s own story and with every other plug-in. Nova’s own data uses about 550 of them, scattered from `b0` to `b9999`, and leaves long stretches free, such as `b1503`–`b2999` and `b4445`–`b5756`. Choose numbers no one else is likely to use, and say in your read-me which ones you took."
+   ]
+  },
+  {
+   "title": "Test expressions",
+   "paras": [
+    "A test expression is a true-or-false formula. Where it’s true, the thing it belongs to is switched on: the mission is offered, the ship is for sale, the system is there. An empty test counts as true, so leave the field empty when nothing should depend on bits.",
+    "It’s built from the terms and operators in the table. Letters may be either case (`B12` is `b12`), and spaces between terms are fine. Numbers are resource IDs, as in `o128` for the outfit with ID 128, not indexes.",
+    "The evaluator is simple, and an expression that mixes `&` and `|` without brackets, such as `b1 & b2 | b3`, may not give the answer you expect. Bracket every mix: `b1 & (b2 | b3)` or `(b1 & b2) | b3`."
+   ],
+   "table": {
+    "head": [
+     "Term or operator",
+     "Meaning",
+     "Example"
+    ],
+    "rows": [
+     [
+      "`bN`",
+      "1 if control bit N (0–9999) is set, 0 if not",
+      "`b150`"
+     ],
+     [
+      "`oN`",
+      "1 if the player has at least one of [[oütf]] ID N. Fighters launched from a bay count as that bay’s outfit, which can go wrong when several bays launch the same ship type or several outfits give the same fighters.",
+      "`o210`"
+     ],
+     [
+      "`eN`",
+      "1 if the player has explored [[sÿst]] ID N",
+      "`e128`"
+     ],
+     [
+      "`g`",
+      "1 if the player’s character is male, 0 if female",
+      "`!g`"
+     ],
+     [
+      "`pN`",
+      "1 if the game is registered, or unregistered for fewer than N days. EVN-Native is built from EV Nova Community Edition, which always counts as registered, so this is always 1.",
+      "`p0`"
+     ],
+     [
+      "`&`",
+      "and: true if both sides are",
+      "`b1 & b2`"
+     ],
+     [
+      "`|`",
+      "or: true if either side is",
+      "`b1 | b2`"
+     ],
+     [
+      "`!`",
+      "not: reverses the term or bracket after it",
+      "`!(b3 | b4)`"
+     ],
+     [
+      "`( )`",
+      "brackets: work out the inside first",
+      "`b1 & (b2 | !b5)`"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Test examples",
+   "paras": [],
+   "table": {
+    "head": [
+     "Expression",
+     "True when"
+    ],
+    "rows": [
+     [
+      "`b100 & !b101`",
+      "the first mission of a chain is done (it set `b100`) and the second isn’t (it sets `b101`): the usual way to offer the second one exactly once"
+     ],
+     [
+      "`(b20 | b21) & !o300`",
+      "either of two story events has happened and the player doesn’t own outfit 300"
+     ],
+     [
+      "`!(b5 | b6) & e400`",
+      "neither bit 5 nor bit 6 is set, and the player has explored system 400"
+     ],
+     [
+      "`b7 & g`",
+      "bit 7 is set and the player is male"
+     ],
+     [
+      "(empty)",
+      "always"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Set expressions",
+   "paras": [
+    "A set expression is a list of operations, separated by spaces, carried out from left to right when something happens: a mission is accepted, an outfit bought, an event starts. An empty one changes nothing.",
+    "There are no brackets in a set expression except the random choice, `R( )`. `!` and `^` work on bits only. To do something more than once, repeat it: Nova’s own data gives three of an outfit with `G226 G226 G226`. Letters may be either case, as Nova’s own data mixes `G` and `g`.",
+    "The letters mean different things in the two kinds of expression. In a test, `g` is the player’s gender, `e` an explored system and `p` registration; in a set expression, `g` gives an outfit, `e` changes the ship and `p` plays a sound. Only `b` is the same in both."
+   ],
+   "table": {
+    "head": [
+     "Operation",
+     "What it does",
+     "N is"
+    ],
+    "rows": [
+     [
+      "`bN`",
+      "sets control bit N",
+      "a bit, 0–9999"
+     ],
+     [
+      "`!bN`",
+      "clears bit N",
+      "a bit"
+     ],
+     [
+      "`^bN`",
+      "toggles bit N: sets it if it’s clear, clears it if it’s set",
+      "a bit"
+     ],
+     [
+      "`R(x y)`",
+      "does one of the two operations x and y, picked at random, and skips the other",
+      "two operations"
+     ],
+     [
+      "`sN`",
+      "starts mission N without offering it",
+      "a [[mïsn]] ID"
+     ],
+     [
+      "`aN`",
+      "aborts mission N, if it’s active",
+      "a [[mïsn]] ID"
+     ],
+     [
+      "`fN`",
+      "makes mission N fail, if it’s active",
+      "a [[mïsn]] ID"
+     ],
+     [
+      "`gN`",
+      "gives the player one of outfit N",
+      "an [[oütf]] ID"
+     ],
+     [
+      "`dN`",
+      "takes one of outfit N away from the player",
+      "an [[oütf]] ID"
+     ],
+     [
+      "`mN`",
+      "moves the player to system N, on top of its first stellar, or to its centre if it has none",
+      "a [[sÿst]] ID"
+     ],
+     [
+      "`nN`",
+      "moves the player to system N, at the same position relative to the centre as in the old system",
+      "a [[sÿst]] ID"
+     ],
+     [
+      "`cN`",
+      "changes the player’s ship to type N; they keep all their outfits and get none of the new type’s standard weapons and items",
+      "a [[shïp]] ID"
+     ],
+     [
+      "`eN`",
+      "changes the ship to type N; they keep all their outfits and also get the new type’s standard weapons and items",
+      "a [[shïp]] ID"
+     ],
+     [
+      "`hN`",
+      "changes the ship to type N; they lose every outfit that isn’t persistent and get the new type’s standard weapons and items",
+      "a [[shïp]] ID"
+     ],
+     [
+      "`kN`",
+      "activates rank N",
+      "a [[ränk]] ID"
+     ],
+     [
+      "`lN`",
+      "deactivates rank N",
+      "a [[ränk]] ID"
+     ],
+     [
+      "`pN`",
+      "plays sound N",
+      "a `snd ` ID"
+     ],
+     [
+      "`yN`",
+      "destroys stellar N",
+      "a [[spöb]] ID"
+     ],
+     [
+      "`uN`",
+      "regenerates stellar N, undoing its destruction",
+      "a [[spöb]] ID"
+     ],
+     [
+      "`qN`",
+      "makes the player take off at once from the stellar they’re on, with a random message from `STR#` N at the bottom of the screen. Mission tags such as `<PSN>` and `<PRK>` work in the message; braced choices such as `{G \"he\" \"she\"}` don’t.",
+      "a `STR#` ID"
+     ],
+     [
+      "`tN`",
+      "renames the player’s ship with a random string from `STR#` N; a `*` in the string stands for the old name",
+      "a `STR#` ID"
+     ],
+     [
+      "`xN`",
+      "marks system N as explored",
+      "a [[sÿst]] ID"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Set examples",
+   "paras": [],
+   "table": {
+    "head": [
+     "Expression",
+     "Does"
+    ],
+    "rows": [
+     [
+      "`b100 !b99`",
+      "sets bit 100 and clears bit 99"
+     ],
+     [
+      "`b40 R(b41 b42)`",
+      "sets bit 40, then either bit 41 or bit 42, never both: a story that branches at random"
+     ],
+     [
+      "`R(g300 g301)`",
+      "gives one of two outfits at random"
+     ],
+     [
+      "`b210 s700`",
+      "sets bit 210 and starts mission 700 at once, for a follow-up the player can’t turn down"
+     ],
+     [
+      "`k140 l139 g250`",
+      "promotes the player: rank 140 on, rank 139 off, and an outfit to go with it"
+     ],
+     [
+      "`^b55`",
+      "flips bit 55, for a switch that alternates each time"
+     ],
+     [
+      "`b900 q5000`",
+      "sets bit 900 and sends the player off the stellar they’re on, with one of the messages in `STR#` 5000"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Where expressions are used",
+   "paras": [
+    "These are every expression field in Nova’s records. Tests decide whether something is on; sets run when the event in the last column happens."
+   ],
+   "table": {
+    "head": [
+     "Record",
+     "Field",
+     "Kind",
+     "Used"
+    ],
+    "rows": [
+     [
+      "[[chär]]",
+      "OnStart",
+      "set",
+      "when a new pilot is created with this character"
+     ],
+     [
+      "[[crön]]",
+      "EnableOn",
+      "test",
+      "whether the event can be activated"
+     ],
+     [
+      "[[crön]]",
+      "OnStart",
+      "set",
+      "when the event starts, after any wait"
+     ],
+     [
+      "[[crön]]",
+      "OnEnd",
+      "set",
+      "when the event ends"
+     ],
+     [
+      "[[flët]]",
+      "AppearOn",
+      "test",
+      "the fleet appears only while true"
+     ],
+     [
+      "[[jünk]]",
+      "BuyOn",
+      "test",
+      "the commodity can be bought only while true"
+     ],
+     [
+      "[[jünk]]",
+      "SellOn",
+      "test",
+      "the commodity can be sold only while true"
+     ],
+     [
+      "[[mïsn]]",
+      "AvailBits",
+      "test",
+      "the mission is offered only while true"
+     ],
+     [
+      "[[mïsn]]",
+      "OnAccept, OnRefuse",
+      "set",
+      "when the player accepts or refuses the mission"
+     ],
+     [
+      "[[mïsn]]",
+      "OnSuccess, OnFailure, OnAbort",
+      "set",
+      "when the mission succeeds, fails or is aborted"
+     ],
+     [
+      "[[mïsn]]",
+      "OnShipDone",
+      "set",
+      "when the special ships’ goal is met"
+     ],
+     [
+      "[[nëbu]]",
+      "ActiveOn",
+      "test",
+      "the nebula is drawn only while true"
+     ],
+     [
+      "[[nëbu]]",
+      "OnExplore",
+      "set",
+      "each time the game finds the nebula visible: many times, so set and clear bits only"
+     ],
+     [
+      "[[öops]]",
+      "ActivateOn",
+      "test",
+      "whether the disaster can happen"
+     ],
+     [
+      "[[oütf]]",
+      "Availability",
+      "test",
+      "the outfit can be bought only while true (it may still be listed)"
+     ],
+     [
+      "[[oütf]]",
+      "OnPurchase, OnSell",
+      "set",
+      "when the player buys or sells the outfit"
+     ],
+     [
+      "[[përs]]",
+      "ActiveOn",
+      "test",
+      "whether the person can appear"
+     ],
+     [
+      "[[shïp]]",
+      "Availability",
+      "test",
+      "the ship can be bought only while true (it may still be listed)"
+     ],
+     [
+      "[[shïp]]",
+      "AppearOn",
+      "test",
+      "ships of this type come out of [[düde]] mixes only while true"
+     ],
+     [
+      "[[shïp]]",
+      "OnPurchase",
+      "set",
+      "when the player buys this ship"
+     ],
+     [
+      "[[shïp]]",
+      "OnCapture",
+      "set",
+      "when the player captures a ship of this type"
+     ],
+     [
+      "[[shïp]]",
+      "OnRetire",
+      "set",
+      "when the player sells this ship or swaps it for a captured one"
+     ],
+     [
+      "[[spöb]]",
+      "OnDominate, OnRelease",
+      "set",
+      "when the player dominates the stellar, and when it’s released from the player’s rule"
+     ],
+     [
+      "[[spöb]]",
+      "OnDestroy, OnRegen",
+      "set",
+      "when the stellar is destroyed, or regenerates"
+     ],
+     [
+      "[[sÿst]]",
+      "Visibility",
+      "test",
+      "the system exists only while true"
+     ],
+     [
+      "[[dësc]]",
+      "braced sections in the text",
+      "one-term test",
+      "each time the text is shown"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Text that changes with bits",
+   "paras": [
+    "A [[dësc]] text can hold sections in braces that pick one of two phrases. The section is a single term with an optional `!`, then one or two phrases in straight quotes: `{b12 \"first\" \"second\"}` shows the first phrase when bit 12 is set and the second when it’s clear. `{G \"first\" \"second\"}` picks by the player’s gender (first for male), and `{P \"first\" \"second\"}` by registration, with an optional day count as in `p` tests.",
+    "Only one test fits in a section: no `&`, `|` or brackets. Leave out the second phrase to show nothing when the test fails. Inside a phrase, write a quote mark as `\\\"`.",
+    "Example: `The governor {!b310 \"is expecting you\" \"has gone into hiding\"}.` reads “is expecting you” until bit 310 is set."
+   ]
+  },
+  {
+   "title": "Contribute and Require",
+   "paras": [
+    "A second, separate gate works alongside the bits. Ships, outfits, active ranks and active events each have 64 Contribute bits, which add up into one set for the player. [[mïsn]], [[oütf]], [[shïp]] and [[crön]] records have 64 Require bits: each bit set there must be in the player’s Contribute set for the record to be available. A [[gövt]]’s Require bits decide whether the player may land on its stellars, which makes travel permits possible. It’s the way to tie something to equipment the player carries (a mission only for ships with a cargo scanner, say) rather than to the story, and expressions can’t test it."
+   ]
+  },
+  {
+   "title": "Pitfalls",
+   "paras": [
+    "Unbracketed mixes of `&` and `|` can be read in an unexpected order. Bracket them.",
+    "The same letter is a different term in tests and sets: `e`, `g` and `p` especially.",
+    "A [[nëbu]]’s OnExplore runs every time the game checks the nebula, so only set or clear bits there; a random choice or an outfit grant would happen over and over.",
+    "A [[crön]] with a repeat flag runs its expression until EnableOn turns false. If the expression never makes it false, the loop never ends.",
+    "`m` and `n` in a [[crön]] move the player at moments they can’t foresee. Keep them for missions.",
+    "Systems that replace one another through their [[sÿst]] Visibility tests need the same position on the map, and must never be visible at the same time: give them expressions that exclude each other, such as `!b80` and `b80`.",
+    "A mission that should be offered once needs its AvailBits to test a bit its own OnAccept or OnSuccess sets."
+   ]
+  },
+  {
+   "title": "Finding mistakes",
+   "paras": [
+    "Create a file named `debuglog.txt` in the game’s folder and the game writes a detailed log there as it runs, with extra error checks that catch many plug-in mistakes, such as a mission that can’t find a random destination.",
+    "EV Nova Community Edition, which EVN-Native is built from, has a debug mode. Its read-me says Alt+Home turns it on, Alt+9 then evaluates a test expression and Alt+0 runs a set expression: a quick way to set the bits a mission needs and check that it appears."
+   ]
+  }
+ ]
+}

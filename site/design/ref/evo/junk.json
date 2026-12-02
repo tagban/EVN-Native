@@ -1,0 +1,176 @@
+{
+ "type": "jünk",
+ "title": "Special commodity",
+ "about": "A trade good sold at one stellar and bought at one other, outside the six standard commodities.",
+ "summary": [
+  "Besides the six standard commodities every exchange can deal in, EV Override has special goods, each defined by a `jünk` record. Each is sold at one [[spöb]] and bought at one other, so it makes a fixed trade route. Its names in the exchange and on the status display come from string lists (see the strings topic).",
+  "One flag makes the goods breed in the player’s hold."
+ ],
+ "size": 8,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "The Bible gives no maximum. Its string patches leave room for 128 names (`STR ` 8000–8127), so IDs 128 to 255."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "4006 and 4005",
+   "what": "its lowercase name and its abbreviation: entry ID − 127 of each list"
+  },
+  {
+   "type": "STR ",
+   "id": "8200 + (ID − 128) and 8000 + (ID − 128)",
+   "what": "patches for those two names"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Sold at",
+   "label": "SoldAt",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "desc": "The [[spöb]] where the commodity is sold, by ID. The Bible doesn’t say from whose side; Nova’s editing template, which keeps this field, marks it as the low-price stellar, where the player buys."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Bought at",
+   "label": "BoughtAt",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nowhere"
+    ],
+    [
+     "128–1627",
+     "this [[spöb]]"
+    ]
+   ],
+   "desc": "The [[spöb]] where the commodity is bought, by ID: by the same reading, where the player sells it."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Base price",
+   "label": "BasePrice",
+   "desc": "The commodity’s average price in credits a ton. It works like the base prices of the standard commodities."
+  },
+  {
+   "at": 6,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "Only one bit has a meaning; the Bible calls the rest unused.",
+   "bits": [
+    [
+     "0x0001",
+     "Breeds",
+     "While in the player’s hold, the amount keeps growing."
+    ],
+    [
+     "0x0002",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0004",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0008",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0010",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0020",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0040",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0080",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0100",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "Leave clear."
+    ]
+   ]
+  }
+ ],
+ "mistakes": [
+  "Writing a stellar’s place in the list instead of its ID. Both fields take [[spöb]] IDs, `128` and up.",
+  "Setting the same stellar in both fields, which gives no route.",
+  "Leaving out the names in `STR#` 4005 and 4006 (or their patches), so the game has no names to show for it.",
+  "Setting flag `0x0001` on goods meant to be traded normally: the hold fills up on its own."
+ ],
+ "port": [
+  "IDs stay the same. SoldAt goes to Nova’s first sold-at slot and BoughtAt to its first bought-at slot; the other seven of each are `-1`. BasePrice and Flags are copied; Nova reads `0x0001` the same way.",
+  "Names: lowercase name from `STR#` 4006 or `STR ` 8200+, abbreviation from 4005 or 8000+. A new commodity with none uses its resource name in lowercase and as it is."
+ ]
+}

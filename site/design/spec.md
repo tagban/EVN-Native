@@ -8,17 +8,43 @@ The site should feel like landing at a spaceport in EV Nova. Each section is one
 | Archive | the outfitter: a grid of items, the selected one described beside it | the converted add-on archive, by game and category |
 | An archive item | the shipyard: the ship turning, its spec readout, Buy | one plug-in, TC, cheat, guide or utility |
 | Library | the mission BBS: a list on the left, the text beside it | preserved documents as readable pages |
-| Docs | the same reader as the library | `plugin-format.md`, `plugin-types-nova.md` |
-| EV Edit | later | downloads, then perhaps the editor in the browser |
+| Docs | the same reader as the library | every resource type of each game, and every default ID |
+| EV Edit | a section of the home page, for now | its downloads, once released; then perhaps the editor in the browser |
 
 Mockups: [mockup/](mockup/) (`index.html`, `archive.html`, `item.html`, `library-doc.html`), with
 `site.css` as the design system and `site.js` for the starfield, sprites and Cap'n Hector.
 `archive.js` reads the real archive for `archive.html`, `item.html` (`item.html?id=<id>`) and
 `library-doc.html` (`library-doc.html?id=<id>`), so those pages show every item.
 
-The home page's macOS download goes to the launcher's latest release on GitHub,
-`https://github.com/tagban/EVN-Native/releases/latest` (its asset is `EV-Nova-<version>-mac.zip`),
-not to a fixed file, so a new release needs no change to the site.
+The home page's download buttons go to the launcher's latest release on GitHub: each button's file
+(`EV-Nova-<version>-mac.zip`, `-windows-setup.exe`, `-linux.AppImage`, `-linux.deb`) is found by
+the end of its name through GitHub's API, and without an answer the buttons go to
+`https://github.com/tagban/EVN-Native/releases/latest`, so a new release needs no change to the
+site. The release's version and date show as a chip in the section's title bar, linking to its notes.
+
+**EV Edit** has its own section on the home page (`#evedit`), linked from every page's header,
+menu and footer. Its downloads come the same way from `tagban/EVEdit-Native`'s newest release that
+has them (`EVEdit-<version>-mac.zip`, `-windows-setup.exe`, `-linux.AppImage`, `-linux.deb`;
+a pre-release counts, since early versions may be marked so). Until one exists the section says
+it's coming and shows no button, so no link is ever broken.
+
+**The banner** (the home page's view of space) shows a different game on each page load, in turn:
+EV, then EV Override, then Nova, counted in the browser (`localStorage` `evn-era-n`; with no
+storage, a game at random). Nothing pins a game to a tab: keeping one per tab (`sessionStorage`)
+showed the same game on every reload. `?era=ev`, `evo` or `evn` picks one without moving the count.
+Its label, bottom left, names the game and year, and a click shows the next on this page only. It
+draws on a canvas with that game's own art, which `extract_art.py` writes to `generated/site-art/era/` with `eras.json`: a planet, a moon and a station
+from Nova's data or the game's TC, its ships, and its beam weapons' colour, length and width read
+from their `wëap`.
+- Ships fly in and land as in the game, shrinking onto the planet or station; they wait, take off
+  growing from it, and leave, and new ones (a different ship each time) take their places.
+- Every 12 to 22 seconds a fighter chases another ship across, firing that game's beams.
+- The planets turn slowly: the surface slides across the disc as on a globe, shaded as the sprite
+  is, so a lit side stays lit.
+- EV's and EVO's sprites are drawn at twice their size without smoothing, as the originals looked
+  on a big screen.
+- With reduced motion it's one still picture. The drawing pauses while the banner is off screen or
+  the tab is hidden. Without the script, the old still picture (Nova's planet and station) shows.
 
 The section is called **Archive**, not Store, because nothing on the site costs anything (decided
 2026-11-30). The launcher's tab uses the same name.
@@ -234,6 +260,50 @@ contents on the left, the document beside them, its details on the right.
 - **Details:** its readout, "Rating now", and up to six others from its group, most downloaded first.
 - **Addresses:** `?id=<id>` opens one, `?game=evn|evo|ev` that game's most downloaded reference;
   with neither, EV Nova's. Picking one doesn't reload the page, and the address follows.
+
+### The docs: resource reference and default IDs
+
+The Docs link opens `docs.html`, a reference for plug-in makers, and `ids.html`, every resource in
+each base game. Both are in our own words and our own layouts; the Bibles stay in the library, linked
+from every page, and none of their text is copied.
+
+- **The notes.** Each resource type of each game is written up by hand in
+  `site/design/ref/<game>/<type>.json` (game `evn`, `evo`, `ev`; type in ASCII, `shïp` as `ship`):
+  what it is, the IDs the game reads, the resources linked to it by number, every field (offset, kind,
+  what it does, special values, what it names) with flags bit by bit, the common mistakes, and for EV
+  and EV Override what the porter does to it. Topics that span types (`topic-<name>.json`) explain
+  control-bit expressions, string lists, graphics IDs and the like.
+- **Checked.** `site/design/extract_ref.py --check` fails a note whose fields don't cover every byte of
+  the record or whose size doesn't match Nova's own records, and warns where a field boundary
+  disagrees with the editing templates (ResForge's for Nova, Ambrosia's for EV Override and EV).
+- **Built from the games.** `extract_ref.py` then reads every resource in three data sets: Nova CE's
+  own Nova Files, and Ambrosia's own Mac OS X releases of EV Override and EV, which run on Nova's
+  engine and so use Nova's records. Their data is in each app's `Contents/Resources/Nova Files` as
+  resource forks; `--evo-dmg` and `--ev-dmg` mount a disk image read-only, copy the forks to
+  `generated/base-data/<game>/` and detach. It decodes the records with Nova's notes and writes
+  `generated/site-art/ref/`: the notes joined per game, each game's names, each type's records,
+  what names what (fields and linked IDs, both ways), and which control bits each expression tests
+  and sets. Like the sprites, nothing from the games enters git; `bundle.py` copies it to `art/ref/`.
+  Descriptions' text and the pictures aren't published, only their IDs, names and sizes.
+- **Read twice.** Unless `--no-evedit`, the build lists every file with EV Edit's command line
+  (`evedit info`), reads every data record with it (`evedit read`), and compares each number with
+  its own. The result is on each Default IDs page. The only disagreement is a planet's defence count
+  (`spöb` offset 30), which EV Edit splits into bit fields and the Bibles read as one decimal code.
+- **The conversions the launcher plays.** For EV Override and EV, each record is compared with the
+  same type and ID in andrews05's EV Override for Nova and EV Classic for Nova (`inputs/tcs/`): absent
+  there, renamed, or the fields whose values differ. Default IDs marks those records, lists the
+  differing fields with both values when one is opened, and sums up each type (changed, left out,
+  added) in the side panel.
+- **`docs.html?game=evn|evo|ev`**: an overview of that game's types and topics, `&type=ship` a type,
+  `&topic=ncb` a topic. A type's page: the IDs (with what the base game uses and what's free), linked
+  by number, the field table, what it names and what names it, mistakes, notes, porting. Tabs switch
+  game and keep the type.
+- **`ids.html?game=evn|evo|ev&type=ship&id=128`**: a base game's resources by type, with the key
+  fields the notes pick (`show`), a find box over IDs, names and values, and a record's details on a
+  click: every field decoded, links to what it names, what's linked by number, and what names it.
+  The side shows the free IDs in the game's range. `type=bits` lists every control bit the base
+  game's expressions mention, with what tests and sets it, and the unused ones. Other resources
+  (`PICT`, `snd `, `STR#` and the rest) list ID, name, size and dimensions.
 
 ### Each plug-in's own picture
 

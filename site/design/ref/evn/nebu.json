@@ -1,0 +1,89 @@
+{
+ "type": "nëbu",
+ "title": "Nebula",
+ "about": "A picture drawn behind part of the star map, and the systems it covers.",
+ "summary": [
+  "A nebula is only scenery: the game draws its picture on the star map, behind the systems, and nothing in space changes because of it. To make a nebula feel real, give the [[sÿst]] records under it their own interference or asteroids, and use its `OnExplore` expression to set control bits once the player has seen it.",
+  "Each nebula has up to seven pictures, one for each of the map's zoom levels. The game picks the one made for the current zoom, or the nearest size it has and stretches it."
+ ],
+ "size": 534,
+ "ids": {
+  "first": 128,
+  "last": 159,
+  "count": 32,
+  "text": "Nova reads 32 nebulae, IDs 128 to 159. Nebula N's pictures are `PICT` 9500 + 7 × (N − 128) and the six after it: nebula 128 has 9500–9506, nebula 129 has 9507–9513, and the last, 159, has 9717–9723."
+ },
+ "linked": [
+  {
+   "type": "PICT",
+   "id": "9500 + 7 × (ID − 128), and the next six",
+   "what": "its pictures, smallest first, one for each map zoom (42%, 56%, 75%, 100%, 133%, 178% and 237%)"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "X position",
+   "label": "XPos",
+   "desc": "Where the picture's left edge sits on the star map, in the map's units at its normal zoom: the same units as a [[sÿst]]'s position."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Y position",
+   "label": "YPos",
+   "desc": "Where its top edge sits, in the same units."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Width",
+   "label": "XSize",
+   "desc": "How wide the picture is drawn at the map's normal zoom, in the same units. The game scales it for the other zoom levels."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Height",
+   "label": "YSize",
+   "desc": "How tall it's drawn at normal zoom."
+  },
+  {
+   "at": 8,
+   "kind": "ncb",
+   "size": 255,
+   "name": "Active on",
+   "desc": "A test expression. While it's false the nebula isn't drawn. Leave it empty for a nebula that's always there.",
+   "label": "ActiveOn"
+  },
+  {
+   "at": 263,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On explore",
+   "desc": "A set expression, run whenever the game finds the nebula visible, which is whenever the player has explored a system it covers. The game doesn't save which nebulae were explored and works it out again each time, so this can run many times: only set or clear bits here, never use the random operator or anything with a side effect.",
+   "label": "OnExplore"
+  },
+  {
+   "at": 518,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  0,
+  2,
+  4,
+  6,
+  8
+ ],
+ "mistakes": [
+  "Pictures out of order. Each nebula's seven `PICT`s should run from smallest to largest; the game picks by size, and a large picture in a small slot is stretched and blurred.",
+  "Expecting the nebula to do something in space. It's only on the map: interference, asteroids and the background in flight come from each [[sÿst]].",
+  "Putting the random operator, or anything but setting and clearing bits, in On explore, which runs again every time the nebula is checked.",
+  "Using a nebula ID past 159, which the game never reads, or giving a new nebula pictures that clash with another's: IDs 129 and up start where the one before ends, seven pictures apart."
+ ]
+}

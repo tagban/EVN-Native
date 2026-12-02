@@ -70,6 +70,58 @@ SAMPLE_PICS = {
 }
 PIC_MAX = 128
 
+# The home page's banner shows one game per visit, in turn: that game's own planets, moons and
+# stations (rlëD IDs: Nova's own, and each TC's), some of its ships, and its beam weapons (wëap IDs),
+# whose colour, length and width it reads from the data. Written to generated/site-art/era/.
+ERAS = {
+    'ev': {'name': 'Escape Velocity', 'year': 1996, 'scale': 2,
+           'planets': [2002, 2019, 2013, 2009, 2016, 2000], 'moons': [2034, 2035, 2037, 2039], 'stations': [2028, 2030, 2026],
+           'ships': ['shuttlecraft', 'confederate-frigate', 'rapier', 'lightning', 'luxury-liner', 'rebel-cruiser',
+                     'kestrel', 'manta', 'corvette', 'alien-fighter', 'alien-cruiser'],
+           'fighters': ['rapier', 'lightning', 'manta', 'alien-fighter', 'kestrel'], 'beams': [147, 142, 152]},
+    'evo': {'name': 'EV Override', 'year': 2000, 'scale': 2,
+            'planets': [2000, 2010, 2014, 2012, 2019, 2003], 'moons': [2028, 2029, 2031, 2033], 'stations': [2026, 2025, 2024],
+            'ships': ['ue-fighter', 'ue-destroyer', 'helian', 'voinian-frigate', 'krait', 'turncoat', 'lazira'],
+            'fighters': ['ue-fighter', 'krait', 'helian'], 'beams': [146, 155]},
+    'evn': {'name': 'EV Nova', 'year': 2002, 'scale': 1,
+            'planets': [2005, 2029, 2009, 2007, 2017, 2002, 2028], 'moons': [2003, 2061, 2060, 2015], 'stations': [2036, 2037, 2046, 2035],
+            'ships': ['shuttle', 'pegasus', 'starbridge', 'starliner', 'lightning', 'valkyrie', 'argosy', 'firebird',
+                      'phoenix', 'thunderhead', 'manta', 'viper', 'wraith', 'vellos-arrow', 'zephyr', 'scarab', 'dragon'],
+            'fighters': ['viper', 'lightning', 'firebird', 'vellos-arrow', 'zephyr'], 'beams': [146, 142, 166]},
+}
+BEAM_AT = (48, 50, 54)   # wëap: beam length, beam width, beam colour (0x00RRGGBB)
+
+
+def write_era(g, res, ship_sizes):
+    """One game's banner art: its stills as era/<game>-<rlëD ID>.png, and what eras.json says of it."""
+    e = ERAS[g]
+    os.makedirs(os.path.join(OUT, 'era'), exist_ok=True)
+    out = {k: e[k] for k in ('name', 'year', 'scale', 'fighters')}
+    for kind in ('planets', 'moons', 'stations'):
+        out[kind] = []
+        for rid in e[kind]:
+            if ('rlëD', rid) not in res:
+                continue
+            w, h, frames = decode(res[('rlëD', rid)])
+            name = 'era/%s-%d.png' % (g, rid)
+            write_png(os.path.join(OUT, name), w, h, frames[0])
+            out[kind].append({'file': name, 'w': w, 'h': h})
+    pre = '' if g == 'evn' else g + '-'
+    out['ships'] = [{'ship': pre + n, 'size': ship_sizes[pre + n][0], 'frames': ship_sizes[pre + n][1]}
+                    for n in e['ships'] if pre + n in ship_sizes]
+    out['fighters'] = [pre + n for n in e['fighters'] if pre + n in ship_sizes]
+    out['beams'] = []
+    for wid in e['beams']:
+        d = res.get(('wëap', wid))
+        if not d:
+            continue
+        length, width = struct.unpack_from('>hh', d, BEAM_AT[0])
+        colour = struct.unpack_from('>I', d, BEAM_AT[2])[0] & 0xffffff
+        if length > 0:
+            out['beams'].append({'length': length, 'width': max(1, width), 'color': '#%06x' % colour})
+    return out
+
+
 STILLS = {
     'planet-a': 2005, 'planet-b': 2025, 'planet-c': 2062, 'planet-d': 2064, 'planet-e': 2000,
     'planet-f': 2013, 'planet-g': 2007, 'planet-h': 2012, 'planet-i': 2004, 'planet-j': 2050,
@@ -376,12 +428,14 @@ def main():
             for code, rid, b in read_rez(fh.read()):
                 res[(code, rid)] = b
     os.makedirs(OUT, exist_ok=True)
+    sizes, eras = {}, {}
     for name, sid in SHIPS.items():
-        write_ship(res, sid, 'ship-%s.png' % name)
+        sizes[name] = write_ship(res, sid, 'ship-%s.png' % name)
     for name, rid in STILLS.items():
         w, h, frames = decode(res[('rlëD', rid)])
         write_png(os.path.join(OUT, name + '.png'), w, h, frames[0])
     print('%d ships and %d stills in %s' % (len(SHIPS), len(STILLS), OUT))
+    eras['evn'] = write_era('evn', res, sizes)
     for game, folder in TCS.items():
         files = sorted(glob.glob(os.path.join(folder, 'Nova Files', '*.rez')))
         if not files:
@@ -395,12 +449,17 @@ def main():
         w, h, px = decode_pict(tc[('PICT', SCENE)])
         write_png(os.path.join(OUT, 'scene-%s.png' % game), w, h, px)
         for name, sid in TC_SHIPS[game].items():
-            write_ship(tc, sid, 'ship-%s-%s.png' % (game, name))
+            sizes['%s-%s' % (game, name)] = write_ship(tc, sid, 'ship-%s-%s.png' % (game, name))
+        eras[game] = write_era(game, tc, sizes)
         font = os.path.join(folder, 'Sillycon.ttf')
         if os.path.isfile(font):
             shutil.copy2(font, os.path.join(OUT, 'Sillycon.ttf'))
         print('%s: %d ships, scene-%s.png%s' % (game, len(TC_SHIPS[game]), game,
                                                ', Sillycon.ttf' if os.path.isfile(font) else ''))
+    with open(os.path.join(OUT, 'era', 'eras.json'), 'w', encoding='utf-8') as f:
+        json.dump(eras, f, indent=1)
+    print('banner: %s' % ', '.join('%s (%d planets, %d ships, %d beams)' % (g, len(e['planets']), len(e['ships']), len(e['beams']))
+                                   for g, e in eras.items()))
     write_pictures()
 
 

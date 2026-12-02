@@ -1,0 +1,730 @@
+{
+ "type": "sÿst",
+ "title": "Star system",
+ "about": "A place on the star map where flight, combat and trade happen: its links, planets, traffic and hazards.",
+ "summary": [
+  "Everything in EV happens inside a system. The record places it on the star map, links it to up to 16 others by hyperspace, lists the planets and stations the player can select, and says who owns it, what ships fly through it and how hostile the space is.",
+  "A system’s traffic comes from up to four sources, each a [[düde]] or a [[flët]], with the odds of each and an average number of ships. Asteroids and sensor static make it harder to fly, and a mission bit can hide it entirely.",
+  "System 128 is special: new pilots start there, and a player who ejects is rescued there. Keep it independent and calm, so a new player isn’t chased by warships."
+ ],
+ "size": 72,
+ "ids": {
+  "first": 128,
+  "last": 1127,
+  "count": 1000,
+  "text": "EV allows 1000 systems (`MaxSystems`), IDs 128 to 1127. System 128 is the starting system and where an ejected player is taken. Other records name systems by ID, except a mission’s and auxiliary ships’ 5000 + n codes, which count from 0 (5000 is system 128)."
+ },
+ "linked": [
+  {
+   "type": "spöb",
+   "id": "the four nav defaults",
+   "what": "the planets and stations in the system that the player and AI can see"
+  },
+  {
+   "type": "STR#",
+   "id": "1000, entry Message (counting from 1)",
+   "what": "the message buoy text"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "X position",
+   "label": "xPos",
+   "desc": "Where the system sits on the star map, left to right. `0` is the centre; negative is left. EV’s own map spans roughly −170 to 160."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Y position",
+   "label": "yPos",
+   "desc": "Where the system sits top to bottom. `0` is the centre; negative is up."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Link 1",
+   "label": "Con1",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A hyperspace route to another [[sÿst]], by ID, or `-1` for none. Links 1–5 are here; links 6–16 come at the end of the record, added in EV 1.0.2. EV’s own systems list every route at both ends; the Bible doesn’t say whether one end is enough."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Link 2",
+   "label": "Con2",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Link 3",
+   "label": "Con3",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Link 4",
+   "label": "Con4",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Link 5",
+   "label": "Con5",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Nav default 1",
+   "label": "Nav1",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The stellar the F1 key selects, by [[spöb]] ID, or `-1`. The four nav defaults are how EV knows a system’s planets and stations: a stellar that isn’t one of them is invisible to the AI, missing from the radar, and can’t be selected."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Nav default 2",
+   "label": "Nav2",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The stellar on the F2 key, by [[spöb]] ID, or `-1`."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Nav default 3",
+   "label": "Nav3",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The stellar on the F3 key, by [[spöb]] ID, or `-1`."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Nav default 4",
+   "label": "Nav4",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The stellar on the F4 key, by [[spöb]] ID, or `-1`."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Traffic 1",
+   "label": "DudeTypes",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ],
+    [
+     -255,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "128–255",
+     "a dude"
+    ],
+    [
+     "−128 to −255",
+     "the fleet with that ID, negated"
+    ]
+   ],
+   "desc": "Who flies here: a [[düde]] by ID, or a [[flët]] as minus its ID (`-130` is fleet 130). A fleet named here appears a set share of the time instead of at random. The Bible warns against out-of-range values; EV’s own systems fill all four slots."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Traffic 2",
+   "label": "DudeTypes",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ],
+    [
+     -255,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "128–255",
+     "a dude"
+    ],
+    [
+     "−128 to −255",
+     "the fleet with that ID, negated"
+    ]
+   ],
+   "desc": "Another traffic source: a [[düde]] ID, or minus a [[flët]] ID."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Traffic 3",
+   "label": "DudeTypes",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ],
+    [
+     -255,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "128–255",
+     "a dude"
+    ],
+    [
+     "−128 to −255",
+     "the fleet with that ID, negated"
+    ]
+   ],
+   "desc": "Another traffic source: a [[düde]] ID, or minus a [[flët]] ID."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Traffic 4",
+   "label": "DudeTypes",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ],
+    [
+     -255,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "128–255",
+     "a dude"
+    ],
+    [
+     "−128 to −255",
+     "the fleet with that ID, negated"
+    ]
+   ],
+   "desc": "Another traffic source: a [[düde]] ID, or minus a [[flët]] ID."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Chance 1",
+   "label": "% Prob",
+   "desc": "The percent chance that a ship created here comes from traffic source 1. The Bible gives 1–99. EV’s own systems usually make the four total 100, but several total 110 or 120, and the Bible doesn’t say how EV handles a total other than 100."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Chance 2",
+   "label": "% Prob",
+   "desc": "The percent chance for traffic source 2."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Chance 3",
+   "label": "% Prob",
+   "desc": "The percent chance for traffic source 3."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Chance 4",
+   "label": "% Prob",
+   "desc": "The percent chance for traffic source 4."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Average ships",
+   "label": "AvgShips",
+   "values": [
+    [
+     "0",
+     "no ships"
+    ]
+   ],
+   "desc": "How many AI ships the system holds on average, give or take 50%. `0` leaves it empty. EV keeps at most 36 ships in a system at once."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ]
+   ],
+   "desc": "Who owns the system, by [[gövt]] ID, or `-1` for independent. The owner’s crime tolerance sets the player’s legal status here; independent systems use government 128’s."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Buoy message",
+   "label": "Message",
+   "values": [
+    [
+     "-1",
+     "no message"
+    ],
+    [
+     "1 and up",
+     "entry n of `STR#` 1000"
+    ]
+   ],
+   "desc": "A message shown when the player arrives, as the message buoy’s text: entry n of `STR#` 1000, counting from 1, or `-1` for none. EV’s one buoy (system 208) uses `1`, the list’s first entry. Patch entry n with `STR ` 1000 + n − 1."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Asteroids",
+   "label": "Asteroids",
+   "desc": "How many asteroids float in the system, `0` to `10`."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Interference",
+   "label": "Interference",
+   "desc": "How much static clouds the sensors, from `0` (none) to `100` (the radar shows nothing). EV’s own systems use up to 90."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Visibility bit",
+   "label": "VisBit",
+   "values": [
+    [
+     "-1",
+     "always visible"
+    ],
+    [
+     "0–255",
+     "visible only while this bit is set"
+    ],
+    [
+     "1000–1255",
+     "visible only while bit (value − 1000) is clear"
+    ]
+   ],
+   "desc": "Hides or shows the whole system by a mission bit. With it you can swap one system for a changed copy: hide the old one and show the new one when a bit is set."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Link 6",
+   "label": "Con6",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "More hyperspace routes, by [[sÿst]] ID, or `-1`. EV 1.0.2 added links 6 to 16 here at the end so a system could have 16 in all."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Link 7",
+   "label": "Con7",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Link 8",
+   "label": "Con8",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Link 9",
+   "label": "Con9",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Link 10",
+   "label": "Con10",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Link 11",
+   "label": "Con11",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Link 12",
+   "label": "Con12",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Link 13",
+   "label": "Con13",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Link 14",
+   "label": "Con14",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Link 15",
+   "label": "Con15",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Link 16",
+   "label": "Con16",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace route, by [[sÿst]] ID, or `-1`."
+  }
+ ],
+ "mistakes": [
+  "Leaving a planet out of the nav defaults. Its [[spöb]] names the system, but without a nav default it’s invisible to the AI and the radar and can’t be selected. That also caps a system at four usable stellars.",
+  "Linking only one way. EV’s own data always lists a route in both systems, so give B a link back to A whenever A links to B.",
+  "Writing a fleet’s ID in `DudeTypes` as a positive number. Fleets are negative: `-130` for [[flët]] 130.",
+  "Making system 128 owned by a strict government, or hostile. The player starts there and returns there after ejecting.",
+  "Counting the buoy message from 0. `1` is the first entry of `STR#` 1000.",
+  "More than 10 asteroids, or interference above 100.",
+  "Using a system’s place in the list where its ID belongs. Links, nav defaults and other records’ system fields all take IDs (128 and up)."
+ ],
+ "port": [
+  "Position goes to Nova’s map position. Links 1–5 fill Nova’s first five link slots and links 6–16 the next eleven (offsets 4–34). The four nav defaults fill the first four of Nova’s sixteen stellar slots (36–42).",
+  "The four traffic sources and their chances fill the first four of Nova’s eight slots (68–74 and 84–90); Nova reads fleets as negative IDs too. Average ships, government, buoy message, asteroids and interference go to offsets 100–108, keeping their values.",
+  "The visibility bit becomes Nova’s visibility test: `bN`, or `!bN` for 1000 + N. Nova’s extra fields (asteroid kinds, background colour, persons, reinforcements) stay as the TC has them; a new system gets the TCs’ defaults.",
+  "Buoy message patches, `STR ` 1000–2500, are written into the plug-in’s or the TC’s `STR#` 1000, patch 1000 + k becoming the list’s entry k + 1."
+ ]
+}

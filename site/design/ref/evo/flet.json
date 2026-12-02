@@ -1,0 +1,281 @@
+{
+ "type": "flët",
+ "title": "Fleet",
+ "about": "A fleet: a flagship with escorts of up to four classes, flying for one government.",
+ "summary": [
+  "A fleet is a group of ships that the game sends into systems at random: a lead ship and up to four kinds of escort, each with a minimum and maximum number. LinkSyst limits which systems it can appear in, and MissionBit ties it to the story.",
+  "Fleets also appear on purpose. A [[sÿst]] can name a fleet in a traffic slot by giving its ID with a minus sign, which brings it in a fixed share of the time instead of at random. The Bible also says fleets can be put in a [[düde]], without saying how, and that missions shouldn’t use such dudes."
+ ],
+ "size": 48,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "Room for 128 fleets, IDs 128 to 255. A system names a fleet as the negative of its ID: `-130` is fleet 130."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Flagship",
+   "label": "LeadShipType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The [[shïp]] class that leads the fleet, by ID."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Escort class 1",
+   "label": "EscortType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A [[shïp]] class for escorts. Fill all four slots with real classes even when you need fewer kinds; set Min and Max to `0` for the slots you don’t want."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Escort class 2",
+   "label": "EscortType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A second escort class."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Escort class 3",
+   "label": "EscortType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A third escort class."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Escort class 4",
+   "label": "EscortType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A fourth escort class."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Escort 1 minimum",
+   "label": "Min",
+   "desc": "The fewest escorts of class 1 in the fleet."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Escort 2 minimum",
+   "label": "Min",
+   "desc": "The fewest of class 2."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Escort 3 minimum",
+   "label": "Min",
+   "desc": "The fewest of class 3."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Escort 4 minimum",
+   "label": "Min",
+   "desc": "The fewest of class 4."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Escort 1 maximum",
+   "label": "Max",
+   "desc": "The most escorts of class 1."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Escort 2 maximum",
+   "label": "Max",
+   "desc": "The most of class 2."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Escort 3 maximum",
+   "label": "Max",
+   "desc": "The most of class 3."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Escort 4 maximum",
+   "label": "Max",
+   "desc": "The most of class 4."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128–255",
+     "this [[gövt]]"
+    ]
+   ],
+   "desc": "The government the whole fleet flies for."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Where it appears",
+   "label": "LinkSyst",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "any system"
+    ],
+    [
+     "128–1127",
+     "only this [[sÿst]]"
+    ],
+    [
+     "10000 + n",
+     "systems of government 128 + n"
+    ],
+    [
+     "15000 + n",
+     "systems of that government’s allies"
+    ],
+    [
+     "20000 + n",
+     "systems of any government but that one"
+    ],
+    [
+     "25000 + n",
+     "systems of that government’s enemies"
+    ]
+   ],
+   "desc": "Which systems the fleet can be made in. The government codes count from 0, not from the ID. The Bible’s fleet section stops each range at …063; EV Override has 128 governments and its [[përs]] section gives …127 for the same codes."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "always"
+    ],
+    [
+     "0–511",
+     "only while this mission bit is set"
+    ],
+    [
+     "1000–1511",
+     "only while bit (value − 1000) is clear"
+    ]
+   ],
+   "desc": "Ties the fleet’s appearance to a mission bit. Ignored when a [[düde]] brings the fleet in."
+  },
+  {
+   "at": 32,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Leaving an unused escort slot at `-1` or `0`. Put a real ship class there and set its Min and Max to `0`.",
+  "Writing a government’s ID in LinkSyst. The codes count from 0: government 130’s systems are `10002`.",
+  "Setting Min above Max.",
+  "Expecting MissionBit to work when a dude brings the fleet in. It’s ignored then.",
+  "Naming a fleet in a system’s traffic slot by its plain ID. A system needs the negative: `-130` for fleet 130.",
+  "Using a dude that contains fleets for a mission’s special ships, which the Bible says confuses the game."
+ ],
+ "port": [
+  "IDs stay the same. The flagship, escort classes, minimums, maximums, Govt and LinkSyst are copied to Nova’s fields, with ship 191 becoming 895.",
+  "MissionBit becomes the AppearOn test expression: `b12` for `12`, `!b12` for `1012`.",
+  "A new fleet starts with no hail quote (Nova’s `-1`)."
+ ]
+}

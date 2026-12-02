@@ -1,0 +1,132 @@
+{
+ "type": "öops",
+ "title": "Disaster",
+ "about": "A temporary price change for one commodity at a stellar, or a piece of mission news.",
+ "summary": [
+  "Despite the name, a disaster is a price event. While it lasts, one of the six standard commodities costs more or less at one planet or station, and the commodity exchange shows the record’s name there to explain why.",
+  "Most disasters start at random, a few percent a day. One can also be tied to a mission bit so it’s always running once a mission has set that bit, which EV uses for news of the player’s deeds with no planet attached."
+ ],
+ "size": 12,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "EV allows 128 disasters (`MaxDisasters`), IDs 128 to 255. EV 1.0.5 uses 128–179; its first five are mission news tied to stellar `-2`."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "8102, entry ID − 127 (counting from 1)",
+   "what": "its news text; patch with `STR ` 6000 + (ID − 128)"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Stellar",
+   "label": "Stellar",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "any planet or station; the Bible advises using it sparingly"
+    ],
+    [
+     "-2",
+     "no stellar: used for news about missions"
+    ]
+   ],
+   "desc": "Where the price change happens, by [[spöb]] ID. The Bible gives 128–1628; with EV’s 1500 stellars the last ID is 1627."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Commodity",
+   "label": "Commodity",
+   "values": [
+    [
+     "0",
+     "food"
+    ],
+    [
+     "1",
+     "industrial goods"
+    ],
+    [
+     "2",
+     "medical supplies"
+    ],
+    [
+     "3",
+     "luxury goods"
+    ],
+    [
+     "4",
+     "metal"
+    ],
+    [
+     "5",
+     "equipment"
+    ]
+   ],
+   "desc": "Which standard commodity the disaster affects, counted from 0 in the order EV lists them. The Bible names no values past the six standard goods."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Price change",
+   "label": "PriceDelta",
+   "desc": "How much the price moves, in credits. Positive raises it, negative lowers it. EV’s own disasters move prices by 100 to 500 either way."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Duration",
+   "label": "Duration",
+   "desc": "How many game days the disaster lasts once it starts."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Chance per day",
+   "label": "Freq",
+   "desc": "The percent chance that the disaster starts on any given day, `0` to `100`. Disasters tied to a mission bit can use `0` here, as EV’s own mission news does."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "not tied to a bit"
+    ],
+    [
+     "0–255",
+     "always active while this bit is set"
+    ]
+   ],
+   "desc": "Ties the disaster to a mission bit: while the bit is set, the disaster is always running. The Bible gives the range as 0–191, though EV has 256 bits; it doesn’t say what happens with 192–255."
+  }
+ ],
+ "mistakes": [
+  "Using `-1` (any stellar) with a high daily chance. Prices jump all over the galaxy.",
+  "Pointing `Stellar` at a stellar’s place in the list. It takes the [[spöb]] ID, 128 and up.",
+  "Counting commodities from 1. Food is `0` and equipment is `5`.",
+  "Leaving out the news. A disaster’s headline is its entry in `STR#` 8102; patch it with `STR ` 6000 + (ID − 128) rather than replacing the list.",
+  "Expecting the daily chance to matter while the disaster’s mission bit is set. The bit keeps it running regardless."
+ ],
+ "port": [
+  "The first five fields go to the same offsets in Nova’s öops. The mission bit becomes Nova’s `ActivateOn` test: `bN`. Nova’s disasters start at random while their test is true rather than running all the time, so a disaster with a daily chance of `0` never starts there.",
+  "News is left out: Nova’s disasters have none. The porter drops `STR ` 6000–6127 and notes it. *EV Classic for Nova* turned EV’s own mission news into `crön` events, which the porter doesn’t make."
+ ]
+}

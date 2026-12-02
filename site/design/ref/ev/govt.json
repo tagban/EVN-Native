@@ -1,0 +1,243 @@
+{
+ "type": "gövt",
+ "title": "Government",
+ "about": "A side in the galaxy: who it likes and hates, how it treats the player and what crimes cost.",
+ "summary": [
+  "A government is any group of ships and planets that reacts as one to what the player does. It keeps the player’s legal record, decides when its warships attack him, takes or refuses bribes, and has one ally and one enemy of its own.",
+  "Alliances don’t need to be declared both ways. If A names B as its ally, the two are friends even when B names someone else, so a government can collect several allies this way; enemies work the same. Hurting a government pleases its enemies, and allies share news of the player’s crimes, so attacking one angers its friends too.",
+  "The player’s record in a system is measured against the owner’s crime tolerance. Independent systems use government 128’s tolerance, so keep that government sensible."
+ ],
+ "size": 22,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "EV allows 128 governments (`MaxGovts`), IDs 128 to 255. Most fields name a government by ID, but codes such as a mission’s 10000 + n count from 0: 10000 is government 128. Government 128 also sets the legal scale in independent systems."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "6001, entry ID − 127 (counting from 1)",
+   "what": "its short name in the communications dialog; patch with `STR ` 4200 + (ID − 128)"
+  },
+  {
+   "type": "STR#",
+   "id": "6000, entry ID − 127 (counting from 1)",
+   "what": "its abbreviation in the target display; patch with `STR ` 4000 + (ID − 128)"
+  },
+  {
+   "type": "STR#",
+   "id": "7000 + (ID − 128)",
+   "what": "ten greetings its ships use when hailed, going by EV 1.0.5’s own data (`STR#` 6999 holds independent ships’ greetings); the Bible doesn’t describe these lists"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "unused",
+   "size": 2,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "A placeholder EV ignores. EV 1.0.5’s own data has `1` or `496` here in a few governments; the Bible still calls it unused. EV Override later used this spot for jamming."
+  },
+  {
+   "at": 2,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "How the government’s ships and planets behave. Add the bits together.",
+   "bits": [
+    [
+     "0x0001",
+     "Xenophobic",
+     "Its warships attack everyone except its allies, and every government that isn’t its ally counts as its enemy. Suits pirates and monsters."
+    ],
+    [
+     "0x0002",
+     "Nosy",
+     "Its ships attack the player outside its alliance’s systems too, if he’s a criminal there. Without it, the government cares only about his record on its own ground."
+    ],
+    [
+     "0x0004",
+     "Always attacks player",
+     "Its ships attack the player whatever his record."
+    ],
+    [
+     "0x0008",
+     "Never attacks player",
+     "Its ships leave the player alone, says the Bible. EV 1.0.5’s own governments never set this bit and use `0x0040` instead, so it may be out of date."
+    ],
+    [
+     "0x0010",
+     "Retreats",
+     "Its warships flee when their shields fall below 25%. Without it they fight to the death."
+    ],
+    [
+     "0x0020",
+     "Ignored by Good Samaritans",
+     "Other ships ignore this government’s ships in the routine the Bible calls `DoGoodSamaritan`. The Bible doesn’t explain that routine."
+    ],
+    [
+     "0x0040",
+     "Not in EV’s Bible",
+     "EV 1.0.5 sets it on government 144. EV Override’s Bible gives it as “never attacks the player, and the player’s shots can’t hit them”; EV’s Bible doesn’t list it."
+    ],
+    [
+     "0x0080",
+     "Not listed",
+     "Not in the Bible and not used by EV’s own data. Leave it clear."
+    ],
+    [
+     "0x0100",
+     "Persons fake escape",
+     "Its [[përs]] ships don’t really eject in an escape pod, but act as if they had."
+    ],
+    [
+     "0x0200",
+     "Warships take bribes",
+     "The player can bribe its warships."
+    ],
+    [
+     "0x0400",
+     "Can’t be hailed",
+     "The player can’t hail its ships."
+    ],
+    [
+     "0x0800",
+     "Derelicts",
+     "Its ships start out disabled."
+    ],
+    [
+     "0x1000",
+     "Plunders",
+     "Its warships board and loot enemy ships before destroying them, except the player and mission ships."
+    ],
+    [
+     "0x2000",
+     "Freighters take bribes",
+     "The player can bribe its freighters."
+    ],
+    [
+     "0x4000",
+     "Planets take bribes",
+     "The player can bribe its planets and stations."
+    ],
+    [
+     "0x8000",
+     "Greedy",
+     "Its ships ask a larger share of the player’s cash as a bribe, and its planets always take one. Meant for pirates."
+    ]
+   ]
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Ally",
+   "label": "Ally",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "One allied government, by [[gövt]] ID. The alliance holds both ways even if the other side doesn’t name this one."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Enemy",
+   "label": "Enemy",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "One enemy government, by [[gövt]] ID. Like alliances, it counts both ways."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Crime tolerance",
+   "label": "CrimeTol",
+   "desc": "How much evil the player can build up before its warships go after him. It is also the unit of the legal scale in its systems: one tolerance’s worth of good or evil is a step of 1 (see the notes). EV’s own governments mostly use 50 to 100."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Smuggling penalty",
+   "label": "SmugPenalty",
+   "desc": "Evil added to the player’s record when its ships catch him carrying mission cargo it considers illegal (a [[mïsn]]’s `ScanGovt`)."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Disabling penalty",
+   "label": "DisabPenalty",
+   "desc": "Evil added for disabling one of its ships."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Boarding penalty",
+   "label": "BoardPenalty",
+   "desc": "Evil added for boarding and plundering one of its ships."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Killing penalty",
+   "label": "KillPenalty",
+   "desc": "Evil added for destroying one of its ships."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Shooting penalty",
+   "label": "ShootPenalty",
+   "desc": "Evil for shooting one of its ships. The Bible says EV ignores this field."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Starting record",
+   "label": "InitialRec",
+   "desc": "The player’s legal record in its systems when a new pilot starts. `0` is neutral, positive is good and negative is bad."
+  }
+ ],
+ "mistakes": [
+  "Giving government 128 an odd crime tolerance. Independent systems measure the player’s record against it.",
+  "Making both sides name each other as allies to be safe. It isn’t needed, and it uses up the one slot each has.",
+  "Setting `0x0008` for a friendly government and finding it doesn’t work as expected. EV’s own data uses `0x0040` for that; test both.",
+  "Forgetting that xenophobic governments treat every non-ally as an enemy, including governments you meant to be neutral to them.",
+  "Leaving out the names. Without entries in `STR#` 6000 and 6001, or `STR ` patches 4000 + n and 4200 + n (n = ID − 128), the target display and comm dialog have nothing to show.",
+  "Relying on `ShootPenalty`, which EV ignores."
+ ],
+ "notes": [
+  "The legal scale (Bible, appendix II) counts in steps of the government’s crime tolerance. Good: 0 Clean, 4 Decent Individual, 16 Good Egg, 64 Upstanding Citizen, 256 Role Model, 1024 Pillar of Society, 4096 Honored Leader. Evil: 0 Clean, 1 Offender, 4 Criminal, 16 Felon, 64 Fugitive, 256 Public Enemy, 1024 Prime Evil, 4096 Galactic Scourge.",
+  "EV’s list 6001 is one entry short, so from government 143 on each entry names the next government. EV 1.0.5’s own data carries `STR ` patches in 4200–4225 over it."
+ ],
+ "port": [
+  "Flags go across as they are. Most bits mean the same in Nova, but Nova reads `0x0008` as “the player’s shots don’t hit its ships” and `0x0040` as “never attacks the player, and can’t be hit”. EV’s unused first field is ignored.",
+  "The crime fields keep their offsets (8–20). The ally becomes Nova’s first ally (offset 32), the enemy its first enemy (offset 40), and Nova’s first class is set to the government’s own ID.",
+  "The names go into the record (n = ID − 128): the comm name from `STR ` 4200 + n, else the plug-in’s `STR#` 6001, and the target code from 4000 + n, else `STR#` 6000. A new government with neither uses the resource’s name, which also becomes its long name. EV’s off-by-one list 6001 is recognised: an entry that matches the TC’s name for the next government is taken for the original’s and skipped.",
+  "Nova catches smugglers by scan masks instead of a mission’s government. A government that a plug-in’s missions scan for gets a scan bit no TC government uses, always the same bit for the same ID, and the TC’s record comes along with it when the plug-in has none of its own.",
+  "Greeting patches `STR ` 10000–11289 (ten per government, independent ships first) are written into lists 6999 and 7000 + n."
+ ]
+}

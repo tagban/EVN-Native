@@ -1,0 +1,248 @@
+{
+ "topic": "strings",
+ "title": "String lists and patches",
+ "about": "Where EV Override keeps names and other text, and how a plug-in changes one string without replacing a whole list.",
+ "sections": [
+  {
+   "title": "Names live in lists",
+   "paras": [
+    "Some names come from the record itself: the resource name of a [[shïp]] is its class name on the target display, a [[wëap]]’s is its name in the status display, and [[spöb]], [[mïsn]], [[përs]] and [[öops]] records are named the same way: the stellar’s name, the mission’s name in the mission list, the person’s name on the target display, the disaster’s notice in the commodity exchange.",
+    "Most other names and texts live in string lists, `STR#` resources, with one entry per item in ID order: the entry for item ID N is entry N − 127, so ID 128 is the first. A shipyard name, an outfit’s plural, a government’s abbreviation: each is an entry in a list.",
+    "That’s a problem for plug-ins. A plug-in that adds a ship would have to replace the whole list of ship names, and two plug-ins that both do so would undo each other."
+   ]
+  },
+  {
+   "title": "Patches",
+   "paras": [
+    "So EV Override also reads single strings, `STR ` resources, at fixed IDs. Each replaces one entry of a list, and wins over it. A plug-in that adds ship 175 can give its shipyard name as `STR ` 3647 (3600 + 47) and leave list 5001 alone, and another plug-in can patch other entries of the same list.",
+    "For item lists, the patch ID is the range’s first ID plus (item ID − 128). For the other lists it’s the first ID plus the entry’s place, counting from 0."
+   ]
+  },
+  {
+   "title": "Item names",
+   "paras": [
+    "One entry for each item, by ID. Ship lists have 64 entries, the rest 128."
+   ],
+   "table": {
+    "head": [
+     "Strings",
+     "List",
+     "Patches",
+     "Used for"
+    ],
+    "rows": [
+     [
+      "Outfit names",
+      "`STR#` 5000",
+      "`STR ` 3000–3127",
+      "the outfitter"
+     ],
+     [
+      "Outfit names, lowercase",
+      "`STR#` 5004",
+      "`STR ` 3200–3327",
+      "running text"
+     ],
+     [
+      "Outfit names, lowercase plural",
+      "`STR#` 5005",
+      "`STR ` 3400–3527",
+      "running text, more than one"
+     ],
+     [
+      "Ship names, short",
+      "`STR#` 5001",
+      "`STR ` 3600–3663",
+      "the shipyard"
+     ],
+     [
+      "Ship names, long",
+      "`STR#` 5002",
+      "`STR ` 3700–3763",
+      "the shipyard"
+     ],
+     [
+      "Ship names, very short",
+      "`STR#` 5006",
+      "`STR ` 3800–3863",
+      "the comm dialog"
+     ],
+     [
+      "Ship names for independent ships",
+      "`STR#` 6002",
+      "`STR ` 3900–3963",
+      "the comm dialog, for ships of no government"
+     ],
+     [
+      "Government abbreviations",
+      "`STR#` 6000",
+      "`STR ` 4000–4127",
+      "the target display"
+     ],
+     [
+      "Government short names",
+      "`STR#` 6001",
+      "`STR ` 4200–4327",
+      "the comm dialog"
+     ],
+     [
+      "[[jünk]] abbreviations",
+      "`STR#` 4005",
+      "`STR ` 8000–8127",
+      "the status display"
+     ],
+     [
+      "[[jünk]] names, lowercase",
+      "`STR#` 4006",
+      "`STR ` 8200–8327",
+      "running text"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Other strings",
+   "paras": [
+    "Patch ID = first ID + the entry’s place, counting from 0. Whether a field that picks an entry counts from 0 or 1 varies, and the Bible doesn’t always say: the buoy Message counts from 1, so Message 1 is patched by `STR ` 1000."
+   ],
+   "table": {
+    "head": [
+     "Strings",
+     "List",
+     "Patches",
+     "Picked by"
+    ],
+    "rows": [
+     [
+      "Message buoys",
+      "`STR#` 1000",
+      "`STR ` 1000–2500",
+      "[[sÿst]] Message"
+     ],
+     [
+      "Hail quotes",
+      "`STR#` 7101",
+      "`STR ` 5000–5511",
+      "[[përs]] HailQuote"
+     ],
+     [
+      "Disaster news",
+      "`STR#` 8102",
+      "`STR ` 6000–6127",
+      "the disasters, one each"
+     ],
+     [
+      "Stellar types",
+      "`STR#` 1100",
+      "`STR ` 7000–7063",
+      "64 entries; the Bible doesn’t say which field picks one"
+     ],
+     [
+      "Cargo names",
+      "`STR#` 4000",
+      "`STR ` 9000–9063",
+      "[[mïsn]] CargoType (0–63)"
+     ],
+     [
+      "Cargo names, lowercase",
+      "`STR#` 4001",
+      "`STR ` 9100–9163",
+      "[[mïsn]] CargoType"
+     ],
+     [
+      "Cargo abbreviations",
+      "`STR#` 4002",
+      "`STR ` 9200–9263",
+      "the status display"
+     ],
+     [
+      "Base prices of the six commodities",
+      "`STR#` 4004",
+      "`STR ` 9300–9305",
+      "the commodity exchange"
+     ],
+     [
+      "Commodity abbreviations",
+      "`STR#` 4003",
+      "`STR ` 9400–9405",
+      "the status display"
+     ],
+     [
+      "Comm dialog greetings, ten per government",
+      "`STR#` 6999 (independent), 7000 + (government ID − 128)",
+      "`STR ` 10000–11289: 10000–10009 independent ships, then ten for each government from 128",
+      "the comm dialog"
+     ],
+     [
+      "Person comm quotes",
+      "`STR#` 7100",
+      "`STR ` 12000–12511",
+      "[[përs]] CommQuote"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Lists with no patches",
+   "paras": [
+    "A [[düde]]’s InfoTypes advice code `4xxx` reads `STR#` 7500 + xxx: its own list, which the plug-in supplies whole. A [[mïsn]]’s ShipNameID names any `STR#` of 128 and up to draw the special ships’ names from. Neither has patches; use new IDs to avoid clashing with other plug-ins."
+   ]
+  },
+  {
+   "title": "Common mistakes",
+   "paras": [
+    "Replacing a whole list (5001, say) to add one name. Every other plug-in’s names in that list are lost; use a patch.",
+    "Numbering a patch by the item’s ID instead of its place: ship 130’s short name is `STR ` 3602, not 3730.",
+    "Mixing up the ship lists, which are 100 apart (3600, 3700, 3800, 3900), with the outfit lists, which are 200 apart (3000, 3200, 3400).",
+    "Leaving an entry as the item’s number, a placeholder some editors write. The game shows it as the name.",
+    "Counting the buoy Message from 0."
+   ]
+  },
+  {
+   "title": "Ported to Nova",
+   "paras": [
+    "Nova keeps names in the records themselves and has no patches. The porter moves each name into its record: a plug-in’s patch first, else its list’s entry. A placeholder (only the item’s number) or an entry with control characters (a list read past its end) isn’t taken as a name. A new record with no name from either uses its resource name.",
+    "A record of the TC’s that the plug-in doesn’t replace is renamed only by a patch, not by a list: a list a plug-in carries is mostly a copy of the original game’s, which the TC changed on purpose in places.",
+    "The other patches are written into the list they change, which Nova and *EV Override for Nova* keep at the same IDs (table above), starting from the plug-in’s own list or else the TC’s.",
+    "Because Nova replaces a list whole, two plug-ins that patch the same list no longer combine as they did in EV Override: the one loaded last wins.",
+    "Disaster news is left out, as Nova’s disasters have no news."
+   ],
+   "table": {
+    "head": [
+     "Strings",
+     "Nova"
+    ],
+    "rows": [
+     [
+      "Outfit names (5000, 5004, 5005)",
+      "the [[oütf]]’s outfitter name, lowercase name and plural"
+     ],
+     [
+      "Ship names (5001, 5002, 5006)",
+      "the [[shïp]]’s shipyard name, long name and comm name"
+     ],
+     [
+      "Independent ship names (6002)",
+      "a new ship’s comm name, when it has no other"
+     ],
+     [
+      "Government names (6001, 6000)",
+      "the [[gövt]]’s comm name and target code"
+     ],
+     [
+      "[[jünk]] names (4006, 4005)",
+      "its lowercase name and abbreviation"
+     ],
+     [
+      "Buoys, hails, stellar types, cargo, prices, greetings, comm quotes",
+      "the same `STR#` lists, patches written in"
+     ],
+     [
+      "Disaster news",
+      "left out"
+     ]
+    ]
+   }
+  }
+ ]
+}

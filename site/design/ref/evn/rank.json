@@ -1,0 +1,202 @@
+{
+ "type": "ränk",
+ "title": "Rank",
+ "about": "A title the player holds with a government, with the pay, discounts and privileges that come with it.",
+ "summary": [
+  "A rank is switched on and off by set expressions: `K` followed by the rank’s ID activates it and `L` deactivates it, from a mission, an outfit, an event or a starting character. While it’s active the player-info window lists it under its resource name (the full title), the affiliated [[gövt]] pays a daily salary, prices at that government’s stellar objects change by the price modifier, and the flags grant privileges such as landing anywhere the government owns.",
+  "An active rank also adds its Contribute bits to the player’s, so it can unlock ships, outfits and missions that Require them. Mission text uses the highest-weighted active rank for the `<PRK>` and `<SRK>` tags, and `<RRK>` gives the full name of the rank activated most recently.",
+  "The flags also handle promotions: a new rank can retire the older ranks of the same government when it’s activated, and a rank can be lost when the player attacks that government or breaks its laws."
+ ],
+ "size": 152,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "Nova reads 128 ranks, IDs 128 to 255. Nova’s own run from 128 to 158. The `K` and `L` operators take the rank’s ID."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Weight",
+   "label": "Weight",
+   "desc": "How important the rank is next to the player’s other active ranks. Heavier ranks are listed first in the player-info window, and the heaviest active rank supplies the `<PRK>` and `<SRK>` tags. Flags bits `0x0010` and `0x0020` use it to tell lower ranks from higher ones."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Government",
+   "label": "AffilGovt",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "No government. The Bible doesn’t list it, but Nova’s own data uses it for ranks that are only titles."
+    ]
+   ],
+   "desc": "The ID of the [[gövt]] the rank belongs to. It pays the salary, its stellar objects apply the price modifier, and the flags’ privileges apply to its ships and planets. The `<PRKnnn>` and `<SRKnnn>` tags pick ranks by this government."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Price modifier",
+   "label": "PriceMod",
+   "values": [
+    [
+     "100",
+     "Prices unchanged."
+    ],
+    [
+     "below 100",
+     "Discount: `80` is 80% of the normal price."
+    ],
+    [
+     "above 100",
+     "Surcharge."
+    ]
+   ],
+   "desc": "Prices of ships and outfits at stellar objects owned by the affiliated government, as a percentage of normal. Many of Nova’s own ranks hold `0` here; the Bible doesn’t say what `0` does, so use `100` when you want no change."
+  },
+  {
+   "at": 6,
+   "kind": "int32",
+   "name": "Salary",
+   "label": "Salary",
+   "desc": "Credits the affiliated government pays the player each day while the rank is active."
+  },
+  {
+   "at": 10,
+   "kind": "int32",
+   "name": "Salary cap",
+   "label": "SalaryCap",
+   "values": [
+    [
+     "0 or -1",
+     "No cap."
+    ]
+   ],
+   "desc": "Once the player has more than this many credits, the government stops paying the salary."
+  },
+  {
+   "at": 14,
+   "kind": "bits64",
+   "name": "Contribute",
+   "label": "Contribute",
+   "desc": "64 bits added to the player’s Contribute bits while the rank is active, alongside those from the ship and outfits. Use them to keep ships, [[oütf]] items or [[mïsn]] records out of reach until the player holds this rank. All zeros adds nothing."
+  },
+  {
+   "at": 22,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "How the rank is gained and lost, and what it allows. “Other ranks” always means other active ranks of the same government, and bits `0x0001`, `0x0002`, `0x0010` and `0x0020` never remove a permanent rank. Bit `0x0080` and bits `0x1000` and up aren’t described.",
+   "bits": [
+    [
+     "0x0001",
+     "Replace others on activation",
+     "Activating this rank deactivates all other ranks."
+    ],
+    [
+     "0x0002",
+     "Remove others on deactivation",
+     "Deactivating this rank deactivates all other ranks too."
+    ],
+    [
+     "0x0004",
+     "Lost by attacking",
+     "Lost as soon as the player wrecks or disables any ship belonging to the rank’s government or one of its allies."
+    ],
+    [
+     "0x0008",
+     "Permanent",
+     "Only a set expression (the `L` operator) can remove it."
+    ],
+    [
+     "0x0010",
+     "Replace lower on activation",
+     "Activating this rank deactivates the other ranks with a lower weight."
+    ],
+    [
+     "0x0020",
+     "Remove lower on deactivation",
+     "Deactivating this rank deactivates the other ranks with a lower weight."
+    ],
+    [
+     "0x0040",
+     "Lost by crime",
+     "Lost as soon as the player breaks that government’s law in any way."
+    ],
+    [
+     "0x0100",
+     "Not attacked",
+     "The government’s ships won’t attack the player on their own."
+    ],
+    [
+     "0x0200",
+     "Always land",
+     "Every stellar object of the government lets the player land, whatever its minimum legal status ([[spöb]] MinStatus)."
+    ],
+    [
+     "0x0400",
+     "Call for help",
+     "The player can always ask the government’s ships for help in battle, and they’ll call in reinforcements for the player if they have any."
+    ],
+    [
+     "0x0800",
+     "Free service",
+     "The player is repaired and refuelled for free. The Bible says by ships allied with the government; ResForge’s template says by the government and its allies."
+    ]
+   ]
+  },
+  {
+   "at": 24,
+   "kind": "text",
+   "size": 64,
+   "name": "Conversation name",
+   "label": "ConvName",
+   "values": [
+    [
+     "empty",
+     "The rank is never used in conversation."
+    ]
+   ],
+   "desc": "The title as people say it, put in place of `<PRK>` in mission text. When no active rank has one, `<PRK>` becomes “captain”, so write it to fit where “captain” would go: Nova’s Federation rank uses “Commander”."
+  },
+  {
+   "at": 88,
+   "kind": "text",
+   "size": 64,
+   "name": "Short name",
+   "label": "ShortName",
+   "values": [
+    [
+     "empty",
+     "The rank is never used in conversation."
+    ]
+   ],
+   "desc": "A shorter form of the title, put in place of `<SRK>`, with the same fallback to “captain”. The Bible’s rank section calls this tag `<PSR>`, but its list of mission text tags calls it `<SRK>`."
+  }
+ ],
+ "show": [
+  2,
+  0,
+  6,
+  4,
+  22
+ ],
+ "mistakes": [
+  "Promotions that pile up. Without Flags bit `0x0001` or `0x0010` on the new rank, the player-info window lists the old rank and the new one together.",
+  "Leaving the price modifier at `0` and expecting normal prices. The Bible only says `100` is unchanged.",
+  "Expecting Flags bit `0x0004` or `0x0040` to strip a rank that also has `0x0008`. A permanent rank only goes when a set expression removes it.",
+  "Activating a rank with `K` and its index (ID − 128). The operator takes the ID: `K128` is the first rank.",
+  "Using `<RRK>` in text that can be shown long after the promotion. The game doesn’t keep track of the most recent rank between sessions, so it’s only safe right after the `K` that set it.",
+  "A long conversation name. It replaces “captain” in sentences, so keep the full title for the resource name, as Nova does: its rank named “Plenipotentiary Federation Ambassador to the Polaris Government” is “Federation Ambassador” in conversation and “Ambassador” for short."
+ ]
+}

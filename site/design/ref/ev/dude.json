@@ -1,0 +1,253 @@
+{
+ "type": "düde",
+ "title": "Dude",
+ "about": "A kind of AI pilot: up to four ship classes with their odds, a government, a behaviour and what they carry.",
+ "summary": [
+  "A dude is how the rest of EV’s data asks for ships. Systems fill their traffic from dudes, planets launch their defence fleets from one, and missions build their special and auxiliary ships from one. Every ship made from a dude gets the dude’s AI type, government and boarding loot, and its ship class is drawn from the dude’s four choices by their odds.",
+  "The dude also says what a ship of its kind tells the player when hailed: good prices, disaster news, or advice from a string list."
+ ],
+ "size": 24,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "EV allows 128 dudes (`MaxDudeTypes`), IDs 128 to 255. Other records name them by ID."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "7500 + the last three digits of InfoTypes",
+   "what": "the advice its pilots give when hailed, when InfoTypes includes 4000"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "AI type",
+   "label": "AIType",
+   "values": [
+    [
+     "1",
+     "wimpy trader: visits planets and flees when attacked"
+    ],
+    [
+     "2",
+     "brave trader: lands at planets and returns fire, but runs once its attacker is out of range"
+    ],
+    [
+     "3",
+     "warship: hunts its enemies, or jumps out when there are none"
+    ],
+    [
+     "4",
+     "interceptor: hunts enemies or waits in orbit, scans incoming ships for illegal cargo, and attacks anyone it sees firing on or boarding a ship that isn’t their enemy"
+    ],
+    [
+     "5",
+     "a carrier’s fighter: the game sets this one itself"
+    ],
+    [
+     "6",
+     "escort flying with the player: reserved for the game"
+    ]
+   ],
+   "desc": "How ships of this dude behave. Use 1 to 4; the Bible reserves 5 and 6 for EV’s own use."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Ship type 1",
+   "label": "ShipTypes",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The first ship class, by [[shïp]] ID. All four slots must hold a real ship ID: the Bible warns EV chokes on anything out of range, and gives that range as 128–159 even though EV allows ship IDs up to 191. For a dude with one class, put the same ship in all four slots at 25 each."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Ship type 2",
+   "label": "ShipTypes",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The second ship class, by [[shïp]] ID. Must be valid even when it repeats another slot."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Ship type 3",
+   "label": "ShipTypes",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The third ship class, by [[shïp]] ID."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Ship type 4",
+   "label": "ShipTypes",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The fourth ship class, by [[shïp]] ID."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Chance 1",
+   "label": "% Prob",
+   "desc": "The percent chance a ship of this dude is ship type 1. Each chance must be between 1 and 100; the Bible warns that `0` or anything above 100 makes EV choke. EV’s own dudes always total 100 across the four."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Chance 2",
+   "label": "% Prob",
+   "desc": "The percent chance of ship type 2, 1 to 100."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Chance 3",
+   "label": "% Prob",
+   "desc": "The percent chance of ship type 3, 1 to 100."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Chance 4",
+   "label": "% Prob",
+   "desc": "The percent chance of ship type 4, 1 to 100."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ]
+   ],
+   "desc": "The government these ships fly for, by [[gövt]] ID, or `-1` for independent."
+  },
+  {
+   "at": 20,
+   "kind": "flags16",
+   "name": "Booty",
+   "label": "Booty",
+   "desc": "What the player can take when boarding one of these ships; add the bits together. With no bits set the player is driven off and gets nothing. The Bible lists only the seven bits below.",
+   "bits": [
+    [
+     "0x0001",
+     "Food",
+     "Boarding can yield food."
+    ],
+    [
+     "0x0002",
+     "Industrial goods",
+     "Boarding can yield industrial goods."
+    ],
+    [
+     "0x0004",
+     "Medical supplies",
+     "Boarding can yield medical supplies."
+    ],
+    [
+     "0x0008",
+     "Luxury goods",
+     "Boarding can yield luxury goods."
+    ],
+    [
+     "0x0010",
+     "Metal",
+     "Boarding can yield metal."
+    ],
+    [
+     "0x0020",
+     "Equipment",
+     "Boarding can yield equipment."
+    ],
+    [
+     "0x0040",
+     "Money",
+     "Boarding can yield credits; how many depends on the ship’s price."
+    ],
+    [
+     "0x0080",
+     "Not documented",
+     "Not in the Bible. EV 1.0.5 sets it on two of its own dudes (133 and 182); what it does is unknown."
+    ]
+   ]
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Hail info",
+   "label": "InfoTypes",
+   "values": [
+    [
+     "0",
+     "no extra information (nothing added)"
+    ],
+    [
+     "1000",
+     "tells the player where prices are good"
+    ],
+    [
+     "2000",
+     "tells the player about current disasters"
+    ],
+    [
+     "4000–4999",
+     "gives advice from `STR#` 7500 + the last three digits"
+    ]
+   ],
+   "desc": "What these ships say when the player hails them and sends a greeting. It’s a decimal sum, not bits: add the parts, so `3000` gives prices and disasters, and `7002` gives prices, disasters and advice from `STR#` 7502. EV’s own data also uses `-1`, which the Bible doesn’t explain."
+  }
+ ],
+ "mistakes": [
+  "An empty ship slot (`-1` or `0`) or a chance of `0`. EV chokes; repeat a ship and split the odds instead.",
+  "Ship IDs beyond 159. The Bible gives 128–159 as the safe range for dude ship types, though ships go up to 191, so test any dude that uses 160 and up.",
+  "Using AI type 5 or 6, which EV keeps for carried fighters and the player’s escorts.",
+  "Writing the advice list’s ID into `InfoTypes`. It takes 4000 plus the offset from 7500: `4003` for `STR#` 7503.",
+  "Setting InfoTypes as bit flags. `1000`, `2000` and `4000` are added as plain numbers.",
+  "Pointing a [[mïsn]]’s special ships at a dude that brings fleets. The Bible says missions should use plain single-ship dudes."
+ ],
+ "port": [
+  "AI type, government and booty go to Nova’s offsets 0, 2 and 4; Nova reads the same booty bits as what the ships carry. The four ships fill the first four of Nova’s sixteen slots (offsets 8–14), with 191 becoming 895, and their chances go to offsets 40–46. A new record leaves the other twelve slots at `-1`.",
+  "`InfoTypes` isn’t ported: the porter leaves Nova’s info field as the TC has it, or at the TCs’ default in a new record."
+ ]
+}

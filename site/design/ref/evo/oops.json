@@ -1,0 +1,144 @@
+{
+ "type": "öops",
+ "title": "Disaster",
+ "about": "A planetary event that pushes one commodity’s price up or down at a stellar for some days.",
+ "summary": [
+  "EV Override calls these disasters, but they’re price events, good or bad: while one is going on, one commodity costs more or less at one [[spöb]]. The commodity exchange shows the record’s resource name to say something is happening there.",
+  "A disaster can strike at random each day, or be tied to a mission bit so the story sets it off. Disasters can also carry news (`STR ` 6000–6127, list 8102) and persons and dudes can pass it on when hailed."
+ ],
+ "size": 28,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "Room for 128 disasters, IDs 128 to 255."
+ },
+ "linked": [
+  {
+   "type": "STR ",
+   "id": "6000 + (ID − 128)",
+   "what": "disaster news, patching `STR#` 8102. The 128 patch IDs match the 128 disasters, but the Bible doesn’t spell out how they pair."
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Stellar",
+   "label": "Stellar",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "128–1627",
+     "this [[spöb]]"
+    ],
+    [
+     "-1",
+     "any planet or station (use sparingly)"
+    ],
+    [
+     "-2",
+     "none: for news that goes with a mission"
+    ]
+   ],
+   "desc": "Where the disaster happens. (The Bible says 128–1628.)"
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Commodity",
+   "label": "Commodity",
+   "values": [
+    [
+     "0",
+     "food"
+    ],
+    [
+     "1",
+     "industrial goods"
+    ],
+    [
+     "2–5",
+     "the rest of the six, in the game’s order (medical supplies, luxury goods, metal, equipment); the Bible names only the first two"
+    ]
+   ],
+   "desc": "Which standard commodity’s price changes."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Price change",
+   "label": "PriceDelta",
+   "desc": "How much the price moves, in credits: positive raises it, negative lowers it."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Duration",
+   "label": "Duration",
+   "desc": "How many days the disaster lasts."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Daily chance",
+   "label": "Freq",
+   "desc": "The percent chance each day that the disaster starts."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "no link"
+    ],
+    [
+     "0–511",
+     "starts when this bit is set"
+    ],
+    [
+     "1000–1511",
+     "can only happen while bit (value − 1000) is set"
+    ],
+    [
+     "2000–2511",
+     "can only happen while bit (value − 2000) is clear"
+    ],
+    [
+     "3000–3511",
+     "starts when bit (value − 3000) is cleared"
+    ]
+   ],
+   "desc": "Ties the disaster to a mission bit, in four ways: two set it off when the bit changes, two only allow it while the bit is in a given state."
+  },
+  {
+   "at": 12,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Using `-1` for the stellar on a common disaster, so it keeps striking everywhere.",
+  "Mixing up the two forms: `0`–`511` starts the disaster the moment the bit is set, while `1000`–`1511` only allows it to happen at random while the bit is set.",
+  "Expecting the commodity code to name a [[jünk]]. Disasters only move the six standard commodities.",
+  "Giving a mission-linked disaster a Freq of `0` and a bit form (`1000` or `2000` and up) that only permits it, so it never happens."
+ ],
+ "port": [
+  "IDs stay the same. Stellar, Commodity, PriceDelta, Duration and Freq are copied.",
+  "MissionBit becomes Nova’s ActivateOn test, the nearest Nova has, since its disasters strike at random while their test holds: `0`–`511` and `1000`–`1511` become `bN`; `2000`–`2511` and `3000`–`3511` become `!bN`. A disaster that EV Override started the moment a bit changed may come later, or not at all, in Nova.",
+  "Disaster news (`STR ` 6000–6127) is left out: Nova’s disasters have no news of their own."
+ ]
+}

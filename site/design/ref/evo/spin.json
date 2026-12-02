@@ -1,0 +1,105 @@
+{
+ "type": "spïn",
+ "title": "Sprite set",
+ "about": "Where an object’s sprites are: a sheet picture, its mask, and how the sheet is cut into frames.",
+ "summary": [
+  "Ships, shots, stellar objects, explosions and cargo boxes are drawn from sprites. Each set of sprites is a pair of `PICT` resources: a sheet with the frames laid out in a grid, and a mask the same size that marks which pixels show. A `spïn` record names the two pictures and says how big each frame is and how many there are across and down.",
+  "The game finds sprites through the `spïn` IDs, which are fixed for each kind of object (see the IDs). The pictures’ own IDs don’t matter. EV Override keeps its sprites in its graphics file, along with `spït` 128, the total count of sprites for the loading bar."
+ ],
+ "size": 12,
+ "ids": {
+  "first": 128,
+  "last": 500,
+  "count": 196,
+  "text": "Reserved IDs: 128–191 ships (the same ID as the [[shïp]]), 200–263 weapons’ shots (200 + a [[wëap]]’s Graphic), 300–363 stellar objects (300 + a [[spöb]]’s Type), 400–402 explosions, 500 cargo boxes. The Bible gives no use for other IDs."
+ },
+ "linked": [
+  {
+   "type": "PICT",
+   "id": "SpritesID and MasksID",
+   "what": "the sprite sheet and its mask"
+  },
+  {
+   "type": "spït",
+   "id": "128",
+   "what": "the total number of sprites, for the loading bar"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Sprite sheet",
+   "label": "SpritesID",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "desc": "The `PICT` holding the frames. Any ID works."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Mask",
+   "label": "MasksID",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "desc": "The `PICT` that masks the sheet: the same size, with the frames in the same places, marking which pixels of each frame are drawn."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Frame width",
+   "label": "xSize",
+   "desc": "The width of one frame in pixels. It should be a multiple of 8. No frame should be wider than the smallest screen the game runs on (640 × 480)."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Frame height",
+   "label": "ySize",
+   "desc": "The height of one frame in pixels, at most 480."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Frames across",
+   "label": "xTiles",
+   "desc": "How many frames are in each row of the sheet. The Bible warns the game fails with grids that are too big, giving 10 rows or columns in its text and 50 in its brackets; staying at 10 or under is safe."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Frames down",
+   "label": "yTiles",
+   "desc": "How many rows of frames the sheet has. Frames across × frames down is the number of frames."
+  }
+ ],
+ "mistakes": [
+  "Giving a sheet frames whose size or count doesn’t match the picture. The game cuts the sheet by these numbers, so wrong values slice frames apart.",
+  "Using a frame width that isn’t a multiple of 8.",
+  "Using a [[wëap]] or [[spöb]] number as the ID: shots use `spïn` 200 + Graphic and stellars 300 + Type.",
+  "Leaving out the mask picture, or drawing it the wrong way round.",
+  "Making frames bigger than 640 × 480, which the game can’t hold off-screen."
+ ],
+ "notes": [
+  "EV’s own ship and shot sheets are grids of 6 × 6, 36 frames (the porter falls back on that layout when a plug-in’s numbers don’t fit). The sheet and the mask must line up frame for frame."
+ ],
+ "port": [
+  "Ships’ sprites (`spïn` 128–191) become the ship’s `shän` in Nova, with the same ID (191 becomes 895), with exit points for guns and turrets taken from the [[shïp]].",
+  "Shots’ sprites, 200–263, become Nova’s `spïn` 3000–3063; stellars’, 300–363, become 1000–1063. Other IDs, such as the explosions (400–402) and boxes (500), are kept.",
+  "Each sheet the plug-in brings, with its mask, becomes an `rlëD` with the sheet’s ID, which Nova draws. Masks are read whichever way round fits; a blank mask counts as none, and one that repeats the sheet makes the black background see-through. Without a mask of its own, a sheet takes the TC’s see-through parts if the frames match, else black becomes see-through.",
+  "Many plug-ins declare frames that don’t fit their sheet. The porter then cuts the sheet as it plainly is: by the declared count, else the declared size, else EV’s 6 × 6 for ships and shots, else one frame, and puts the corrected numbers in the record, with a note.",
+  "A sheet that doesn’t read (an unsupported QuickTime codec, say) stays a `PICT`, which Nova doesn’t draw as a sprite, so the TC’s sprite with that ID stays."
+ ]
+}

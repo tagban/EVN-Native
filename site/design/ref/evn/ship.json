@@ -1,0 +1,1425 @@
+{
+ "type": "shïp",
+ "title": "Ship",
+ "about": "A class of ship: how it flies and fights, what it carries, what it costs, and where it’s sold and met.",
+ "summary": [
+  "Every ship in the game, the player’s and every AI ship, belongs to a class defined by a shïp record. The record holds the class’s performance (speed, turning, shields, armor, cargo, fuel), its stock weapons and outfits, its price and where it’s sold, how AI pilots fly it, how it dies, and what it’s worth as an escort. The resource’s name is the class name shown in the target display and in the `<PST>` mission text tag.",
+  "A ship’s looks are kept elsewhere. Its sprites and weapon exit points are in the [[shän]] with the same ID, and its pictures and descriptions are `PICT`s and [[dësc]]s at fixed offsets from its ID (see the linked resources). A plug-in that adds a ship adds all of them with matching IDs.",
+  "Other types put ships into play by ID: a [[düde]], which a [[sÿst]]’s traffic and a [[mïsn]]’s special ships are drawn from; a [[flët]]’s lead ship and escorts; a [[përs]]; the [[chär]] the player starts as; a [[mïsn]] that is offered only to some ships; and a [[wëap]] fighter bay, whose ammunition is a ship class. Set expressions change the player’s ship with the `C`, `E` and `H` operators."
+ ],
+ "size": 1860,
+ "ids": {
+  "first": 128,
+  "last": 895,
+  "count": 768,
+  "text": "Nova reads 768 ship classes, IDs 128 to 895. Its own ships fill 128–414, and its escape pod is 895, the last ID. The Bible doesn’t say whether the game looks for the pod there, so a plug-in that adds ships is safest using free IDs from 415 to 894 and leaving 895 alone unless it means to replace the pod."
+ },
+ "linked": [
+  {
+   "type": "shän",
+   "id": "same ID",
+   "what": "its sprites, their extra layers, and its weapon exit points"
+  },
+  {
+   "type": "PICT",
+   "id": "ID + 2872 (3000–3767)",
+   "what": "its picture in the target display; a ship without one uses the picture of a lower-numbered ship with the same base sprite"
+  },
+  {
+   "type": "PICT",
+   "id": "ID + 4872 (5000–5767)",
+   "what": "its picture in the shipyard"
+  },
+  {
+   "type": "dësc",
+   "id": "ID + 12872 (13000–13767)",
+   "what": "its description in the shipyard and in the dialog for requisitioning an escort"
+  },
+  {
+   "type": "dësc",
+   "id": "ID + 13872 (14000–14767)",
+   "what": "its pilot’s description, when a ship of the class is offered for hire in the bar"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Cargo space",
+   "label": "Holds",
+   "desc": "Cargo hold, in tons. A negative number gives the same hold (`-100` is 100 tons) and also stops the player buying mass expansions for this ship. The Bible doesn’t define a mass expansion; Nova’s own are outfits with negative mass, such as the Mass Expansion and the Mass Retool. Outfits with mod type 2 add cargo space.",
+   "values": [
+    [
+     "0 and up",
+     "this many tons; mass expansions allowed"
+    ],
+    [
+     "-1 and down",
+     "the same number of tons, without the minus; no mass expansions"
+    ]
+   ]
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Shield",
+   "label": "Shield",
+   "desc": "Shield points. They recharge at the rate in Shield recharge, and outfits with mod type 4 add more. ResForge’s template says a negative value gives “super shields”, five times the number; the Bible doesn’t mention this, and none of Nova’s ships use it.",
+   "values": [
+    [
+     "-1 and down",
+     "super shields, five times the number without the minus (ResForge’s template only)"
+    ]
+   ]
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Acceleration",
+   "label": "Accel",
+   "desc": "How hard the ship accelerates. The Bible gives no unit, only that `300` is about average; Nova’s ships run from 50 to 1300. Outfits with mod type 7 add to it, and pilots vary from it by Skill variance."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Top speed",
+   "label": "Speed",
+   "desc": "The ship’s top speed. As with acceleration, `300` is about average; Nova’s ships run from 90 to 2000. Outfits with mod type 8 add to it."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Turn rate",
+   "label": "Maneuver",
+   "desc": "How fast the ship turns: `10` is about 30° a second, so `30` turns it all the way round in about four seconds. Outfits with mod type 9 change it, but the Bible gives their unit as `100` = 30° a second, ten times finer than this field, and doesn’t explain the difference."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Fuel",
+   "label": "Fuel",
+   "desc": "Fuel capacity. `100` is one jump, so `300` holds three. Outfits with mod type 12 add to it."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Free space",
+   "label": "FreeMass",
+   "desc": "Tons of space left for outfits and more weapons. It comes on top of what the stock weapons take: a ship with `50` here and 15 tons of stock weapons has 65 tons of space in all, 50 of them free."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Armor",
+   "label": "Armor",
+   "desc": "Armor points. The ship is disabled when its armor falls to a third (a tenth with Flags `0x0010`) and destroyed when it’s gone. Outfits with mod type 6 add armor. ResForge’s template warns that a ship with no armor dies as soon as it appears."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Shield recharge",
+   "label": "ShieldRech",
+   "desc": "How fast the shields recharge, in thousandths of a point per frame. The game runs at 30 frames a second, so `1000` is a point a frame, or 30 a second, and `100` is 3 a second. Outfits with mod type 5 add to it in the same unit."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Weapon 1",
+   "label": "WeapType1",
+   "desc": "The first of the class’s stock weapons: a [[wëap]] ID. The player gets it with the ship, in the number set by Weapon count 1 and with the ammunition in Ammo 1. The Bible gives the range as 128–191, a limit from the older games; Nova reads 256 weapons, 128–383. Each stock weapon needs an [[oütf]] that grants it (mod type 1), or the game drops it from the player’s ship on landing.",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Weapon 2",
+   "label": "WeapType2",
+   "desc": "The second stock weapon, as Weapon 1.",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Weapon 3",
+   "label": "WeapType3",
+   "desc": "The third stock weapon, as Weapon 1.",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Weapon 4",
+   "label": "WeapType4",
+   "desc": "The fourth stock weapon, as Weapon 1.",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Weapon count 1",
+   "label": "WeapCount1",
+   "desc": "How many of Weapon 1 the ship carries. `0` or `-1` for none."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Weapon count 2",
+   "label": "WeapCount2",
+   "desc": "How many of Weapon 2 the ship carries."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Weapon count 3",
+   "label": "WeapCount3",
+   "desc": "How many of Weapon 3 the ship carries."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Weapon count 4",
+   "label": "WeapCount4",
+   "desc": "How many of Weapon 4 the ship carries."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Ammo 1",
+   "label": "AmmoLoad1",
+   "desc": "The ammunition that comes with Weapon 1. A weapon that uses no ammunition ignores it. `0` or `-1` for none. For a fighter bay (a [[wëap]] with guidance `99`), it’s the number of fighters aboard: Nova’s Fed Carrier carries 4 Vipers and 2 Anacondas this way."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Ammo 2",
+   "label": "AmmoLoad2",
+   "desc": "The ammunition that comes with Weapon 2, as Ammo 1."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Ammo 3",
+   "label": "AmmoLoad3",
+   "desc": "The ammunition that comes with Weapon 3, as Ammo 1."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Ammo 4",
+   "label": "AmmoLoad4",
+   "desc": "The ammunition that comes with Weapon 4, as Ammo 1."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Maximum guns",
+   "label": "MaxGun",
+   "desc": "The most fixed guns the ship can carry, counting the outfits flagged `0x0001` (fixed gun) in their [[oütf]] Flags. Outfits with mod type 45 raise or lower it."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Maximum turrets",
+   "label": "MaxTur",
+   "desc": "The most turrets the ship can carry, counting the outfits flagged `0x0002` (turret) in their [[oütf]] Flags. Outfits with mod type 46 raise or lower it."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Tech level",
+   "label": "TechLevel",
+   "desc": "Shipyards whose [[spöb]] tech level is this or higher sell the ship. A stellar also sells ships whose tech level exactly matches one of its SpecialTech fields, so a high value no shipyard reaches (Nova uses 9999 and 32767) plus a matching SpecialTech sells a ship in one place only."
+  },
+  {
+   "at": 48,
+   "kind": "int32",
+   "name": "Cost",
+   "label": "Cost",
+   "desc": "The price in credits. When the player buys, they get back a quarter of the original price of their current ship and its upgrades, so the real cost is lower."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Death delay",
+   "label": "DeathDelay",
+   "desc": "How long the ship breaks up before it blows, in frames (30ths of a second). Under `60` it ends in a single fireball; from `60` up it ends in a big explosion sized by its Mass. ResForge’s template advises at least `2` to avoid glitches.",
+   "values": [
+    [
+     "0–59",
+     "breaks up this long, then one fireball"
+    ],
+    [
+     "60 and up",
+     "breaks up this long, then a big explosion sized by mass"
+    ]
+   ]
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Armor recharge",
+   "label": "ArmorRech",
+   "desc": "How fast the armor repairs itself, in thousandths of a point per frame, as Shield recharge. Most of Nova’s ships have `0`. Outfits with mod type 29 add to it."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Breakup explosion",
+   "label": "Explode1",
+   "desc": "The explosion shown over and over while the ship breaks up: an explosion type, `0`–`63`, which is [[bööm]] 128–191. `-1` shows nothing until the end. Unlike Final explosion, it doesn’t take the 1000 offset.",
+   "refs": [
+    [
+     0,
+     63,
+     "bööm",
+     128
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no explosions while breaking up"
+    ],
+    [
+     "0–63",
+     "this explosion type (bööm 128–191)"
+    ]
+   ]
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Final explosion",
+   "label": "Explode2",
+   "desc": "The explosion when the ship is finally destroyed: `0`–`63` for [[bööm]] 128–191, or `1000`–`1063` for the same explosion with a scatter of type-0 explosions ([[bööm]] 128) around it. `-1` for none. Nova’s ships use type 5, most of them with the scatter.",
+   "refs": [
+    [
+     0,
+     63,
+     "bööm",
+     128
+    ],
+    [
+     1000,
+     1063,
+     "bööm",
+     -872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no explosion"
+    ],
+    [
+     "0–63",
+     "this explosion type (bööm 128–191)"
+    ],
+    [
+     "1000–1063",
+     "explosion type (value − 1000), plus a scatter of type-0 explosions"
+    ]
+   ]
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Display weight",
+   "label": "DispWeight",
+   "desc": "The ship’s place in the shipyard list: higher weights are listed nearer the top. It lets you order ships without renumbering them. With Flags3 `0x4000` it also groups ships that keep each other off sale."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Mass",
+   "label": "Mass",
+   "desc": "The ship’s mass in tons. It doesn’t affect acceleration or speed. It sets how long a jump takes and the size of the ship’s blip on the density scanner, and the blast radius and push of its explosion grow with it. Outfits with mod type 22 change the days a jump takes.",
+   "values": [
+    [
+     "1–99",
+     "1 day a jump, small blip"
+    ],
+    [
+     "100–199",
+     "2 days a jump, large blip"
+    ],
+    [
+     "200 and up",
+     "3 days a jump, large blip"
+    ]
+   ]
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Length",
+   "label": "Length",
+   "desc": "The ship’s length in meters. The game only shows it, in the detailed ship information; nothing is calculated from it."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Inherent AI",
+   "label": "InherentAI",
+   "desc": "The AI a ship of this class uses when the game makes one without a [[düde]], which the Bible says means escorts; a [[düde]] with AI type `0` also leaves each ship to this field. Only escorts with `1` or `2` carry cargo for the player.",
+   "values": [
+    [
+     "1",
+     "wimpy trader: visits planets, runs when attacked"
+    ],
+    [
+     "2",
+     "brave trader: visits planets, fights back, runs once the attacker is out of range"
+    ],
+    [
+     "3",
+     "warship: hunts its enemies, jumps out when there are none"
+    ],
+    [
+     "4",
+     "interceptor: hunts its enemies or waits in orbit; flies close to arriving ships to scan for illegal cargo, and attacks anyone it sees firing on or boarding a ship that isn’t their enemy"
+    ]
+   ]
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Crew",
+   "label": "Crew",
+   "desc": "How many crew the ship has. With `0` it can’t be boarded and can’t capture other ships. Crew counts toward the odds of capturing a ship (marines, [[oütf]] mod type 25, add to it); the Bible gives no formula.",
+   "values": [
+    [
+     "0",
+     "can’t be boarded or capture others"
+    ]
+   ]
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Strength",
+   "label": "Strength",
+   "desc": "How strong the class is next to the other ships in the game, on a scale you choose. AI ships add up the strengths of their friends and enemies (each scaled to 30–100% by its shields) and compare the totals with their [[gövt]]’s MaxOdds before they fight. The player’s combat rating grows by the strength of each ship they destroy."
+  },
+  {
+   "at": 72,
+   "kind": "int16",
+   "name": "Inherent government",
+   "label": "InherentGovt",
+   "desc": "The [[gövt]] built into the class. Nova separates two roles: the combat government, which AI ships and stellars use to decide whether they like or hate the ship, and the attributes government, which gives it voices, hail and distress behavior and inherent jamming. The value sets one or both. A ship with no attributes government always uses voice type 0. The player’s status bar comes from the government’s Interface field when either role matches (see [[ïntf]]).",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ],
+    [
+     1128,
+     1383,
+     "gövt",
+     -1000
+    ],
+    [
+     2128,
+     2383,
+     "gövt",
+     -2000
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "neither"
+    ],
+    [
+     "128–383",
+     "both roles: the government with this ID"
+    ],
+    [
+     "1128–1383",
+     "attributes only: the government with ID value − 1000"
+    ],
+    [
+     "2128–2383",
+     "combat only: the government with ID value − 2000"
+    ]
+   ]
+  },
+  {
+   "at": 74,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "Jump speed, afterburners, the target display, and turret blind spots. Turret weapons have blind-spot bits of their own in their [[wëap]].",
+   "bits": [
+    [
+     "0x0001",
+     "Slow jump",
+     "The ship jumps at 75% of the normal speed."
+    ],
+    [
+     "0x0002",
+     "Semi-fast jump",
+     "The ship jumps at 125% of the normal speed."
+    ],
+    [
+     "0x0004",
+     "Fast jump",
+     "The ship jumps at 150% of the normal speed. The Bible doesn’t say what happens if more than one of these three bits is set."
+    ],
+    [
+     "0x0008",
+     "Player regenerates fuel",
+     "The player’s ship of this class gets the regeneration in Fuel regen. Without this bit only AI ships do, so you can give enemies a built-in scoop and still make the player buy one."
+    ],
+    [
+     "0x0010",
+     "Disabled at 10%",
+     "The ship is disabled when its armor falls to 10%, not the usual 33%."
+    ],
+    [
+     "0x0020",
+     "Afterburner against good pilots",
+     "AI ships of this class have an afterburner once the player’s combat rating is high enough. The Bible calls the level “advanced” and gives no number."
+    ],
+    [
+     "0x0040",
+     "Always afterburner",
+     "AI ships of this class always have an afterburner. It does nothing for the player’s ship."
+    ],
+    [
+     "0x0080",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x0100",
+     "Armor percentage",
+     "The target display shows how much armor the ship has left, as a percentage, where it would otherwise say “Shields Down”."
+    ],
+    [
+     "0x0200",
+     "No shield or armor state",
+     "The target display shows no shield or armor state for this ship."
+    ],
+    [
+     "0x0400",
+     "Planet-type ship",
+     "Only planet-type weapons can hit the ship: a [[wëap]] with `0x0400` in its second flag word."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x1000",
+     "Turret blind spot ahead",
+     "The ship’s turrets can’t fire into a zone in front of it."
+    ],
+    [
+     "0x2000",
+     "Turret blind spots at the sides",
+     "The ship’s turrets can’t fire into zones to either side."
+    ],
+    [
+     "0x4000",
+     "Turret blind spot behind",
+     "The ship’s turrets can’t fire into a zone behind it."
+    ],
+    [
+     "0x8000",
+     "Escape ship",
+     "If the player carries ships of this class and ejects, they fly off in one of them, damaged at random, instead of an escape pod. Nova sets it on its carried fighters (Vipers, Firebirds, Thunderheads and others) and on its escape pod, ship 895."
+    ]
+   ]
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Escape pods",
+   "label": "PodCount",
+   "desc": "How many escape pods an AI ship of this class launches when it’s destroyed, one a second. They’re only for show and have nothing to do with the escape pods of [[përs]] ships. Most of Nova’s ships have none; its Star Liner launches 10."
+  },
+  {
+   "at": 78,
+   "kind": "int16",
+   "name": "Default item 1",
+   "label": "DefaultItem1",
+   "desc": "An outfit the ship comes with when the player buys or captures one: an [[oütf]] ID. AI ships ignore these slots. Use them only for equipment the ship really carries, such as afterburners or shield boosters; the Bible warns against maps, permits and other items that aren’t part of the ship. It gives the range as 128–255, a limit from the older games; Nova reads 512 outfits, 128–639.",
+   "refs": [
+    [
+     128,
+     639,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 80,
+   "kind": "int16",
+   "name": "Default item 2",
+   "label": "DefaultItem2",
+   "desc": "The second default outfit, as Default item 1.",
+   "refs": [
+    [
+     128,
+     639,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 82,
+   "kind": "int16",
+   "name": "Default item 3",
+   "label": "DefaultItem3",
+   "desc": "The third default outfit, as Default item 1.",
+   "refs": [
+    [
+     128,
+     639,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 84,
+   "kind": "int16",
+   "name": "Default item 4",
+   "label": "DefaultItem4",
+   "desc": "The fourth default outfit, as Default item 1.",
+   "refs": [
+    [
+     128,
+     639,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 86,
+   "kind": "int16",
+   "name": "Item count 1",
+   "label": "ItemCount1",
+   "desc": "How many of Default item 1 the ship comes with."
+  },
+  {
+   "at": 88,
+   "kind": "int16",
+   "name": "Item count 2",
+   "label": "ItemCount2",
+   "desc": "How many of Default item 2 the ship comes with."
+  },
+  {
+   "at": 90,
+   "kind": "int16",
+   "name": "Item count 3",
+   "label": "ItemCount3",
+   "desc": "How many of Default item 3 the ship comes with."
+  },
+  {
+   "at": 92,
+   "kind": "int16",
+   "name": "Item count 4",
+   "label": "ItemCount4",
+   "desc": "How many of Default item 4 the ship comes with."
+  },
+  {
+   "at": 94,
+   "kind": "int16",
+   "name": "Fuel regen",
+   "label": "FuelRegen",
+   "desc": "Built-in fuel regeneration, in the same unit as a fuel scoop’s value: the number of frames it takes to make one unit of fuel (100 units is a jump), so smaller is faster. `0` for none. AI ships of the class always get it; the player’s ship only with Flags `0x0008`. A negative number works the way a scoop’s does in “fuel sucking” mode, which the Bible doesn’t explain."
+  },
+  {
+   "at": 96,
+   "kind": "int16",
+   "name": "Skill variance",
+   "label": "SkillVar",
+   "desc": "How much the pilots of this class differ, in percent: each ship’s acceleration and turn rate can be up to this much better or worse than the class’s. The Bible gives `1`–`50` as the valid range. A [[gövt]]’s SkillMult scales the skill of all its ships."
+  },
+  {
+   "at": 98,
+   "kind": "flags16",
+   "name": "Flags 2",
+   "label": "Flags2",
+   "desc": "Mostly AI behavior: how ships of the class attack, retreat and use a cloak. The Bible doesn’t say whether the cloaking bits need the ship to carry a cloaking device.",
+   "bits": [
+    [
+     "0x0001",
+     "Swarms",
+     "AI ships of this class swarm around their target."
+    ],
+    [
+     "0x0002",
+     "Stands off",
+     "AI ships of this class prefer to attack from a distance."
+    ],
+    [
+     "0x0004",
+     "Can’t be targeted",
+     "Nobody can target the ship. A cloak scanner (an [[oütf]] of mod type 30 with `0x0004`) lets the player target it anyway."
+    ],
+    [
+     "0x0008",
+     "Point-defense target",
+     "Point-defense weapons can fire at the ship."
+    ],
+    [
+     "0x0010",
+     "No fighter voices",
+     "Ships of this class don’t use the fighter voices. The Bible says no more about them."
+    ],
+    [
+     "0x0020",
+     "Jumps without slowing",
+     "The ship can enter hyperspace without slowing down first, as an [[oütf]] of mod type 37 allows."
+    ],
+    [
+     "0x0040",
+     "Inertialess",
+     "The ship is inertialess, as an [[oütf]] of mod type 38 makes it. Tractor beams don’t move inertialess ships."
+    ],
+    [
+     "0x0080",
+     "Leaves when out of ammo",
+     "AI ships of this class run away or land once every weapon that uses ammunition has run out."
+    ],
+    [
+     "0x0100",
+     "Cloaks to reload",
+     "AI ships of this class cloak while a weapon is in its burst reload."
+    ],
+    [
+     "0x0200",
+     "Cloaks to flee",
+     "AI ships of this class cloak when they run away."
+    ],
+    [
+     "0x0400",
+     "Cloaks to jump",
+     "AI ships of this class cloak when they jump out."
+    ],
+    [
+     "0x0800",
+     "Cloaks when idle",
+     "AI ships of this class cloak while flying around with nothing else to do."
+    ],
+    [
+     "0x1000",
+     "Stays cloaked to close in",
+     "AI ships of this class don’t uncloak until they’re close to their target."
+    ],
+    [
+     "0x2000",
+     "Cloaks to land",
+     "AI ships of this class cloak when they go in to land."
+    ],
+    [
+     "0x4000",
+     "Cloaks when attacked first",
+     "AI ships of this class cloak when something attacks them before they’ve attacked."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ]
+   ]
+  },
+  {
+   "at": 100,
+   "kind": "bits64",
+   "name": "Contribute",
+   "label": "Contribute",
+   "desc": "Bits the ship adds to the player’s Contribute mask while they fly it. The game combines (ORs) it with the Contribute of every outfit the player carries; an [[oütf]], [[mïsn]] or [[shïp]] whose Require has a 1 bit needs a 1 in the same place in that combined mask. The Bible describes it as two 32-bit fields that form one 64-bit mask; only matching positions matter."
+  },
+  {
+   "at": 108,
+   "kind": "ncb",
+   "name": "Availability",
+   "size": 255,
+   "label": "Availability",
+   "desc": "A test expression. The player can buy the ship only while it’s true; blank counts as true. While it’s false the shipyard still lists the ship but won’t sell it, unless Flags3 `0x0100` is set, which hides it."
+  },
+  {
+   "at": 363,
+   "kind": "ncb",
+   "name": "Appear on",
+   "size": 255,
+   "label": "AppearOn",
+   "desc": "A test expression. While it’s false, no [[düde]] makes ships of this class, so they stop appearing in space. Blank counts as true."
+  },
+  {
+   "at": 618,
+   "kind": "ncb",
+   "name": "On purchase",
+   "size": 256,
+   "label": "OnPurchase",
+   "desc": "A set expression, run when the player buys the ship. Blank does nothing. This field is 256 bytes, one more than the other expressions in the record."
+  },
+  {
+   "at": 874,
+   "kind": "int16",
+   "name": "Deionization",
+   "label": "Deionize",
+   "desc": "How fast the ship sheds ion charge: `100` is one point a frame. Higher clears faster. Outfits with mod type 39 add to it."
+  },
+  {
+   "at": 876,
+   "kind": "int16",
+   "name": "Ionization limit",
+   "label": "IonizeMax",
+   "desc": "The ion charge at which the ship counts as fully ionized, which leaves it nearly unable to move until the charge drains. Outfits with mod type 40 add to it."
+  },
+  {
+   "at": 878,
+   "kind": "int16",
+   "name": "Key carried ship",
+   "label": "KeyCarried",
+   "desc": "A [[shïp]] class this one carries, used by its graphics and weapons. With [[shän]] flag `0x0004` the ship shows its second sprite set while none of these ships is aboard, and a [[wëap]] with `0x0080` in its second flag word fires only while at least one is. `-1` for none (ResForge’s template; Nova’s own ships all have `0`).",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ]
+  },
+  {
+   "at": 880,
+   "kind": "int16",
+   "name": "Default item 5",
+   "label": "DefaultItem5",
+   "desc": "The fifth default outfit, as Default item 1. Items 5 to 8 sit after the expressions, at 880.",
+   "refs": [
+    [
+     128,
+     639,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 882,
+   "kind": "int16",
+   "name": "Default item 6",
+   "label": "DefaultItem6",
+   "desc": "The sixth default outfit, as Default item 1.",
+   "refs": [
+    [
+     128,
+     639,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 884,
+   "kind": "int16",
+   "name": "Default item 7",
+   "label": "DefaultItem7",
+   "desc": "The seventh default outfit, as Default item 1.",
+   "refs": [
+    [
+     128,
+     639,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 886,
+   "kind": "int16",
+   "name": "Default item 8",
+   "label": "DefaultItem8",
+   "desc": "The eighth default outfit, as Default item 1.",
+   "refs": [
+    [
+     128,
+     639,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 888,
+   "kind": "int16",
+   "name": "Item count 5",
+   "label": "ItemCount5",
+   "desc": "How many of Default item 5 the ship comes with."
+  },
+  {
+   "at": 890,
+   "kind": "int16",
+   "name": "Item count 6",
+   "label": "ItemCount6",
+   "desc": "How many of Default item 6 the ship comes with."
+  },
+  {
+   "at": 892,
+   "kind": "int16",
+   "name": "Item count 7",
+   "label": "ItemCount7",
+   "desc": "How many of Default item 7 the ship comes with."
+  },
+  {
+   "at": 894,
+   "kind": "int16",
+   "name": "Item count 8",
+   "label": "ItemCount8",
+   "desc": "How many of Default item 8 the ship comes with."
+  },
+  {
+   "at": 896,
+   "kind": "bits64",
+   "name": "Require",
+   "label": "Require",
+   "desc": "Bits the player needs to buy this ship: each 1 here needs a 1 in the same place in the Contribute of their current ship or of an outfit they carry. All zeros means no requirement. While the player doesn’t meet it, the shipyard lists the ship but won’t sell it, unless Flags3 `0x0200` is set, which hides it."
+  },
+  {
+   "at": 904,
+   "kind": "int16",
+   "name": "Buy chance",
+   "label": "BuyRandom",
+   "desc": "The percent chance that the ship is for sale on a given day, where its tech level allows. `0` means it’s never sold, so a ship meant for the shipyard needs a value here.",
+   "values": [
+    [
+     "0",
+     "never for sale"
+    ],
+    [
+     "1–100",
+     "percent chance each day"
+    ]
+   ]
+  },
+  {
+   "at": 906,
+   "kind": "int16",
+   "name": "Hire chance",
+   "label": "HireRandom",
+   "desc": "The percent chance that a ship of this class is offered for hire as an escort in the bar on a given day. `0` means never. Its pilot description is [[dësc]] ID + 13872.",
+   "values": [
+    [
+     "0",
+     "never for hire"
+    ],
+    [
+     "1–100",
+     "percent chance each day"
+    ]
+   ]
+  },
+  {
+   "at": 908,
+   "kind": "unused",
+   "name": "Unused",
+   "size": 68,
+   "desc": "Leave as zeros, as all of Nova’s ships have."
+  },
+  {
+   "at": 976,
+   "kind": "ncb",
+   "name": "On capture",
+   "size": 255,
+   "label": "OnCapture",
+   "desc": "A set expression, run when the player captures a ship of this class. Blank does nothing."
+  },
+  {
+   "at": 1231,
+   "kind": "ncb",
+   "name": "On retire",
+   "size": 255,
+   "label": "OnRetire",
+   "desc": "A set expression, run when the player gives up a ship of this class: sells it for a new one, or swaps it for a captured ship. Blank does nothing."
+  },
+  {
+   "at": 1486,
+   "kind": "text",
+   "name": "Shipyard name",
+   "size": 64,
+   "label": "ShortName",
+   "desc": "The name in the shipyard’s list, up to 63 characters. `\\n` (a backslash and an n, typed as two characters) splits it over two lines; a line that starts with a letter or digit is drawn in white, one that starts with any other character in grey. Nova writes `Fed Patrol\\nBoat`."
+  },
+  {
+   "at": 1550,
+   "kind": "text",
+   "name": "Comm name",
+   "size": 32,
+   "label": "CommName",
+   "desc": "The name shown when the player hails a ship of this class, up to 31 characters."
+  },
+  {
+   "at": 1582,
+   "kind": "text",
+   "name": "Long name",
+   "size": 128,
+   "label": "LongName",
+   "desc": "The full name shown when the player buys a ship of this class or starts a pilot in one, up to 127 characters, such as Nova’s “Federation G-32 Patrol Boat”."
+  },
+  {
+   "at": 1710,
+   "kind": "text",
+   "name": "Shipyard movie",
+   "size": 32,
+   "label": "MovieFile",
+   "desc": "The file name of a QuickTime movie to show in the shipyard instead of the ship’s picture, looped while the ship is selected. The file goes in Nova Files or Nova Plug-ins. Blank for none; none of Nova’s ships has one."
+  },
+  {
+   "at": 1742,
+   "kind": "int16",
+   "name": "Weapon 5",
+   "label": "WeapType5",
+   "desc": "The fifth stock weapon, as Weapon 1. Weapons 5 to 8 sit near the end of the record, after the names.",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 1744,
+   "kind": "int16",
+   "name": "Weapon 6",
+   "label": "WeapType6",
+   "desc": "The sixth stock weapon, as Weapon 1.",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 1746,
+   "kind": "int16",
+   "name": "Weapon 7",
+   "label": "WeapType7",
+   "desc": "The seventh stock weapon, as Weapon 1.",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 1748,
+   "kind": "int16",
+   "name": "Weapon 8",
+   "label": "WeapType8",
+   "desc": "The eighth stock weapon, as Weapon 1.",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "empty slot"
+    ]
+   ]
+  },
+  {
+   "at": 1750,
+   "kind": "int16",
+   "name": "Weapon count 5",
+   "label": "WeapCount5",
+   "desc": "How many of Weapon 5 the ship carries."
+  },
+  {
+   "at": 1752,
+   "kind": "int16",
+   "name": "Weapon count 6",
+   "label": "WeapCount6",
+   "desc": "How many of Weapon 6 the ship carries."
+  },
+  {
+   "at": 1754,
+   "kind": "int16",
+   "name": "Weapon count 7",
+   "label": "WeapCount7",
+   "desc": "How many of Weapon 7 the ship carries."
+  },
+  {
+   "at": 1756,
+   "kind": "int16",
+   "name": "Weapon count 8",
+   "label": "WeapCount8",
+   "desc": "How many of Weapon 8 the ship carries."
+  },
+  {
+   "at": 1758,
+   "kind": "int16",
+   "name": "Ammo 5",
+   "label": "AmmoLoad5",
+   "desc": "The ammunition that comes with Weapon 5, as Ammo 1."
+  },
+  {
+   "at": 1760,
+   "kind": "int16",
+   "name": "Ammo 6",
+   "label": "AmmoLoad6",
+   "desc": "The ammunition that comes with Weapon 6, as Ammo 1."
+  },
+  {
+   "at": 1762,
+   "kind": "int16",
+   "name": "Ammo 7",
+   "label": "AmmoLoad7",
+   "desc": "The ammunition that comes with Weapon 7, as Ammo 1."
+  },
+  {
+   "at": 1764,
+   "kind": "int16",
+   "name": "Ammo 8",
+   "label": "AmmoLoad8",
+   "desc": "The ammunition that comes with Weapon 8, as Ammo 1."
+  },
+  {
+   "at": 1766,
+   "kind": "text",
+   "name": "Subtitle",
+   "size": 64,
+   "label": "Subtitle",
+   "desc": "A line shown under the class name in the target display, up to 63 characters, such as Nova’s “Gunboat Class”. Blank for none."
+  },
+  {
+   "at": 1830,
+   "kind": "flags16",
+   "name": "Flags 3",
+   "label": "Flags3",
+   "desc": "Asteroids, gravity, how turret shots are drawn, and when the shipyard hides the ship.",
+   "bits": [
+    [
+     "0x0001",
+     "Shoots asteroids",
+     "AI ships of this class destroy asteroids."
+    ],
+    [
+     "0x0002",
+     "Collects debris",
+     "AI ships of this class collect what destroyed asteroids leave behind. ResForge’s template adds “economy-at-work if no scoop”; the Bible doesn’t explain what that means."
+    ],
+    [
+     "0x0004",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x0008",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x0010",
+     "Ignores gravity",
+     "Gravity doesn’t pull the ship, according to the Bible. ResForge’s template says this bit doesn’t work and that `0x0020` covers gravity as well."
+    ],
+    [
+     "0x0020",
+     "Ignores deadly stellars",
+     "Deadly stellar objects don’t harm the ship. ResForge’s template says it also makes the ship immune to gravity."
+    ],
+    [
+     "0x0040",
+     "Turret shots on top",
+     "Shots from the ship’s turrets are drawn above the ship instead of beneath it."
+    ],
+    [
+     "0x0080",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x0100",
+     "Hidden unless available",
+     "The shipyard leaves the ship out while its Availability is false, instead of listing it and refusing the sale. Most of Nova’s ships set this."
+    ],
+    [
+     "0x0200",
+     "Hidden unless required bits met",
+     "The shipyard leaves the ship out while the player doesn’t meet its Require bits, instead of listing it and refusing the sale."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x4000",
+     "Hides equal display weights",
+     "While this ship is for sale, every higher-numbered ship with the same Display weight is kept off sale. Use it to sell one of several versions of a ship at a time."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ]
+   ]
+  },
+  {
+   "at": 1832,
+   "kind": "int16",
+   "name": "Upgrades to",
+   "label": "UpgradeTo",
+   "desc": "The [[shïp]] class an escort of this class can be upgraded to, for Escort upgrade cost. `0` or `-1` if it can’t be.",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "can’t be upgraded"
+    ]
+   ]
+  },
+  {
+   "at": 1834,
+   "kind": "int32",
+   "name": "Escort upgrade cost",
+   "label": "EscUpgrdCost",
+   "desc": "What the player pays, in credits, to upgrade an escort of this class to the class in Upgrades to."
+  },
+  {
+   "at": 1838,
+   "kind": "int32",
+   "name": "Escort sell value",
+   "label": "EscSellValue",
+   "desc": "What the player gets for selling a captured escort of this class. `0` or less gives 10% of the class’s Cost; all of Nova’s ships use that.",
+   "values": [
+    [
+     "0 and below",
+     "10% of Cost"
+    ]
+   ]
+  },
+  {
+   "at": 1842,
+   "kind": "int16",
+   "name": "Escort type",
+   "label": "EscortType",
+   "desc": "Which group the escort control menu files this class under.",
+   "values": [
+    [
+     "-1",
+     "the game decides while it runs"
+    ],
+    [
+     "0",
+     "fighter"
+    ],
+    [
+     "1",
+     "medium ship"
+    ],
+    [
+     "2",
+     "warship"
+    ],
+    [
+     "3",
+     "freighter"
+    ]
+   ]
+  },
+  {
+   "at": 1844,
+   "kind": "unused",
+   "name": "Unused",
+   "size": 16,
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  46,
+  48,
+  2,
+  14,
+  6,
+  0
+ ],
+ "mistakes": [
+  "Adding a ship without a [[shän]] of the same ID. The shïp has no graphics of its own; everything seen in space comes from its shän.",
+  "A stock weapon with no [[oütf]] that grants it. The Bible warns that the game removes such weapons from the player’s ship when they land, which breaks the loadout. Give every weapon an outfit with mod type 1, even one that’s never sold.",
+  "Leaving Buy chance at `0` and then looking for the ship in shipyards: `0` means it’s never for sale. Hire chance works the same way in the bar.",
+  "Expecting Availability or Require to hide a ship. By default the shipyard still lists it and only refuses the sale; set Flags3 `0x0100` or `0x0200` to hide it.",
+  "Giving a big ship a realistic Mass without thinking of travel time. From 200 tons every jump takes three days, which adds up against mission deadlines.",
+  "Using a plain government ID (128–383) in Inherent government when you only wanted that government’s voices and hails. Every ship of the class then also counts as that government in combat; `1128`–`1383` gives the attributes alone.",
+  "Putting maps, permits or other intangible outfits in the Default item slots. The Bible says to keep them for equipment the ship really carries.",
+  "Armor of `0`, which ResForge’s template says kills the ship as soon as it appears, or a Death delay under `2`, which it says glitches."
+ ],
+ "notes": [
+  "Pictures are shared by sprite. A ship with no target picture of its own (`PICT` ID + 2872) uses the one belonging to a lower-numbered ship with the same base sprite in its [[shän]], so variants of a hull need no new pictures. Nova’s data does the same with shipyard pictures (`PICT` ID + 4872), although the Bible only mentions target pictures: only 65 of its 288 ships have their own, and the rest, such as the second-hand Shuttles from ship 361 on, share the originals’.",
+  "Contribute and Require make outfits and ships depend on each other. Nova uses them to keep ordinary weapons off its living and Vell-os ships: nearly every ship contributes the lowest bit, the Light Blaster and the other common outfits require it, and the Wraith, Vell-os ships and the escape pod contribute nothing. Ships can require bits too, such as a license outfit’s, before the shipyard sells them.",
+  "Buying a ship trades in the old one: the player gets back a quarter of the original price of their current ship and its upgrades. An escort sells for Escort sell value, or 10% of its Cost when that field is `0`.",
+  "Acceleration and speed have no physical unit, so start from Nova’s own ships: the Shuttle has 500 acceleration, 400 top speed and a turn rate of 40; the Fed Viper fighter 850, 525 and 80; and the Leviathan, a huge freighter, 50, 100 and 10."
+ ]
+}

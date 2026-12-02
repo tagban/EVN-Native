@@ -1,0 +1,255 @@
+{
+ "topic": "bits",
+ "title": "Mission bits",
+ "about": "EV Override’s 512 on-off switches that tie missions, ships, outfits, systems and events to the story.",
+ "sections": [
+  {
+   "title": "What they are",
+   "paras": [
+    "EV Override keeps 512 mission bits, numbered 0 to 511. Each is either set or clear. Missions set and clear them when they’re accepted, refused, won or lost; outfits can set them when bought; and many records test them to decide whether something is offered, appears or happens.",
+    "With bits you can offer a mission only once, branch a story on what the player did, make a set of missions exclude each other, open up ships and outfits as a reward, and change the galaxy by hiding one system and showing another.",
+    "The Bible’s mission section still says there are 256 bits, a leftover from EV. Its list of constants and every field’s range give 512, 0 to 511."
+   ]
+  },
+  {
+   "title": "How a field names a bit",
+   "paras": [
+    "Most fields use one code for both testing and changing a bit. A plain number from `0` to `511` means the bit itself; `1000` plus the number means the same bit the other way round. `-1` means the field isn’t used.",
+    "In a test, `40` is true while bit 40 is set and `1040` while it’s clear. In an action, `40` sets bit 40 and `1040` clears it.",
+    "A field holds one bit. To test two, a mission has two test fields (AvailBitSet and AvailBitClr); to change more, it has several action fields."
+   ],
+   "table": {
+    "head": [
+     "Code",
+     "In a test",
+     "In an action"
+    ],
+    "rows": [
+     [
+      "-1",
+      "no test",
+      "nothing"
+     ],
+     [
+      "0–511",
+      "true while that bit is set",
+      "sets that bit"
+     ],
+     [
+      "1000–1511",
+      "true while bit (code − 1000) is clear",
+      "clears bit (code − 1000)"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Fields that test a bit",
+   "paras": [
+    "Each of these makes something depend on one bit. Unless the table says otherwise, the field takes both forms above."
+   ],
+   "table": {
+    "head": [
+     "Type",
+     "Field",
+     "What depends on it"
+    ],
+    "rows": [
+     [
+      "[[mïsn]]",
+      "AvailBitSet (offset 2)",
+      "whether the mission is offered"
+     ],
+     [
+      "[[mïsn]]",
+      "AvailBitClr (offset 70)",
+      "whether it’s offered; this field only takes `0`–`511`, meaning “must be clear”"
+     ],
+     [
+      "[[shïp]]",
+      "MissionBit (offset 70)",
+      "whether the shipyard sells the ship"
+     ],
+     [
+      "[[oütf]]",
+      "MissionBit (offset 0)",
+      "whether the outfitter sells the item"
+     ],
+     [
+      "[[sÿst]]",
+      "VisBit (offset 48)",
+      "whether the system is visible"
+     ],
+     [
+      "[[düde]]",
+      "MissionBit 1–4 (offsets 24–30)",
+      "whether each of the dude’s four ship classes can appear"
+     ],
+     [
+      "[[flët]]",
+      "MissionBit (offset 30)",
+      "whether the fleet appears; ignored when a dude brings the fleet in"
+     ],
+     [
+      "[[përs]]",
+      "MissionBit (offset 42)",
+      "whether the person appears; the Bible only gives `0`–`511`, “must be set”"
+     ],
+     [
+      "[[öops]]",
+      "MissionBit (offset 10)",
+      "when the disaster happens: see below"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Fields that change a bit",
+   "paras": [
+    "These set or clear a bit when something happens. All take both forms."
+   ],
+   "table": {
+    "head": [
+     "Type",
+     "Field",
+     "When"
+    ],
+    "rows": [
+     [
+      "[[mïsn]]",
+      "StartBitSet (offset 94)",
+      "the player accepts the mission"
+     ],
+     [
+      "[[mïsn]]",
+      "RefuseBitSet (offset 92)",
+      "the player refuses it (offered in the bar or from a ship)"
+     ],
+     [
+      "[[mïsn]]",
+      "CompBitSet, CompBitSet2, CompBitSet3, CompBitSet4 (offsets 44, 78, 82, 84)",
+      "the mission succeeds; with flag `0x0001` (auto-abort), also when it aborts itself"
+     ],
+     [
+      "[[mïsn]]",
+      "FailBitSet, FailBitSet2 (offsets 50, 86)",
+      "the mission fails"
+     ],
+     [
+      "[[oütf]]",
+      "ModVal or ModVal2 with ModType `26`",
+      "the player buys the item"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Disasters",
+   "paras": [
+    "A disaster’s MissionBit has four forms instead of two. Two start the disaster the moment a bit changes; the other two only allow it, and it still strikes at random by its daily chance."
+   ],
+   "table": {
+    "head": [
+     "Code",
+     "Meaning"
+    ],
+    "rows": [
+     [
+      "0–511",
+      "starts when this bit is set"
+     ],
+     [
+      "1000–1511",
+      "can only happen while bit (code − 1000) is set"
+     ],
+     [
+      "2000–2511",
+      "can only happen while bit (code − 2000) is clear"
+     ],
+     [
+      "3000–3511",
+      "starts when bit (code − 3000) is cleared"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Patterns",
+   "paras": [
+    "Offer once: test `1000 + n` in AvailBitSet (bit n must be clear) and set `n` in StartBitSet or CompBitSet.",
+    "A chain: mission A sets bit 20 on success. Mission B needs bit 20 set (AvailBitSet `20`) and bit 21 clear (AvailBitClr `21`), and sets 21 when accepted.",
+    "Pick one of three: give three missions the same AvailBitClr, say `42`, and have each set bit 42 when accepted. Once the player takes one, the other two are gone.",
+    "A reward: a ship or outfit with MissionBit `n` appears in the shipyard or outfitter once a mission sets bit n.",
+    "A changed system: make a copy of the system with the changes; give the original VisBit `1000 + n` and the copy `n`. Setting bit n swaps them."
+   ]
+  },
+  {
+   "title": "Ported to Nova",
+   "paras": [
+    "Nova has no single-bit fields; it uses test and set expressions over 10,000 control bits, `b0` to `b9999`. The porter writes each EV Override bit as the same number in Nova: a test of `40` becomes `b40`, `1040` becomes `!b40`; an action of `40` becomes `b40` (set) and `1040` becomes `!b40` (clear). Several fields that go into one expression are joined, with `&` for tests and spaces for actions.",
+    "Since the numbers don’t change, a ported plug-in shares its bits with *EV Override for Nova*’s own story, as it shared them with EV Override’s.",
+    "Two kinds are lost: the per-class mission bits of a [[düde]], as Nova’s dudes have none, and the exact timing of disasters: Nova’s disasters strike at random while their test holds, so the “starts when set” and “starts when cleared” forms become “while set” and “while clear”."
+   ],
+   "table": {
+    "head": [
+     "EV Override field",
+     "Nova expression"
+    ],
+    "rows": [
+     [
+      "[[mïsn]] AvailBitSet and AvailBitClr",
+      "AvailableOn"
+     ],
+     [
+      "[[mïsn]] StartBitSet",
+      "OnAccept"
+     ],
+     [
+      "[[mïsn]] RefuseBitSet",
+      "OnRefuse"
+     ],
+     [
+      "[[mïsn]] CompBitSet 1–4",
+      "OnSuccess, and OnAbort with flag `0x0001`"
+     ],
+     [
+      "[[mïsn]] FailBitSet 1–2",
+      "OnFailure"
+     ],
+     [
+      "[[shïp]] MissionBit",
+      "Availability"
+     ],
+     [
+      "[[oütf]] MissionBit",
+      "Availability"
+     ],
+     [
+      "[[oütf]] ModType `26`",
+      "OnPurchase"
+     ],
+     [
+      "[[sÿst]] VisBit",
+      "Visibility"
+     ],
+     [
+      "[[flët]] MissionBit",
+      "AppearOn"
+     ],
+     [
+      "[[përs]] MissionBit",
+      "ActiveOn"
+     ],
+     [
+      "[[öops]] MissionBit",
+      "ActivateOn"
+     ],
+     [
+      "[[düde]] MissionBit 1–4",
+      "left out"
+     ]
+    ]
+   }
+  }
+ ]
+}

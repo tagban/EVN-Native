@@ -1,0 +1,29 @@
+{
+ "type": "dsïg",
+ "title": "ID code",
+ "about": "A one-number record, found in some EV Override plug-ins, that the Bible doesn’t describe.",
+ "summary": [
+  "EV Override’s editing templates include a `dsïg` type with a single number, labelled “ID Code”. The Bible doesn’t mention it, and none of our sources say what the game does with it, so this page can only give its layout.",
+  "If you’re making a plug-in, leave any `dsïg` records you find as they are and don’t add new ones."
+ ],
+ "size": 2,
+ "ids": {
+  "text": "Not documented."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "ID code",
+   "label": "ID Code",
+   "desc": "A number. Our sources don’t say what it means or what values the game expects."
+  }
+ ],
+ "mistakes": [
+  "Copying a `dsïg` from another plug-in or the game’s files without knowing what it does.",
+  "Expecting it to carry over when the plug-in is ported. It’s dropped, so nothing that relies on it reaches Nova."
+ ],
+ "port": [
+  "Left out, as Nova has no use for it. The porter lists it among the types it dropped."
+ ]
+}

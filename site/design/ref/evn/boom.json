@@ -1,0 +1,96 @@
+{
+ "type": "bööm",
+ "title": "Explosion",
+ "about": "One of the 64 explosion types: how fast it plays, its sound and its sprite.",
+ "summary": [
+  "Nova has 64 explosion types, numbered 0 to 63, and explosion type N is bööm 128 + N. Other records name explosions by that number, not by ID: a [[wëap]] when its shot hits, a [[shïp]] while it breaks up and when it’s destroyed, a [[röid]] and a [[spöb]] when destroyed. In most of those fields, adding 1000 shows the explosion with a scatter of explosion 0s (bööm 128) around it.",
+  "The bööm holds only the animation speed and two indexes: one of the 64 explosion sprites ([[spïn]] 400–463) and one of the 64 explosion sounds (`snd ` 300–363). So several explosions can share a sprite or a sound and differ in speed. One field elsewhere names a bööm by its ID instead: an [[oütf]] of mod type 50, a bomb that goes off by itself, gives the ID of the explosion it shows."
+ ],
+ "size": 6,
+ "ids": {
+  "first": 128,
+  "last": 191,
+  "count": 64,
+  "text": "Nova reads explosion types 0 to 63 from bööm 128 to 191. Its own data uses 128–142. Explosion type 0, bööm 128, is also the small explosion scattered around any explosion given with 1000 added."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Frame advance",
+   "label": "FrameAdvance",
+   "desc": "How fast the explosion animates. At `100` each of its frames shows for one frame of the game, 30 a second; lower values hold each frame longer, so the explosion lasts longer. The Bible doesn’t say what values over 100 do. Nova’s nuclear blast uses `30`.",
+   "values": [
+    [
+     "100",
+     "one explosion frame per game frame (30 a second)"
+    ],
+    [
+     "1–99",
+     "slower, so the explosion lasts longer"
+    ]
+   ]
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Sound",
+   "label": "SoundIndex",
+   "desc": "Which explosion sound plays: an index, `0`–`63`, for `snd ` 300–363, or `-1` for silence. Usually the explosion’s own number (bööm 129 uses `1`), but two explosions can share a sound.",
+   "refs": [
+    [
+     0,
+     63,
+     "snd ",
+     300
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "silent"
+    ],
+    [
+     "0–63",
+     "`snd ` 300 + index"
+    ]
+   ]
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Graphic",
+   "label": "GraphicIndex",
+   "desc": "Which explosion sprite is drawn: an index, `0`–`63`, for [[spïn]] 400–463. Usually the explosion’s own number, but two explosions can share one: Nova’s ship breakup (bööm 132) reuses sprite 0.",
+   "refs": [
+    [
+     0,
+     63,
+     "spïn",
+     400
+    ]
+   ],
+   "values": [
+    [
+     "0–63",
+     "spïn 400 + index"
+    ]
+   ]
+  }
+ ],
+ "show": [
+  0,
+  2,
+  4
+ ],
+ "mistakes": [
+  "Giving the bööm ID where an explosion number is wanted. A [[wëap]] that should use bööm 130 needs `2`, not `130`.",
+  "Adding 1000 in a field that doesn’t take it: a [[shïp]]’s Breakup explosion takes `0`–`63` only.",
+  "Making the explosion’s sprite but no [[spïn]] at 400 + its index. The Graphic field names the spïn, and the spïn names the sprite.",
+  "Pointing Sound at an index with no `snd ` behind it. Nova’s own bööm 142 names sound 14, and Nova’s files have no `snd ` 314.",
+  "Using bööm IDs past 191. The game reads 64 explosion types only."
+ ],
+ "notes": [
+  "Nova’s own types: 0–2 are small, medium and large blasts, 3 is the one Nova names “mushroom”, 4 a ship breaking up, 5 a ship exploding, then hit effects for its fusion pulse cannon, nuclear weapons, railguns and polaron torpedoes, and 14 the Hellhound’s detonation. A plug-in that adds explosion types can use 15–63 (bööm 143–191) without touching Nova’s."
+ ]
+}

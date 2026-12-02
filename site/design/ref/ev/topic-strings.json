@@ -1,0 +1,235 @@
+{
+ "topic": "strings",
+ "title": "String lists and patches",
+ "about": "Where EV keeps names and other text, and how a plug-in changes one string without replacing a whole list.",
+ "sections": [
+  {
+   "title": "Names live in lists",
+   "paras": [
+    "Many records are named by their resource name: a stellar, system, mission, person or disaster shows the name of its resource, and so does a ship class in the target display and a weapon in the status display. Other names live in string lists (`STR#`), one entry per item.",
+    "A list keeps its items in ID order. Entry 1 belongs to ID 128, entry 2 to ID 129, and so on: the entry is ID − 127. Outfit names, a ship’s shipyard and comm names, government names and special trade goods all work this way.",
+    "Some lists are chosen by a field instead: a stellar’s type name by its `Type`, a buoy message by a system’s `Message`, a cargo name by a mission’s `CargoType`, a hail by a person’s `HailQuote`."
+   ]
+  },
+  {
+   "title": "Patches",
+   "paras": [
+    "Replacing a whole list breaks every other plug-in that changes the same list, so EV also reads single strings (`STR `) that replace one entry each. Each list has a block of patch IDs, and the patch for an item is the block’s first ID + the item’s index (ID − 128). To rename outfit 130, add `STR ` 3002.",
+    "A patch wins over the list, wherever the list came from. Two plug-ins that patch different entries of a list both take effect."
+   ]
+  },
+  {
+   "title": "Item names",
+   "paras": [
+    "One entry per item, in ID order; patch IDs from the Bible’s appendix III."
+   ],
+   "table": {
+    "head": [
+     "List",
+     "Patches",
+     "Holds"
+    ],
+    "rows": [
+     [
+      "`STR#` 5000",
+      "3000–3127",
+      "[[oütf]] names in the outfitter"
+     ],
+     [
+      "`STR#` 5004",
+      "3200–3327",
+      "[[oütf]] names in lowercase, for messages"
+     ],
+     [
+      "`STR#` 5005",
+      "3400–3527",
+      "[[oütf]] names in lowercase plural"
+     ],
+     [
+      "`STR#` 5001",
+      "3600–3663",
+      "[[shïp]] short names in the shipyard"
+     ],
+     [
+      "`STR#` 5002",
+      "3700–3763",
+      "[[shïp]] long names in the shipyard"
+     ],
+     [
+      "`STR#` 5006",
+      "3800–3863",
+      "[[shïp]] short names in the comm dialog"
+     ],
+     [
+      "`STR#` 6000",
+      "4000–4127",
+      "[[gövt]] abbreviations in the target display"
+     ],
+     [
+      "`STR#` 6001",
+      "4200–4327",
+      "[[gövt]] short names in the comm dialog"
+     ],
+     [
+      "`STR#` 4005",
+      "8000–8127",
+      "[[jünk]] abbreviations"
+     ],
+     [
+      "`STR#` 4006",
+      "8200–8327",
+      "[[jünk]] names in lowercase"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Other strings",
+   "paras": [
+    "Lists picked by a field or used by the game as a whole."
+   ],
+   "table": {
+    "head": [
+     "List",
+     "Patches",
+     "Holds"
+    ],
+    "rows": [
+     [
+      "`STR#` 1000",
+      "1000–2500",
+      "message buoy texts, by a [[sÿst]]’s `Message` (counting from 1)"
+     ],
+     [
+      "`STR#` 1100",
+      "7000–7063",
+      "stellar type names, entry `Type` + 1 of a [[spöb]]"
+     ],
+     [
+      "`STR#` 4000",
+      "9000–9063",
+      "cargo names: 0–5 the trade goods, then mission cargo ([[mïsn]] `CargoType`)"
+     ],
+     [
+      "`STR#` 4001",
+      "9100–9163",
+      "cargo names in lowercase"
+     ],
+     [
+      "`STR#` 4002",
+      "9200–9263",
+      "cargo abbreviations in the status display"
+     ],
+     [
+      "`STR#` 4004",
+      "9300–9305",
+      "the six trade goods’ base prices, as text"
+     ],
+     [
+      "`STR#` 4003",
+      "9400–9405",
+      "the six trade goods’ abbreviations in the status display"
+     ],
+     [
+      "`STR#` 7101",
+      "5000–5511",
+      "hail quotes over the radio, by a [[përs]]’s `HailQuote`"
+     ],
+     [
+      "`STR#` 8102",
+      "6000–6127",
+      "disaster news, one per [[öops]] in ID order"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Lists with no patches",
+   "paras": [
+    "EV’s Bible gives no patch IDs for these, so a plug-in that changes them has to carry the whole list. EV Override later added patches for some (noted below), and the porter reads those for EV plug-ins too.",
+    "`STR#` 7100: a [[përs]]’s comm quotes (EV Override’s patches 12000–12511). `STR#` 6002: ships’ comm names when flown by independents, going by EV’s data (EV Override: 3900–3963). `STR#` 6999 and 7000 + (ID − 128): ten greetings for independent ships and for each [[gövt]] (EV Override: 10000–11289). `STR#` 7500 and up: advice a [[düde]]’s pilots give, by its `InfoTypes`. Special ship names: the list a [[mïsn]]’s `ShipNameID` names (EV uses 10000–10018).",
+    "EV’s data also has lists the Bible doesn’t mention: 134 legal status names, 138 combat ratings, 3000–3002 comm dialog phrases, 5003 distress calls, 8100 and 8101 news ticker lines, 8152 a few short replies, and 20000 the opening story."
+   ]
+  },
+  {
+   "title": "Common mistakes",
+   "paras": [
+    "Shipping a whole list to change one name. The last plug-in loaded wins the list, so other plug-ins lose their changes; use patches.",
+    "Numbering a patch by ID instead of index. Outfit 130’s name is `STR ` 3002, not 3130.",
+    "Counting item lists from 0. Entry 1 belongs to ID 128. Fields that pick an entry differ: a stellar’s `Type` and a mission’s `CargoType` count from 0, a system’s `Message` from 1.",
+    "Giving a new outfit or ship one name but not the others. The outfitter, messages and comm dialog each read their own list.",
+    "Trusting EV’s own `STR#` 6001. It has one entry fewer than there are governments, so from government 143 on each entry is the next one’s name; EV 1.0.5 covers this with patches 4200–4225."
+   ]
+  },
+  {
+   "title": "Ported to Nova",
+   "paras": [
+    "Nova keeps item names in the records and has no patches. The porter writes each name into its record: the plug-in’s patch if it has one, else its list’s entry. A TC record the plug-in doesn’t replace is renamed only by a patch, since a plug-in’s copy of a list mostly repeats the original game. A new item with no name anywhere takes its resource name.",
+    "Other patches are written into their list, which the porter builds from the plug-in’s own list or else the TC’s. Nova replaces lists whole, so two plug-ins patching the same list no longer combine: the last loaded wins.",
+    "Entries that are only their item’s ID (placeholders) or contain control characters (read past a list’s end) are ignored. An entry in list 6001 that matches the TC’s name for the next government is taken for EV’s off-by-one and skipped.",
+    "Disaster news (`STR#` 8102, patches 6000–6127) is left out: Nova’s disasters have no news.",
+    "Where each kind goes:"
+   ],
+   "table": {
+    "head": [
+     "EV strings",
+     "In Nova"
+    ],
+    "rows": [
+     [
+      "outfit names 5000, 5004, 5005 (patches 3000, 3200, 3400)",
+      "the [[oütf]]’s name, lowercase name and plural"
+     ],
+     [
+      "ship names 5001, 5002, 5006 (3600, 3700, 3800)",
+      "the [[shïp]]’s short, long and comm names"
+     ],
+     [
+      "independent comm names 6002 (3900)",
+      "a new ship’s comm name, when it has no other"
+     ],
+     [
+      "government names 6001, 6000 (4200, 4000)",
+      "the [[gövt]]’s comm name and target code"
+     ],
+     [
+      "junk names 4006, 4005 (8200, 8000)",
+      "the [[jünk]]’s names"
+     ],
+     [
+      "buoys 1000–2500",
+      "`STR#` 1000"
+     ],
+     [
+      "stellar types 7000–7063",
+      "`STR#` 1100"
+     ],
+     [
+      "cargo 9000, 9100, 9200",
+      "`STR#` 4000, 4001, 4002"
+     ],
+     [
+      "prices and abbreviations 9300, 9400",
+      "`STR#` 4004, 4003"
+     ],
+     [
+      "hail quotes 5000–5511",
+      "`STR#` 7101"
+     ],
+     [
+      "greetings 10000–11289",
+      "`STR#` 6999 and 7000 + (ID − 128)"
+     ],
+     [
+      "comm quotes 12000–12511",
+      "`STR#` 7100"
+     ],
+     [
+      "disaster news 6000–6127",
+      "left out"
+     ]
+    ]
+   }
+  }
+ ]
+}

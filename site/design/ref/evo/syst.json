@@ -1,0 +1,779 @@
+{
+ "type": "sÿst",
+ "title": "Star system",
+ "about": "A star system: its place on the map, its hyperspace links, its stellar objects, its traffic and its hazards.",
+ "summary": [
+  "All flying, fighting and trading happen in star systems. A `sÿst` record puts the system on the map, links it to up to 16 others by hyperspace, names the four stellar objects the player and the AI can use, and says what traffic, government, asteroids and static it has.",
+  "Traffic comes from up to four [[düde]] records, each with a percentage, and an average ship count. A negative value in a dude slot names a [[flët]] instead. [[përs]] records can be made to show up in the system every time with the AlwaysPers fields.",
+  "System 128 is special: it’s where a new pilot starts and where the player is taken after ejecting and being rescued. Keep it neutral."
+ ],
+ "size": 96,
+ "ids": {
+  "first": 128,
+  "last": 1127,
+  "count": 1000,
+  "text": "Room for 1000 systems, IDs 128 to 1127. Other records name a system by its ID; some encoded fields ([[mïsn]] AvailStel and AuxShipSyst, `5000`–`5999`) count from 0 instead. ID 128 is the starting system."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "1000",
+   "what": "the message buoy texts; Message picks an entry, and `STR ` 1000–2500 patch them one at a time"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Map X",
+   "label": "xPos",
+   "desc": "Where the system sits across the star map."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Map Y",
+   "label": "yPos",
+   "desc": "Where it sits up and down on the map."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Link 1",
+   "label": "Con1",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ],
+    [
+     "128–1127",
+     "a hyperspace route to this [[sÿst]]"
+    ]
+   ],
+   "desc": "A hyperspace route to another system. Links 1 to 5 are here; links 6 to 16 were added in version 1.0.2 and sit near the end of the record."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Link 2",
+   "label": "Con2",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A second link."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Link 3",
+   "label": "Con3",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A third link."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Link 4",
+   "label": "Con4",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A fourth link."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Link 5",
+   "label": "Con5",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A fifth link."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Nav default 1",
+   "label": "Nav1",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nothing on this key"
+    ],
+    [
+     "128–1627",
+     "this [[spöb]]"
+    ]
+   ],
+   "desc": "The stellar object on navigation key F1. The AI, the radar and the status display only know about stellars listed in these four slots: one left out can’t be seen on radar, selected or visited by AI ships."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Nav default 2",
+   "label": "Nav2",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nothing on this key"
+    ]
+   ],
+   "desc": "The stellar on F2."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Nav default 3",
+   "label": "Nav3",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nothing on this key"
+    ]
+   ],
+   "desc": "The stellar on F3."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Nav default 4",
+   "label": "Nav4",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nothing on this key"
+    ]
+   ],
+   "desc": "The stellar on F4."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Traffic 1",
+   "label": "DudeTypes",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "128–255",
+     "ships made from this [[düde]]"
+    ],
+    [
+     "-128 to -255",
+     "the [[flët]] with the ID without the minus sign"
+    ]
+   ],
+   "desc": "A kind of traffic. A [[düde]] makes single ships, mixed at random. A [[flët]], given as its ID with a minus sign, appears as a whole fleet a fixed share of the time instead of whenever the random fleets happen to pick this system. The Bible warns against values out of range."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Traffic 2",
+   "label": "DudeTypes",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "128–255",
+     "a [[düde]]"
+    ],
+    [
+     "-128 to -255",
+     "a [[flët]]"
+    ]
+   ],
+   "desc": "A second kind of traffic."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Traffic 3",
+   "label": "DudeTypes",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "128–255",
+     "a [[düde]]"
+    ],
+    [
+     "-128 to -255",
+     "a [[flët]]"
+    ]
+   ],
+   "desc": "A third kind of traffic."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Traffic 4",
+   "label": "DudeTypes",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "128–255",
+     "a [[düde]]"
+    ],
+    [
+     "-128 to -255",
+     "a [[flët]]"
+    ]
+   ],
+   "desc": "A fourth kind of traffic."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Traffic 1 chance",
+   "label": "% Prob",
+   "desc": "The percent chance that a ship placed in the system comes from Traffic 1. The Bible gives `1` to `99`."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Traffic 2 chance",
+   "label": "% Prob",
+   "desc": "The chance for Traffic 2."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Traffic 3 chance",
+   "label": "% Prob",
+   "desc": "The chance for Traffic 3."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Traffic 4 chance",
+   "label": "% Prob",
+   "desc": "The chance for Traffic 4."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Average ships",
+   "label": "AvgShips",
+   "values": [
+    [
+     "0",
+     "an empty system"
+    ],
+    [
+     "1 and up",
+     "about this many, give or take half"
+    ]
+   ],
+   "desc": "How many AI ships the system usually has."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ],
+    [
+     "128–255",
+     "this [[gövt]]"
+    ]
+   ],
+   "desc": "Who controls the system. The player’s legal record is kept per system and judged by this government’s crime tolerance; independent systems use government 128’s."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Buoy message",
+   "label": "Message",
+   "values": [
+    [
+     "-1",
+     "no message"
+    ],
+    [
+     "1 and up",
+     "this entry of `STR#` 1000, counting from 1"
+    ]
+   ],
+   "desc": "The message buoy text shown on arrival. Entry 1 is the list’s first string, which the patch `STR ` 1000 replaces; entry N is patched by `STR ` 999 + N."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Asteroids",
+   "label": "Asteroids",
+   "desc": "How many asteroids float in the system, `0` to `10`."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Interference",
+   "label": "Interference",
+   "desc": "Static on the sensors: `0` is none, `100` blacks them out. Outfits with ModType `24` reduce it."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Visibility bit",
+   "label": "VisBit",
+   "values": [
+    [
+     "-1",
+     "always visible"
+    ],
+    [
+     "0–511",
+     "visible only while this mission bit is set"
+    ],
+    [
+     "1000–1511",
+     "visible only while bit (value − 1000) is clear"
+    ]
+   ],
+   "desc": "Shows or hides the system by a mission bit. Hiding a system and showing an altered copy of it makes the galaxy seem to change."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Link 6",
+   "label": "Con6",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A sixth hyperspace link, as Link 1."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Link 7",
+   "label": "Con7",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A seventh link."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Link 8",
+   "label": "Con8",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "An eighth link."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Link 9",
+   "label": "Con9",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A ninth link."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Link 10",
+   "label": "Con10",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A tenth link."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Link 11",
+   "label": "Con11",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "An eleventh link."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Link 12",
+   "label": "Con12",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A twelfth link."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Link 13",
+   "label": "Con13",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A thirteenth link."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Link 14",
+   "label": "Con14",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A fourteenth link."
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Link 15",
+   "label": "Con15",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A fifteenth link."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Link 16",
+   "label": "Con16",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "The sixteenth and last link."
+  },
+  {
+   "at": 72,
+   "kind": "int16",
+   "name": "Person 1",
+   "label": "AlwaysPers",
+   "refs": [
+    [
+     128,
+     639,
+     "përs",
+     0
+    ]
+   ],
+   "desc": "A [[përs]], by ID, that always appears in this system. The Bible doesn’t say what marks an empty slot; the TCs’ records use `-1`."
+  },
+  {
+   "at": 74,
+   "kind": "int16",
+   "name": "Person 2",
+   "label": "AlwaysPers",
+   "refs": [
+    [
+     128,
+     639,
+     "përs",
+     0
+    ]
+   ],
+   "desc": "A second person who always appears here."
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Person 3",
+   "label": "AlwaysPers",
+   "refs": [
+    [
+     128,
+     639,
+     "përs",
+     0
+    ]
+   ],
+   "desc": "A third."
+  },
+  {
+   "at": 78,
+   "kind": "int16",
+   "name": "Person 4",
+   "label": "AlwaysPers",
+   "refs": [
+    [
+     128,
+     639,
+     "përs",
+     0
+    ]
+   ],
+   "desc": "A fourth."
+  },
+  {
+   "at": 80,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Placing a [[spöb]] in the system without putting it in a navigation default. Only four stellars per system can be seen and used.",
+  "Pointing a traffic slot at a [[düde]] or [[flët]] that doesn’t exist. The Bible warns that out-of-range values cause trouble.",
+  "Making system 128 hostile. New pilots start there, and rescued pilots come back to it.",
+  "Putting more than 10 asteroids in a system.",
+  "Counting the buoy Message from 0. Entry `1` is the first string of `STR#` 1000.",
+  "Using a system ID where an encoded field counts from 0: in [[mïsn]] AvailStel and AuxShipSyst, `5000` + n means the system with ID 128 + n.",
+  "Hiding and showing copies of a system with VisBit tests that can both be true, so two versions show at once."
+ ],
+ "notes": [
+  "To change a system during the story, make a copy with the changes, give the original VisBit `1000 + n` and the copy `n`, and set bit n when the change happens."
+ ],
+ "port": [
+  "IDs stay the same. Position is copied.",
+  "Links 1–5 go to Nova’s links 1–5 and links 6–16 to Nova’s 6–16 (they’re in one block there). Nav defaults go to Nova’s first four stellar slots.",
+  "Traffic slots and chances go to Nova’s first four dude slots; negative fleet values are copied as they are, as Nova reads them the same way.",
+  "AvgShips, Govt, Message, Asteroids and Interference are copied to Nova’s fields.",
+  "AlwaysPers goes to Nova’s first four person slots (person 638 becomes 1150). Nova’s person chances aren’t set by the porter.",
+  "VisBit becomes the Visibility test expression: `b12` for `12`, `!b12` for `1012`.",
+  "A new system starts from the TC defaults, which give it Nova’s small and medium metal asteroids."
+ ]
+}

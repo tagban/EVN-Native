@@ -1,0 +1,682 @@
+{
+ "type": "düde",
+ "title": "Dude",
+ "about": "A pool of up to 16 ship types, each with a chance, whose ships share one AI type, one government and one kind of loot.",
+ "summary": [
+  "Most AI ships in Nova come from a dude. Other resources name a dude wherever they need ships: a [[sÿst]]’s traffic slots, a [[spöb]]’s defence fleet, and a [[mïsn]]’s special ships and extra ships. Each time the game makes a ship from a dude, it picks one of the dude’s [[shïp]] types by the chances set here.",
+  "Every ship from the dude gets the dude’s AI type and government, carries the dude’s kind of booty, and says the dude’s kind of thing when hailed. So one ship type can be a trader in one dude and a warship in another, or fly for different governments."
+ ],
+ "size": 88,
+ "ids": {
+  "first": 128,
+  "last": 639,
+  "count": 512,
+  "text": "Nova has room for 512 dudes, IDs 128 to 639; its own data uses 147, IDs 128 to 274. Fields that name a dude use its ID."
+ },
+ "linked": [
+  {
+   "type": "shïp",
+   "id": "Ship 1–16",
+   "what": "the ship types it makes"
+  },
+  {
+   "type": "STR#",
+   "id": "7500 + Info types’ low 12 bits",
+   "what": "the advice its ships give, with Info types `0x4000`"
+  },
+  {
+   "type": "STR#",
+   "id": "6872 + Government ID (6999 for independent)",
+   "what": "the greetings its ships give, with Info types `0x8000`"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "AI type",
+   "label": "AIType",
+   "values": [
+    [
+     "0",
+     "each ship uses its own type’s InherentAI"
+    ],
+    [
+     "1",
+     "wimpy trader"
+    ],
+    [
+     "2",
+     "brave trader"
+    ],
+    [
+     "3",
+     "warship"
+    ],
+    [
+     "4",
+     "interceptor"
+    ]
+   ],
+   "desc": "How every ship made from this dude behaves. 1, wimpy trader: flies between stellars and runs when attacked. 2, brave trader: flies between stellars and fights back, but runs once its attacker is out of range. 3, warship: goes after its enemies, and leaves the system when it has none. 4, interceptor: hunts its enemies or waits in orbit, flies close to scan arriving ships for illegal goods, and attacks any ship it sees firing on or boarding a ship it isn’t hostile to. `0` lets each ship use its own [[shïp]] type’s InherentAI."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ]
+   ],
+   "desc": "The [[gövt]] the ships fly for, or `-1` for independent."
+  },
+  {
+   "at": 4,
+   "kind": "flags16",
+   "name": "Booty",
+   "label": "Booty",
+   "bits": [
+    [
+     "0x0001",
+     "Food",
+     "Carries food when plundered."
+    ],
+    [
+     "0x0002",
+     "Industrial goods",
+     "Carries industrial goods."
+    ],
+    [
+     "0x0004",
+     "Medical supplies",
+     "Carries medical supplies."
+    ],
+    [
+     "0x0008",
+     "Luxury goods",
+     "Carries luxury goods."
+    ],
+    [
+     "0x0010",
+     "Metal",
+     "Carries metal."
+    ],
+    [
+     "0x0020",
+     "Equipment",
+     "Carries equipment."
+    ],
+    [
+     "0x0040",
+     "Money",
+     "Carries credits; how many depends on the ship’s price."
+    ],
+    [
+     "0x0080",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0100",
+     "Can’t hit or be hit by player",
+     "The player’s shots pass through these ships and theirs pass through the player. Useful for mission escorts and other ships the player shouldn’t fight."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ]
+   ],
+   "desc": "What the player finds when boarding one of these ships, and one combat rule. The Bible lists this field twice, as Booty and as Flags; they are the same two bytes. With no booty bits set, nothing can be taken and the player is told the boarding was driven off."
+  },
+  {
+   "at": 6,
+   "kind": "flags16",
+   "name": "Info types",
+   "label": "InfoTypes",
+   "bits": [
+    [
+     "0x0FFF",
+     "Advice list",
+     "With `0x4000`: added to 7500 to give the `STR#` of advice to quote. `0x4000` alone uses `STR#` 7500, `0x4003` uses 7503. Not bits but a number from `0` to `4095`."
+    ],
+    [
+     "0x1000",
+     "Good prices",
+     "Tells the player where prices are good."
+    ],
+    [
+     "0x2000",
+     "Disasters",
+     "Tells the player about current disasters ([[öops]])."
+    ],
+    [
+     "0x4000",
+     "Specific advice",
+     "Quotes a string from `STR#` 7500 + the low twelve bits."
+    ],
+    [
+     "0x8000",
+     "Greetings",
+     "Gives its government’s generic greetings, from `STR#` 6872 + the [[gövt]] ID (6999 for independents)."
+    ]
+   ],
+   "desc": "What these ships tell the player when hailed. The top four bits pick kinds of message and can be combined: Nova’s own dudes use `0x8000`, `0x3000` and `0xB000`. The Bible doesn’t say how the game chooses when several are set. The low twelve bits are a number, used only with `0x4000`."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Ship 1",
+   "label": "ShipType1",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "One of the [[shïp]] types this dude can make. `0` or `-1` for an empty slot; empty slots can sit anywhere, and the dude doesn’t need all sixteen. A ship type whose AppearOn expression is false is never picked."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Ship 2",
+   "label": "ShipType2",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 2. `0` or `-1` if empty."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Ship 3",
+   "label": "ShipType3",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 3. `0` or `-1` if empty."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Ship 4",
+   "label": "ShipType4",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 4. `0` or `-1` if empty."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Ship 5",
+   "label": "ShipType5",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 5. `0` or `-1` if empty."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Ship 6",
+   "label": "ShipType6",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 6. `0` or `-1` if empty."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Ship 7",
+   "label": "ShipType7",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 7. `0` or `-1` if empty."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Ship 8",
+   "label": "ShipType8",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 8. `0` or `-1` if empty."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Ship 9",
+   "label": "ShipType9",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 9. `0` or `-1` if empty."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Ship 10",
+   "label": "ShipType10",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 10. `0` or `-1` if empty."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Ship 11",
+   "label": "ShipType11",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 11. `0` or `-1` if empty."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Ship 12",
+   "label": "ShipType12",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 12. `0` or `-1` if empty."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Ship 13",
+   "label": "ShipType13",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 13. `0` or `-1` if empty."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Ship 14",
+   "label": "ShipType14",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 14. `0` or `-1` if empty."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Ship 15",
+   "label": "ShipType15",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 15. `0` or `-1` if empty."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Ship 16",
+   "label": "ShipType16",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "empty"
+    ]
+   ],
+   "desc": "Another ship type, like Ship 1, picked with Chance 16. `0` or `-1` if empty."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Chance 1",
+   "label": "Probability1",
+   "desc": "The chance, in percent, that a ship from this dude is of type Ship 1. Make the chances of the slots in use add up to 100, as all of Nova’s dudes do; the Bible doesn’t say what happens when they don’t. `0` for an empty slot."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Chance 2",
+   "label": "Probability2",
+   "desc": "The chance, in percent, for Ship 2. `0` if empty."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Chance 3",
+   "label": "Probability3",
+   "desc": "The chance, in percent, for Ship 3. `0` if empty."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Chance 4",
+   "label": "Probability4",
+   "desc": "The chance, in percent, for Ship 4. `0` if empty."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Chance 5",
+   "label": "Probability5",
+   "desc": "The chance, in percent, for Ship 5. `0` if empty."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Chance 6",
+   "label": "Probability6",
+   "desc": "The chance, in percent, for Ship 6. `0` if empty."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Chance 7",
+   "label": "Probability7",
+   "desc": "The chance, in percent, for Ship 7. `0` if empty."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Chance 8",
+   "label": "Probability8",
+   "desc": "The chance, in percent, for Ship 8. `0` if empty."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Chance 9",
+   "label": "Probability9",
+   "desc": "The chance, in percent, for Ship 9. `0` if empty."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Chance 10",
+   "label": "Probability10",
+   "desc": "The chance, in percent, for Ship 10. `0` if empty."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Chance 11",
+   "label": "Probability11",
+   "desc": "The chance, in percent, for Ship 11. `0` if empty."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Chance 12",
+   "label": "Probability12",
+   "desc": "The chance, in percent, for Ship 12. `0` if empty."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Chance 13",
+   "label": "Probability13",
+   "desc": "The chance, in percent, for Ship 13. `0` if empty."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Chance 14",
+   "label": "Probability14",
+   "desc": "The chance, in percent, for Ship 14. `0` if empty."
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Chance 15",
+   "label": "Probability15",
+   "desc": "The chance, in percent, for Ship 15. `0` if empty."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Chance 16",
+   "label": "Probability16",
+   "desc": "The chance, in percent, for Ship 16. `0` if empty."
+  },
+  {
+   "at": 72,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  0,
+  2,
+  8,
+  40,
+  4
+ ],
+ "mistakes": [
+  "Chances that don’t add up to 100, or a chance left on an empty slot.",
+  "Leaving Booty at `0` on traders the player is meant to rob. With no booty bits every boarding fails.",
+  "Setting AI type to `0` by accident, which hands each ship its own InherentAI instead of the dude’s.",
+  "Using Can’t hit or be hit by player (`0x0100`) on a dude that also supplies ordinary enemies, which makes them untouchable everywhere.",
+  "Writing the `STR#` ID in Info types. The low twelve bits are the ID minus 7500, with `0x4000` set: `STR#` 7502 is `0x4002`.",
+  "Pointing at a ship type whose AppearOn is false, then wondering why the dude never makes it."
+ ],
+ "notes": [
+  "A worked dude: AI type `3`, Government `128`, Booty `0x0040`, Info types `0x8000`, Ship 1 `130` with Chance `70`, Ship 2 `131` with Chance `30`. Seven of its ships in ten are type 130, all are warships flying for government 128, they carry money when boarded, and they answer hails with government 128’s greetings.",
+  "Fleets aren’t dudes: a [[flët]] sends a lead ship and escorts in one group, while a dude makes ships one at a time. A [[sÿst]] traffic slot can name either."
+ ]
+}
