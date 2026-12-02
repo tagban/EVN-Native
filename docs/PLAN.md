@@ -670,6 +670,10 @@ back, and every resource must come back the same.
   through shields") is cleared. A Mac movie kept in its resource fork (B5 2.6's `theEnd.mov`) is
   flattened so it can be read. The runtime doesn't yet show a plug-in's movies: the shell mounts
   only `.rez` files, and a movie with pictures plays without its sound.
+- **Status panels (2026-12-02):** a plug-in with its own 144 × 480 status panel (`PICT` 128; 52
+  ports) showed the TC's layout over it, made for the TC's 194 × 548 panel: bars past its edge,
+  text out of its boxes (B5 2.6). EV had the layout built in, so the porter writes an `ïntf` 128
+  for those with the TC's colours and font and EV's places, and no armor bar.
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
   archives; the boot check on each converted and ported file; disaster news (`crön` events, as
   the TCs made them).

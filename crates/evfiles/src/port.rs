@@ -94,6 +94,34 @@ pub fn port(game: Game, files: &[ResourceFile], base: &Base) -> Ported {
         }
         out.push(o);
     }
+    // A status panel of the plug-in's own, with the layout EV and EV Override drew it with, where
+    // the TC's `ïntf` would lay the bars and text out for its own, larger one.
+    let panels = status_panels(files, &sprites);
+    if !panels.is_empty()
+        && cx.mine("ïntf", 128).is_none()
+        && let Some(tc) = base.get(ty("ïntf"), 128)
+    {
+        let mut n = Nv(tc.data.clone());
+        for (at, rect) in EV_PANEL {
+            for (k, v) in rect.into_iter().enumerate() {
+                n.set(at + 2 * k, v);
+            }
+        }
+        // In each file with a panel: some plug-ins are a choice of panels, one to a file.
+        for &(file, _) in &panels {
+            out[file].resources.push(Resource {
+                data: n.0.clone(),
+                ..tc.clone()
+            });
+        }
+        let sizes: BTreeSet<&str> = panels.iter().map(|(_, s)| s.as_str()).collect();
+        cx.notes.push(format!(
+            "ïntf 128 written for the plug-in's own status panel (PICT 128, {}): the radar, bars \
+             and boxes where EV drew them, with no armor bar (EV had none), the TC's colours and \
+             font",
+            sizes.into_iter().collect::<Vec<_>>().join(", ")
+        ));
+    }
     // The TC's governments that now scan, with their new bit, where the plug-in has no record of
     // its own for them.
     let mut given = Vec::new();
@@ -196,6 +224,44 @@ pub fn port(game: Game, files: &[ResourceFile], base: &Base) -> Ported {
         files: out,
         notes: cx.notes,
     }
+}
+
+/// Where EV and EV Override drew the status panel's parts on their 144 × 480 panel (`PICT` 128), as
+/// `ïntf` rects (top, left, bottom, right) at their offsets: radar, shield, armor, fuel, navigation,
+/// weapon, target, cargo. The games had them built in; these were measured on 16 plug-ins' panels,
+/// which all have the same rows. EV had no armor bar, and an empty rect hides Nova's.
+const EV_PANEL: [(usize, [i16; 4]); 8] = [
+    (8, [4, 5, 138, 139]),
+    (24, [154, 59, 160, 134]),
+    (36, [0, 0, 0, 0]),
+    (48, [170, 59, 176, 134]),
+    (64, [191, 5, 227, 139]),
+    (72, [236, 5, 254, 139]),
+    (80, [263, 5, 378, 139]),
+    (88, [387, 5, 476, 139]),
+];
+
+/// The plug-in's own status panels: each file's `PICT` 128 of about 144 × 480 (makers' panels are a
+/// few pixels either way), unless 128 is a sprite sheet. The file's index, and the panel's size.
+fn status_panels(files: &[ResourceFile], sprites: &Sprites) -> Vec<(usize, String)> {
+    if sprites.used.contains(&128) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for (file, f) in files.iter().enumerate() {
+        let Some(d) = f.get(ty("PICT"), 128).map(|r| &r.data) else {
+            continue;
+        };
+        let [top, left, bottom, right] = [2, 4, 6, 8].map(|o| {
+            d.get(o..o + 2)
+                .map_or(0, |b| i16::from_be_bytes([b[0], b[1]]))
+        });
+        let (w, h) = (right.wrapping_sub(left), bottom.wrapping_sub(top));
+        if (140..=160).contains(&w) && (478..=486).contains(&h) {
+            out.push((file, format!("{w}×{h}")));
+        }
+    }
+    out
 }
 
 /// Pictures the game can't draw as they are. One framed above or left of 0,0 crashes it, as
@@ -2728,6 +2794,69 @@ mod tests {
             .find(|r| r.kind == ty("wëap"))
             .unwrap();
         assert_eq!(Nv(weap.data.clone()).get(28) as u16, 0x0081);
+    }
+
+    #[test]
+    fn own_status_panel_laid_out_as_ev() {
+        let mut tc = vec![0u8; 166];
+        tc[..4].copy_from_slice(&[0, 0, 0xFF, 0]);
+        tc[8..16].copy_from_slice(&[0, 4, 0, 5, 0, 188, 0, 189]);
+        tc[96..110].copy_from_slice(b"Sillycon Plain");
+        tc[164..166].copy_from_slice(&128i16.to_be_bytes());
+        let mut base = Base::default();
+        base.add(&ResourceFile {
+            resources: vec![Resource {
+                name: b"Status".to_vec(),
+                ..res("ïntf", 128, tc.clone())
+            }],
+            ..Default::default()
+        });
+        let panel = |w, h| graphics::encode_pict(&Image::new(w, h)).unwrap();
+        let ported = |w, h| {
+            let files = vec![
+                ResourceFile::default(),
+                ResourceFile {
+                    resources: vec![res("PICT", 128, panel(w, h))],
+                    ..Default::default()
+                },
+                // another panel to choose instead
+                ResourceFile {
+                    resources: vec![res("PICT", 128, panel(144, 480))],
+                    ..Default::default()
+                },
+            ];
+            port(Game::Override, &files, &base)
+        };
+        let out = ported(145, 482);
+        let intf = out.files[1]
+            .resources
+            .iter()
+            .find(|r| r.kind == ty("ïntf"))
+            .unwrap();
+        assert_eq!((intf.id, intf.name.as_slice()), (128, &b"Status"[..]));
+        let n = Nv(intf.data.clone());
+        let rect = |o: usize| [0, 2, 4, 6].map(|k: usize| n.get(o + k));
+        assert_eq!(rect(8), [4, 5, 138, 139]);
+        assert_eq!(rect(36), [0, 0, 0, 0]);
+        assert_eq!(rect(88), [387, 5, 476, 139]);
+        // the TC's colours, font and background stay
+        assert_eq!(intf.data[..8], tc[..8]);
+        assert_eq!(intf.data[96..], tc[96..]);
+        assert!(
+            out.notes
+                .join("\n")
+                .contains("status panel (PICT 128, 144×480, 145×482)")
+        );
+        // each file with a panel has it, and only those
+        let with = |out: &Ported| {
+            out.files
+                .iter()
+                .map(|f| f.resources.iter().any(|r| r.kind == ty("ïntf")))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(with(&out), [false, true, true]);
+        // a PICT 128 that isn't a panel gets none
+        assert_eq!(with(&ported(96, 96)), [false, false, true]);
     }
 
     #[test]
