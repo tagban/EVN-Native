@@ -1373,6 +1373,16 @@ Started at the owner's word ("Jump to m4"), with M3's Mac pilot still open. Buil
   `.ev` the archive offers; 0.1.1's does (plug-ins laid flat, the zip reader knowing
   those extensions), and its scripted runs keep their script. Its packaged host loads archive
   item 1229 and plays the music; the zip unpacked passes Gatekeeper as "Notarized Developer ID".
+- **Released v0.1.2** at the owner's word (2026-12-02, "Just cut that release"):
+  [v0.1.2](https://github.com/tagban/EVN-Native/releases/tag/v0.1.2), the latest, with all four
+  files: `EV-Nova-0.1.2-mac.zip` (notarized, submission `ededdca1-1200-42a8-b363-8b8d8913f36a`, no
+  issues; SHA-256 `abe617f250b277ba…`), and the Windows installer, AppImage and `.deb` from run
+  46798162198. The owner's first try of 0.1.1 on Windows found **Make the game** worded for the Mac
+  (no compiler "on this Mac", Apple's command line tools offered); 0.1.2 tells the window its
+  system, and on Windows and Linux Make the game downloads zig first and then makes the game. The
+  Mac's launcher is unchanged but for the version. Made as a draft (pinned to `2d05738`) that CI and
+  the Mac filled, then published; the run the tag started was canceled, as it would only rebuild
+  the same files.
 
 Not yet, against the M4 row:
 - **The launcher's own updates:** done the owner's way (2026-12-01, "set updates to look at the
