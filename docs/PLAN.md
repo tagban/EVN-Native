@@ -630,6 +630,13 @@ back, and every resource must come back the same.
   Pilot File Loaded" until a new pilot is made; they reach space with one and aren't held. 840 and
   877 pass. Clip regions running past a picture's frame don't crash the game after all; cutting
   them to the frame is harmless and stays.
+- **Published (2026-12-02, `generated/plugins-new14`, 8 held, 526 ported):** new13 redraws the
+  banded pictures in 31 ports (the 20 above, and 11 more the porter's own reader found); new14 adds
+  only a note to 654, 749, 817, 942 and 1095: "Start a new pilot". The game's rule for refusing a
+  pilot couldn't be derived (9 other ports drop the sample pilot's planet and still open it), so
+  the note goes on the ids the boot check found. 883, 892 and 1024 pass now and are released, and
+  so is 1095. Held: the 8 ports that stop on missing sprites (2323, 2457, 2458, 1025, 1035, 758,
+  760, 777). The porter change is on the converter's branch, not yet in main.
 - **Banded pictures in Nova plug-ins (2026-12-02, to fix in the runtime):** 11 Nova plug-ins kept
   as they are (1583 1660 1662 1745 1746 1777 1778 1784 1927 1928 3339) have 94 such pictures, and
   the three drawn (1583 PICT 5000, 1745 PICT 6316, 1927 PICT 5766) crash. The fix goes in the
