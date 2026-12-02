@@ -20,6 +20,11 @@ they're published as they were before porting (their entry in --base, an earlier
 status needs-port, and its files from that run's folder), so they show as still to port and only
 their original is offered.
 
+--withdraw-id IDS (repeatable) takes items off the archive altogether: no entry in index.json, none
+of their files sent, in no list, and not in the summary's left_out (a later run that leaves them
+out itself names them there). Nothing in the index says they were there or why (content that
+mustn't be offered). Their files already on R2 stay there until deleted by hand (rclone deletefile).
+
 Beside index.json it writes, as site/api reads them:
 - archive/ids.txt     every item's id, one per line (what the ratings service accepts)
 - archive/sha256.txt  "<sha256> <id>" for every file of ours and every original
@@ -121,6 +126,8 @@ def main():
     ap.add_argument('--hold-id', action='append', help='hold back these ported items (ids, by commas or spaces; repeatable)')
     ap.add_argument('--hold-why', default="ported, but it points at sprites it doesn't carry",
                     help='why the --hold-id items are held, for index.json')
+    ap.add_argument('--withdraw-id', action='append',
+                    help='take these items off the archive altogether (ids, by commas or spaces; repeatable)')
     ap.add_argument('--upload', action='store_true')
     ap.add_argument('--r2-only', action='store_true')
     args = ap.parse_args()
@@ -129,8 +136,24 @@ def main():
     index = json.load(open(os.path.join(run, 'index.json')))
     items = index['items']
 
+    withdraw = {x for a in args.withdraw_id or [] for x in a.replace(',', ' ').split()}
+    gone = []
+    if withdraw:
+        left_out = index['summary'].get('left_out') or []
+        missing = sorted(withdraw - {i['id'] for i in items} - {str(x.get('id')) for x in left_out})
+        if missing:
+            sys.exit('--withdraw-id: not in this run: %s' % ' '.join(missing))
+        if 'left_out' in index['summary']:  # a run that left it out itself: not named there either
+            index['summary']['left_out'] = [x for x in left_out if str(x.get('id')) not in withdraw]
+        gone = [i for i in items if i['id'] in withdraw]
+        items = [i for i in items if i['id'] not in withdraw]
+        index['items'] = items
+        index['summary']['items'] = len(items)
+
     held = []
     hold_ids = {x for a in args.hold_id or [] for x in a.replace(',', ' ').split()}
+    if hold_ids & withdraw:
+        sys.exit('both held and withdrawn: %s' % ' '.join(sorted(hold_ids & withdraw)))
     if args.hold_note or hold_ids:
         if not args.base:
             sys.exit('--hold-note and --hold-id need --base (an earlier run whose entries are from before porting)')
@@ -188,6 +211,11 @@ def main():
         if os.path.islink(link):
             os.unlink(link)
         os.symlink(local, link)
+    for i in gone:  # an earlier publish's links to a withdrawn item's files
+        for key, _, _, _ in files_of(run, i):
+            link = os.path.join(stage, key)
+            if os.path.islink(link):
+                os.unlink(link)
     if held:
         reasons = []
         if args.hold_note:
@@ -217,8 +245,9 @@ def main():
         with open(os.path.join(out, 'archive', fname), 'w') as f:
             f.write(text)
     size = sum(os.path.getsize(l) for _, l, _, _ in uploads)
-    print('%d items (%s); %d files, %.1f MB, all checked; %d held back' % (
-        len(items), ', '.join('%s %d' % kv for kv in sorted(by_status.items())), len(uploads), size / 1e6, len(held)))
+    print('%d items (%s); %d files, %.1f MB, all checked; %d held back; %d withdrawn' % (
+        len(items), ', '.join('%s %d' % kv for kv in sorted(by_status.items())), len(uploads), size / 1e6, len(held),
+        len(withdraw)))
     print('written to', out)
     if not args.upload:
         return

@@ -138,8 +138,15 @@ name while it runs:
     as `getenv`'s pointer, which goes stale when anything in the process sets a variable (it began
     with Media Foundation's music). It's copied now (`EVN_SHOT` too), and the script is loaded once and run by one
     thread at a time. Six runs in a row pass where every other one failed.
-  - Still to do: the installers themselves, built on Windows and Linux (a GitHub Actions workflow
-    is ready on the local branch `ci-desktop`, not pushed: ask first), and a test on real Windows.
+  - **Installers built by GitHub Actions** (2026-12-01, `.github/workflows/desktop.yml`, run by
+    hand or by a `v*` tag; read-only, so the bundles stay as the run's artifacts for 90 days and
+    nothing reaches a release on its own): Windows `EV Nova_0.1.1_x64-setup.exe` (NSIS, 6.1 MiB,
+    not code-signed, so SmartScreen warns), Linux `EV Nova_0.1.1_amd64.AppImage` (84 MiB) and
+    `.deb` (8.5 MiB), in run 46787197957. zig on GitHub's Windows machines can't find Windows'
+    import libraries for synchronization, mfplat, mfreadwrite and ole32, so the host loads
+    WaitOnAddress and Media Foundation when first used and imports only kernel32, SDL3 and the C
+    runtime (rechecked under Wine: music and the race movie).
+  - Still to do: a test on real Windows (the owner has a machine for it) and on a Linux desktop.
 
 ### 4. Linux
 
@@ -601,6 +608,11 @@ back, and every resource must come back the same.
   point at sprite sheets they don't carry, and one (1003, PlanetsPlug) stopped the game entering
   space ("Error loading spïn resource", then an assertion in Sprite.c). 26 of them had been live as
   ported. The porter is to keep the TC's sprite in that case; they return when it does.
+- **Withdrawn (2026-12-01):** item 1123 is off the archive, its port and its original, for content
+  that mustn't be offered. `publish_archive.py --withdraw-id` drops an item from the index and
+  every list (and from the summary's `left_out`), says nothing about it, and stops sending its files;
+  the converter leaves 1123 out itself from `plugins-new10` on. Pass `--withdraw-id 1123` on every
+  publish all the same.
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
   archives; the boot check on each converted and ported file; disaster news (`crön` events, as
   the TCs made them).
@@ -1350,11 +1362,14 @@ Started at the owner's word ("Jump to m4"), with M3's Mac pilot still open. Buil
   a higher version in `launcher/src-tauri/tauri.conf.json` and `Cargo.toml` and a tag to match
   (`v0.1.1`), as a full release (not a draft or pre-release), with a `.zip` named `…-mac.zip`:
   that's what the launcher's update check offers.
-- **v0.1.1, built and signed (2026-12-01), not yet notarized or released** (both wait for the
-  owner): v0.1.0's host never loads a plug-in that is a folder or a zip, which is every `.evn`,
-  `.evo` and `.ev` the archive offers; 0.1.1's does (plug-ins laid flat, the zip reader knowing
-  those extensions), and its scripted runs keep their script. `build/EV Nova.zip`; its packaged
-  host loads archive item 1229 and plays the music.
+- **Released v0.1.1** at the owner's word (2026-12-01):
+  [v0.1.1](https://github.com/tagban/EVN-Native/releases/tag/v0.1.1), `EV-Nova-0.1.1-mac.zip`
+  (notarized, submission `4c8d607a-6e14-4c65-ad70-f0a902591894`, no issues in Apple's log; stapled;
+  SHA-256 `4a3bf6e45d7662b4…`), now the latest release, so 0.1.0's update check offers it.
+  v0.1.0's host never loads a plug-in that is a folder or a zip, which is every `.evn`, `.evo` and
+  `.ev` the archive offers; 0.1.1's does (plug-ins laid flat, the zip reader knowing
+  those extensions), and its scripted runs keep their script. Its packaged host loads archive
+  item 1229 and plays the music; the zip unpacked passes Gatekeeper as "Notarized Developer ID".
 
 Not yet, against the M4 row:
 - **The launcher's own updates:** done the owner's way (2026-12-01, "set updates to look at the
