@@ -3,9 +3,10 @@
 //! paint programs, with "QuickTime compression" picked when saving.
 //!
 //! The codecs read are those the add-on archives hold: Photo JPEG (`jpeg`), Animation (`rle `),
-//! Graphics (`smc `), Video (`rpza`), Planar RGB (`8BPS`), none (`raw `) and TIFF (`tiff`,
-//! uncompressed or PackBits). The formats are as Apple's QuickTime File Format documents them and
-//! as the MultimediaWiki describes the codecs. JPEG is decoded by the `zune-jpeg` crate.
+//! Graphics (`smc `), Video (`rpza`), Planar RGB (`8BPS`), none (`raw `), TIFF (`tiff`,
+//! uncompressed or PackBits) and GIF (`gif `). The formats are as Apple's QuickTime File Format
+//! documents them and as the MultimediaWiki describes the codecs. JPEG is decoded by the
+//! `zune-jpeg` crate, and GIF by the `gif` crate.
 
 use crate::bytes::{be16, be32, slice, u8_at};
 use crate::graphics::{Image, mac_colour, rgb555, unpack_bits};
@@ -36,6 +37,7 @@ pub(crate) fn decode(desc: &[u8], data: &[u8]) -> Result<Image> {
         b"8BPS" => planar(&d, data),
         b"raw " => raw(&d, data),
         b"tiff" => tiff(data),
+        b"gif " => gif(data),
         c => bad(format!(
             "a QuickTime picture in the {} codec",
             String::from_utf8_lossy(c).trim_end()
@@ -599,6 +601,37 @@ fn jpeg(data: &[u8]) -> Result<Image> {
     Ok(img)
 }
 
+/// GIF (`gif `): a GIF file as it is, its first image. Its transparent colour stays see-through.
+fn gif(data: &[u8]) -> Result<Image> {
+    let mut options = gif::DecodeOptions::new();
+    options.set_color_output(gif::ColorOutput::RGBA);
+    let mut dec = match options.read_info(std::io::Cursor::new(data)) {
+        Ok(d) => d,
+        Err(e) => return bad(format!("a GIF picture that didn't decode ({e})")),
+    };
+    let (w, h) = (dec.width() as usize, dec.height() as usize);
+    if w == 0 || h == 0 || w > MAX || h > MAX {
+        return bad(format!("a GIF picture of {w}×{h}"));
+    }
+    let frame = match dec.read_next_frame() {
+        Ok(Some(f)) => f,
+        Ok(None) => return bad("a GIF picture without an image"),
+        Err(e) => return bad(format!("a GIF picture that didn't decode ({e})")),
+    };
+    let (left, top) = (frame.left as usize, frame.top as usize);
+    let (fw, fh) = (frame.width as usize, frame.height as usize);
+    let mut img = Image::new(w, h);
+    for y in 0..fh.min(h.saturating_sub(top)) {
+        for x in 0..fw.min(w.saturating_sub(left)) {
+            let (i, o) = ((y * fw + x) * 4, ((top + y) * w + left + x) * 4);
+            if let Some(px) = frame.buffer.get(i..i + 4) {
+                img.rgba[o..o + 4].copy_from_slice(px);
+            }
+        }
+    }
+    Ok(img)
+}
+
 /// TIFF (`tiff`): a TIFF file as it is. Read here: 8 bits a sample, uncompressed or PackBits, in
 /// strips, as RGB, RGBA, grey or indexed colour.
 fn tiff(data: &[u8]) -> Result<Image> {
@@ -796,6 +829,23 @@ mod tests {
             (px(&img, 0, 0), px(&img, 3, 3)),
             ([255, 0, 0, 255], [0, 0, 255, 255])
         );
+    }
+
+    /// GIF, 2×1: a red pixel and a blue one, by a two-colour palette.
+    #[test]
+    fn gif_picture() {
+        let mut d = b"GIF89a".to_vec();
+        d.extend([2, 0, 1, 0, 0x80, 0, 0]); // 2×1, a global palette of two colours
+        d.extend([255, 0, 0, 0, 0, 255]);
+        d.extend([0x2C, 0, 0, 0, 0, 2, 0, 1, 0, 0]); // the image, all of it
+        // LZW of 2 bits: clear (4), 0, 1, end (5), 3 bits each from the low end.
+        d.extend([2, 2, 0x44, 0x0A, 0, 0x3B]);
+        let img = decode(&desc(b"gif ", 2, 1, 8, -1), &d).unwrap();
+        assert_eq!(
+            (px(&img, 0, 0), px(&img, 1, 0)),
+            ([255, 0, 0, 255], [0, 0, 255, 255])
+        );
+        assert!(decode(&desc(b"gif ", 2, 1, 8, -1), b"GIF89a").is_err());
     }
 
     #[test]

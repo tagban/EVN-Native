@@ -466,6 +466,16 @@ back, and every resource must come back the same.
   the `zune-jpeg` crate; Animation, Graphics, Video, Planar RGB, uncompressed and TIFF by hand), as
   are masks drawn with rectangles and ovals and pictures that lack only their end marker, and
   `spïn`s that declare frames their sheet doesn't have are cut as the sheet is.
+- **Ported plug-ins boot (2026-12-01):** each EV port was booted alone in *EV Classic for Nova*
+  into space, which found three things the porter now handles. A sprite whose sheet is in neither
+  the plug-in nor the TC stops the game, so one that would replace the TC's is left out, and so is
+  one nothing uses. Frames that run past the TC's sheet crash it, so they're fitted to the sheet.
+  Pictures framed above or left of 0,0, or QuickTime-compressed, crash it too, so they're drawn
+  again as Nova's own are (QuickTime GIF is read now too, by the `gif` crate), and clip regions
+  that run past a picture's frame are cut to it. Ports that name another plug-in's sheets still
+  have a "sprites missing" note. A survey of all 4,799 masked sheets showed nearly every mask is
+  white where the sprite shows, so masks are read that way unless black showing fits the sheet on
+  three counts at once (no single count, such as the sheet's edge colour, read them all right).
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
   archives; the boot check on each converted and ported file; disaster news (`crön` events, as
   the TCs made them).

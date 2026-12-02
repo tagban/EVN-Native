@@ -347,12 +347,15 @@ const PAGES: [&str; 1] = ["Guides"];
 /// Nova versions offer only the original, and stay marked as TCs (the owner, 2026-12-01).
 const PLAYED_AS_GAMES: [(&str, &str); 2] = [("1584", "EV Classic"), ("1590", "EV Override")];
 
-/// Downloads left out of the library altogether (the owner): their number and why. They're listed
-/// in the summary's `left_out`.
-const LEFT_OUT: [(&str, &str); 1] = [(
-    "1845",
-    "\"Nova Files\": pilot files and two small plug-ins (Duchess, H-bomb) posted under the game's own folder name; left out (the owner, 2026-12-01)",
-)];
+/// Downloads left out of the library altogether: their number and why. They're listed in the
+/// summary's `left_out`, and nothing of theirs is unpacked or read.
+const LEFT_OUT: [(&str, &str); 2] = [
+    (
+        "1845",
+        "\"Nova Files\": pilot files and two small plug-ins (Duchess, H-bomb) posted under the game's own folder name; left out (the owner, 2026-12-01)",
+    ),
+    ("1123", "withdrawn for its content (2026-12-01)"),
+];
 
 /// A file name as it goes in an address: characters other than ASCII letters, digits, `.`, `-` and
 /// `_` become `_`, one for each character. (The download is still saved under its real name.)
