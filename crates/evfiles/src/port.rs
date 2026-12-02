@@ -481,6 +481,9 @@ fn target(kind: &str, id: i16) -> Option<(&'static str, i16)> {
 struct Sprites {
     made: Vec<(i16, Resource)>,
     used: BTreeSet<i16>,
+    /// Frames a `spïn` declared wrongly, put right: its sheet, its frame size and counts as
+    /// declared (bytes 4 to 11), and as the sheet has them.
+    grids: Vec<(i16, Vec<u8>, [i16; 4])>,
 }
 
 struct Cx<'a> {
@@ -690,7 +693,23 @@ impl<'a> Cx<'a> {
             *self.dropped.entry(kind).or_default() += 1;
             return Vec::new();
         };
-        let e = Ev(&r.data);
+        // A sprite's frames, put right where the sheet showed them declared wrongly.
+        let fixed = (kind == "spïn")
+            .then(|| {
+                let sheet = Ev(&r.data).w(0, -1);
+                let (_, _, grid) = sprites
+                    .grids
+                    .iter()
+                    .find(|(s, declared, _)| *s == sheet && r.data.get(4..12) == Some(declared))?;
+                let mut d = r.data.clone();
+                for (k, v) in grid.iter().enumerate() {
+                    d[4 + 2 * k..6 + 2 * k].copy_from_slice(&v.to_be_bytes());
+                }
+                Some(d)
+            })
+            .flatten();
+        let input = fixed.as_deref().unwrap_or(&r.data);
+        let e = Ev(input);
         let data = match nk {
             "shïp" => self.ship(nid, &e, &r.name),
             "wëap" => self.weapon(&e, nid),
@@ -707,7 +726,7 @@ impl<'a> Cx<'a> {
             "nëbu" => self.nebula(nid, &e),
             "shän" => self.shan(nid, &e),
             "dësc" => desc(&r.data),
-            _ => r.data.clone(),
+            _ => input.to_vec(),
         };
         vec![Resource {
             kind: ty(nk),
@@ -1341,6 +1360,7 @@ impl<'a> Cx<'a> {
         let mut s = Sprites {
             made: Vec::new(),
             used: BTreeSet::new(),
+            grids: Vec::new(),
         };
         let mut spins: Vec<(i16, &Resource)> = self
             .all
@@ -1351,6 +1371,7 @@ impl<'a> Cx<'a> {
         spins.sort_by_key(|(id, _)| *id);
         let mut done = BTreeSet::new();
         let (mut unmasked, mut tc_masked, mut inverted) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut blank, mut copied) = (Vec::new(), Vec::new());
         for (id, r) in spins {
             let e = Ev(&r.data);
             let (sheet, mask) = (e.w(0, -1), e.w(2, -1));
@@ -1361,8 +1382,6 @@ impl<'a> Cx<'a> {
                 continue; // the TC's own
             };
             done.insert(sheet);
-            let (fw, fh) = (e.w(4, 0).max(0) as usize, e.w(6, 0).max(0) as usize);
-            let (tx, tyl) = (e.w(8, 1).max(1) as usize, e.w(10, 1).max(1) as usize);
             let img = match graphics::pict(&pict.data) {
                 Ok(i) => i,
                 Err(err) => {
@@ -1382,13 +1401,21 @@ impl<'a> Cx<'a> {
                 }
                 None => None,
             };
-            if fw == 0 || fh == 0 || fw * tx > img.width + fw || fh * tyl > img.height + fh {
+            let declared = [e.w(4, 0), e.w(6, 0), e.w(8, 0), e.w(10, 0)];
+            let (fw, fh, tx, tyl) = grid(id, declared, (img.width, img.height));
+            let [w, h, a, d] = declared;
+            let as_declared = [w.max(0), h.max(0), a.max(1), d.max(1)].map(|v| v as usize);
+            if as_declared != [fw, fh, tx, tyl] {
                 self.notes.push(format!(
-                    "spïn {id}: its frames ({tx}×{tyl} of {fw}×{fh}) don't fit its sheet \
-                     ({}×{}); kept as a PICT",
+                    "spïn {id}: its frames ({a}×{d} of {w}×{h}) don't fit its sheet ({}×{}); \
+                     taken as the sheet has them, {tx}×{tyl} of {fw}×{fh}",
                     img.width, img.height
                 ));
-                continue;
+                s.grids.push((
+                    sheet,
+                    r.data.get(4..12).map(<[u8]>::to_vec).unwrap_or_default(),
+                    [fw, fh, tx, tyl].map(|v| v as i16),
+                ));
             }
             let crop = |img: &Image| -> Vec<Image> {
                 let mut frames = Vec::new();
@@ -1399,14 +1426,28 @@ impl<'a> Cx<'a> {
                 }
                 frames
             };
-            let frames = match own_mask {
-                Some(m) => {
-                    let (masked, inverse) = masked_either_way(&img, &m);
-                    if inverse {
-                        inverted.push(id);
-                    }
-                    crop(&masked)
+            // A mask that's one shade inside every frame marks nothing out (one is a blank
+            // rectangle): the sprite's taken as if it had none.
+            let own = own_mask.and_then(|m| {
+                // A mask that's the sheet's own picture over again (or a copy of it) marks out the
+                // sprite from its black background, which is made see-through: below 8, as the
+                // sheets have it, or below 32 in a JPEG's noise.
+                if same_picture(&img, &m) {
+                    copied.push(id);
+                    return Some(clear_below(&img, if noisy(&img) { 32 } else { 8 }));
                 }
+                if blank_mask(&m, (fw, fh, tx, tyl)) {
+                    blank.push(id);
+                    return None;
+                }
+                let (masked, inverse) = masked_either_way(&img, &m);
+                if inverse {
+                    inverted.push(id);
+                }
+                Some(masked)
+            });
+            let frames = match own {
+                Some(masked) => crop(&masked),
                 None => {
                     // The mask is the game's. The TC has it as the see-through part of its own
                     // sprite, which serves if the frames are the same; else black is taken as
@@ -1429,7 +1470,7 @@ impl<'a> Cx<'a> {
                         }
                         None => {
                             unmasked.push(id);
-                            crop(&black_clear(&img))
+                            crop(&clear_below(&img, 8))
                         }
                     }
                 }
@@ -1461,6 +1502,21 @@ impl<'a> Cx<'a> {
             let ids: Vec<String> = inverted.iter().map(|id| id.to_string()).collect();
             self.notes.push(format!(
                 "spïn {}: the mask is white where the sprite shows; taken that way",
+                ids.join(", ")
+            ));
+        }
+        if !copied.is_empty() {
+            let ids: Vec<String> = copied.iter().map(|id| id.to_string()).collect();
+            self.notes.push(format!(
+                "spïn {}: the mask is the sprite's own picture again; its dark background taken \
+                 as see-through",
+                ids.join(", ")
+            ));
+        }
+        if !blank.is_empty() {
+            let ids: Vec<String> = blank.iter().map(|id| id.to_string()).collect();
+            self.notes.push(format!(
+                "spïn {}: the mask marks nothing out; taken as no mask",
                 ids.join(", ")
             ));
         }
@@ -1518,11 +1574,92 @@ fn masked_either_way(img: &Image, mask: &Image) -> (Image, bool) {
     }
 }
 
-/// A sheet without its mask: pure black (as the sheets' backgrounds are) made see-through.
-fn black_clear(img: &Image) -> Image {
+/// Whether a mask marks nothing out: inside each frame (its edge aside, where one mask has a border
+/// drawn) it's all one shade, shown or not as [`Image::masked`] reads it.
+fn blank_mask(mask: &Image, (fw, fh, tx, ty): (usize, usize, usize, usize)) -> bool {
+    if fw < 3 || fh < 3 {
+        return false;
+    }
+    let shows = |x: usize, y: usize| {
+        let o = (y * mask.width + x) * 4;
+        match mask.rgba.get(o..o + 4) {
+            Some(&[r, g, b, a]) if x < mask.width => {
+                a != 0 && (r as u32 * 299 + g as u32 * 587 + b as u32 * 114) < 128_000
+            }
+            _ => false,
+        }
+    };
+    (0..ty).all(|row| {
+        (0..tx).all(|col| {
+            let first = shows(col * fw + 1, row * fh + 1);
+            (1..fh - 1).all(|y| (1..fw - 1).all(|x| shows(col * fw + x, row * fh + y) == first))
+        })
+    })
+}
+
+/// A sheet's frames, `(width, height, across, down)`: as its `spïn` declares them when they fit the
+/// sheet. Plug-ins often have them wrong (a size or count left at 0 or 1000, or one of them out of
+/// date), so else as the sheet plainly has them: the declared count across and down if the sheet
+/// divides into it; the declared size if the sheet divides into that; for a ship or a weapon, 6×6
+/// (EV's 36 frames) if the sheet divides into it; else the whole sheet as one frame.
+fn grid(id: i16, declared: [i16; 4], sheet: (usize, usize)) -> (usize, usize, usize, usize) {
+    let [w, h, across, down] = declared;
+    let (sw, sh) = sheet;
+    let (fw, fh) = (w.max(0) as usize, h.max(0) as usize);
+    let (tx, ty) = (across.max(1) as usize, down.max(1) as usize);
+    if fw > 0 && fh > 0 && fw * tx <= sw + fw && fh * ty <= sh + fh {
+        return (fw, fh, tx, ty);
+    }
+    // At least 4 pixels a frame, and at most 64 frames a side.
+    let fits = |a: usize, d: usize| {
+        (1..=64).contains(&a)
+            && (1..=64).contains(&d)
+            && sw % a == 0
+            && sh % d == 0
+            && sw / a >= 4
+            && sh / d >= 4
+    };
+    if across > 0 && down > 0 && fits(tx, ty) {
+        return (sw / tx, sh / ty, tx, ty);
+    }
+    if fw > 0 && fh > 0 && sw % fw == 0 && sh % fh == 0 && fits(sw / fw, sh / fh) {
+        return (fw, fh, sw / fw, sh / fh);
+    }
+    if matches!(id, 128..=191 | 200..=263) && fits(6, 6) {
+        return (sw / 6, sh / 6, 6, 6);
+    }
+    (sw, sh, 1, 1)
+}
+
+/// Whether two pictures are the same, give or take a compressed picture's noise.
+fn same_picture(a: &Image, b: &Image) -> bool {
+    let diff: u64 = a
+        .rgba
+        .chunks_exact(4)
+        .zip(b.rgba.chunks_exact(4))
+        .map(|(p, q)| (0..3).map(|c| p[c].abs_diff(q[c]) as u64).sum::<u64>())
+        .sum();
+    (a.width, a.height) == (b.width, b.height) && diff < 18 * (a.width * a.height) as u64
+}
+
+/// Whether a picture has the noise of lossy compression in its black: at least 1 pixel in 100 just
+/// short of black (its brightest channel 1 to 7), which 16-bit colour and the Mac's colour tables
+/// can't make.
+fn noisy(img: &Image) -> bool {
+    let near = img
+        .rgba
+        .chunks_exact(4)
+        .filter(|p| (1..8).contains(p[..3].iter().max().unwrap_or(&0)))
+        .count();
+    near * 100 >= img.width * img.height
+}
+
+/// A sheet without its mask: black (as the sheets' backgrounds are, every channel below `below`)
+/// made see-through.
+fn clear_below(img: &Image, below: u8) -> Image {
     let mut out = img.clone();
     for px in out.rgba.chunks_mut(4) {
-        if px[0] < 8 && px[1] < 8 && px[2] < 8 {
+        if px[..3].iter().all(|&c| c < below) {
             px[3] = 0;
         }
     }
@@ -1748,5 +1885,84 @@ mod tests {
         assert_eq!(named.files[0].resources[0].name, b"Cenuro");
         assert_eq!(cx_string(&files, &base, 5001, 3600, 128), None);
         assert_eq!(cx_string(&files, &base, 6001, 4200, 143), None);
+    }
+
+    #[test]
+    fn sprite_grids() {
+        // As declared, when it fits.
+        assert_eq!(grid(130, [48, 48, 6, 6], (288, 288)), (48, 48, 6, 6));
+        // The declared count, where the size is out of date.
+        assert_eq!(grid(154, [80, 80, 6, 6], (288, 288)), (48, 48, 6, 6));
+        assert_eq!(grid(130, [142, 142, 6, 6], (834, 576)), (139, 96, 6, 6));
+        // The declared size, where the count is wrong.
+        assert_eq!(grid(154, [80, 80, 99, 93], (480, 480)), (80, 80, 6, 6));
+        assert_eq!(grid(343, [32, 32, 6, 6], (32, 32)), (32, 32, 1, 1));
+        // Nothing to go by: a ship's 6×6 where the sheet divides into it, else one frame.
+        assert_eq!(grid(142, [0, 0, 1000, 1000], (192, 192)), (32, 32, 6, 6));
+        assert_eq!(grid(154, [0, 0, 0, 0], (100, 100)), (100, 100, 1, 1));
+        assert_eq!(grid(335, [48, 48, 56, 56], (56, 56)), (56, 56, 1, 1));
+    }
+
+    #[test]
+    fn blank_masks() {
+        // Two 4×4 frames, white with a black border; then one with a black pixel inside.
+        let mut mask = Image::new(8, 4);
+        for (i, px) in mask.rgba.chunks_exact_mut(4).enumerate() {
+            let (x, y) = (i % 8, i / 8);
+            let edge = x % 4 == 0 || x % 4 == 3 || y == 0 || y == 3;
+            px.copy_from_slice(if edge { &[0, 0, 0, 255] } else { &[255; 4] });
+        }
+        assert!(blank_mask(&mask, (4, 4, 2, 1)));
+        mask.rgba[(8 + 5) * 4..(8 + 5) * 4 + 3].copy_from_slice(&[0, 0, 0]);
+        assert!(!blank_mask(&mask, (4, 4, 2, 1)));
+
+        // A mask that's the sheet again; then one that isn't.
+        let mut other = mask.clone();
+        assert!(same_picture(&mask, &other));
+        other.rgba[..16].fill(255);
+        other.rgba[16..32].fill(0);
+        assert!(!same_picture(&mask, &other));
+    }
+
+    /// A ship's sheet whose `spïn` declares no frames: cut into EV's 6×6, and its `shän` says so.
+    #[test]
+    fn sprite_grid_put_right() {
+        let mut spin = Vec::new();
+        for v in [1052i16, -1, 0, 0, 0, 0] {
+            spin.extend(v.to_be_bytes());
+        }
+        // A 24×24 picture painted red.
+        let mut pict = vec![0, 0];
+        for v in [0i16, 0, 24, 24] {
+            pict.extend(v.to_be_bytes());
+        }
+        pict.extend([0x00, 0x11, 0x02, 0xFF, 0x0C, 0x00]);
+        pict.extend([0; 24]);
+        pict.extend([0x00, 0x1A, 0xFF, 0xFF, 0, 0, 0, 0]);
+        pict.extend([0x00, 0x31, 0, 0, 0, 0, 0, 24, 0, 24, 0x00, 0xFF]);
+        let files = vec![ResourceFile {
+            resources: vec![res("spïn", 154, spin), res("PICT", 1052, pict)],
+            ..Default::default()
+        }];
+        let base = Base::default();
+        let out = port(Game::Classic, &files, &base);
+        let get = |k: &str, id: i16| {
+            out.files[0]
+                .resources
+                .iter()
+                .find(|r| r.kind == ty(k) && r.id == id)
+        };
+        let frames = graphics::sprite_frames(&get("rlëD", 1052).unwrap().data).unwrap();
+        assert_eq!(
+            (frames.len(), frames[0].width, frames[0].height),
+            (36, 4, 4)
+        );
+        let shan = Nv(get("shän", ship_ref(154)).unwrap().data.clone());
+        assert_eq!((shan.get(6), shan.get(8), shan.get(52)), (4, 4, 36));
+        assert!(
+            out.notes
+                .iter()
+                .any(|n| n.contains("taken as the sheet has them, 6×6 of 4×4"))
+        );
     }
 }

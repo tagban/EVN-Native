@@ -579,6 +579,11 @@ back, and every resource must come back the same.
   in all; the other 5 held nothing Nova uses (dialogs, templates, code). Records that replace the
   TCs' own agree with the TCs' in more than 99% of their words for every type but weapons (98%),
   where the TCs' makers tuned values by hand. Nova's 1,195 items came out byte for byte the same.
+- **Every ported sprite reads (2026-12-01):** the 39 ported plug-ins that kept a sprite sheet or
+  mask as a `PICT` now make `rlëD`s. QuickTime-compressed pictures are decoded (Photo JPEG through
+  the `zune-jpeg` crate; Animation, Graphics, Video, Planar RGB, uncompressed and TIFF by hand), as
+  are masks drawn with rectangles and ovals and pictures that lack only their end marker, and
+  `spïn`s that declare frames their sheet doesn't have are cut as the sheet is.
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
   archives; the boot check on each converted and ported file; disaster news (`crön` events, as
   the TCs made them).

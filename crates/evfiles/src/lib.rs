@@ -24,6 +24,7 @@ pub mod macroman;
 pub mod nova;
 pub mod plugin;
 pub mod port;
+mod quicktime;
 pub mod resource;
 pub mod rez;
 pub mod sniff;
