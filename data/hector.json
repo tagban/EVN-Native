@@ -39,7 +39,8 @@
         "hector-page": "the EV Nova wiki's Hector page, https://evnova.miraheze.org/wiki/Hector, read 2026-12-01",
         "evwiki": "the EV Nova wiki, evnova.miraheze.org: Andrew_Welch, Nova:Dr_Ralph, Rodger, ATMOS and Matt_Burch, read 2026-12-01",
         "owner": "the project's owner, 2026-12-01: 'ATMOS (defunct now also) was a group of students that helped convert EVNova to Windows', 'EVNova originally came out for macOS 9 and X' and 'I'd also like to thank G33K for his work on WINE Nova.'",
-        "owner-geek": "the project's owner, 2026-12-01: 'Per G33K lets change his alias to \"Geek\"' (so he is Geek here; the 'owner' quote above keeps the words as said)"
+        "owner-geek": "the project's owner, 2026-12-01: 'Per G33K lets change his alias to \"Geek\"' (so he is Geek here; the 'owner' quote above keeps the words as said)",
+        "owner-winenova": "the project's owner, 2026-12-01: 'I also need evedit.net thanks to correct Geek's contribution as \"WineNova\" not WINE Nova.'"
       },
       "spelling": [
         "The About screen and the manual differ: the About screen has Philip \"particlestan\" Chick, Paul \"DalSoth\" Pentecost",
@@ -362,12 +363,12 @@
           "source": "manual"
         },
         {
-          "role": "Work on WINE Nova",
+          "role": "Work on WineNova",
           "names": [
             "Geek"
           ],
-          "source": "owner; owner-geek",
-          "note": "G33K in the first quote; he asked to be called Geek"
+          "source": "owner; owner-geek; owner-winenova",
+          "note": "G33K and WINE Nova in the first quote; he asked to be called Geek, and the owner named the project WineNova"
         },
         {
           "role": "EV Nova Community Edition, authors",
@@ -542,7 +543,7 @@
         },
         {
           "hail": "<OSN>: <PN>, hail me. I have more thanks.",
-          "comm": "Thank you, Geek, for your work on WINE Nova!"
+          "comm": "Thank you, Geek, for your work on WineNova!"
         }
       ]
     },
