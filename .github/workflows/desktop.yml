@@ -117,12 +117,17 @@ jobs:
           path: bundles
       - name: Onto the release
         run: |
-          v="${TAG#v}"
-          exe=$(find bundles -name "*_${v}_*setup.exe")
+          # the files are named for the launcher's own version; a tag's run must match its tag, while
+          # a run by hand may put a fixed build on an earlier release (its files keep their version)
+          exe=$(find bundles -name "*setup.exe" | head -1)
+          v=$(basename "$exe" | sed -n 's/^.*_\([0-9][0-9.]*\)_.*$/\1/p')
           app=$(find bundles -name "*_${v}_*.AppImage")
           deb=$(find bundles -name "*_${v}_*.deb")
-          if [ -z "$exe" ] || [ -z "$app" ] || [ -z "$deb" ]; then
-            echo "no $v bundles (the launcher's version and the tag differ?)"; find bundles; exit 1
+          if [ -z "$v" ] || [ -z "$app" ] || [ -z "$deb" ]; then
+            echo "the bundles' versions don't agree"; find bundles; exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$v" != "${TAG#v}" ]; then
+            echo "the launcher is $v but the tag is $TAG"; exit 1
           fi
           mkdir out
           cp "$exe" "out/EV-Nova-$v-windows-setup.exe"
