@@ -3,9 +3,9 @@
  *
  * A file is decoded whole on a thread of its own into 16-bit stereo, 44.1 kHz, and an SDL audio
  * stream plays it from there, pulling as it goes, so the game's thread never waits on the decoder.
- * Decoding: AudioToolbox on Apple platforms (ExtAudioFile reads MP3, AAC, AIFF and WAV). Elsewhere
- * there is no decoder yet: music_open fails and the game goes on without music, as it does when its
- * music file is missing.
+ * Decoding: AudioToolbox on Apple platforms (ExtAudioFile reads MP3, AAC, AIFF and WAV), Media
+ * Foundation on Windows (mf_common.h). Elsewhere there is no decoder yet: music_open fails and the
+ * game goes on without music, as it does when its music file is missing.
  *
  * The player's mute (wave_mute) and EVN_NOAUDIO silence it as they do the game's sounds. */
 #include <SDL3/SDL.h>
@@ -19,6 +19,9 @@
 
 #if defined(__APPLE__)
 #include <AudioToolbox/AudioToolbox.h>
+#define HAVE_DECODER 1
+#elif defined(_WIN32)
+#include "mf_common.h"
 #define HAVE_DECODER 1
 #endif
 
@@ -42,11 +45,39 @@ typedef struct
 } Track;
 
 static Track g_t[MAX_TRACKS];
-static int g_muted, g_audio = -1;
+static int g_muted;
+#if HAVE_DECODER
+static int g_audio = -1; /* SDL's audio started: 1, couldn't (or EVN_NOAUDIO): 0 */
+#endif
 
 static float gain(const Track* t) { return g_muted ? 0.0f : t->volume; }
 
 #if HAVE_DECODER
+/* n frames more of the decoded file (16-bit stereo); 0 when there's no room for them */
+static int append(Track* t, const int16_t* pcm, size_t n)
+{
+    SDL_LockMutex(t->lock);
+    if (t->frames + n > t->cap)
+    {
+        size_t cap = t->cap ? t->cap * 2 : (size_t)RATE * 60;
+        while (cap < t->frames + n)
+            cap *= 2;
+        int16_t* p = (int16_t*)realloc(t->pcm, cap * 4);
+        if (!p)
+        {
+            SDL_UnlockMutex(t->lock);
+            return 0;
+        }
+        t->pcm = p, t->cap = cap;
+    }
+    memcpy(t->pcm + t->frames * 2, pcm, n * 4);
+    t->frames += n;
+    SDL_UnlockMutex(t->lock);
+    return 1;
+}
+#endif
+
+#if HAVE_DECODER && defined(__APPLE__)
 /* a file AudioToolbox can't open by its path (one in a zip): read from memory */
 typedef struct
 {
@@ -117,25 +148,8 @@ static int SDLCALL decode(void* arg)
         bl.mBuffers[0].mDataByteSize = sizeof buf;
         bl.mBuffers[0].mData = buf;
         UInt32 n = CHUNK;
-        if (ExtAudioFileRead(f, &n, &bl) || !n)
+        if (ExtAudioFileRead(f, &n, &bl) || !n || !append(t, buf, n))
             break;
-        SDL_LockMutex(t->lock);
-        if (t->frames + n > t->cap)
-        {
-            size_t cap = t->cap ? t->cap * 2 : (size_t)RATE * 60;
-            while (cap < t->frames + n)
-                cap *= 2;
-            int16_t* p = (int16_t*)realloc(t->pcm, cap * 4);
-            if (!p)
-            {
-                SDL_UnlockMutex(t->lock);
-                break;
-            }
-            t->pcm = p, t->cap = cap;
-        }
-        memcpy(t->pcm + t->frames * 2, buf, (size_t)n * 4);
-        t->frames += n;
-        SDL_UnlockMutex(t->lock);
     }
     ExtAudioFileDispose(f);
     if (af)
@@ -145,6 +159,99 @@ static int SDLCALL decode(void* arg)
     t->decoded = 1;
     SDL_UnlockMutex(t->lock);
     rt_log("[music] %s: %.1f s\n", t->path, (double)t->frames / RATE);
+    return 0;
+}
+#elif HAVE_DECODER && defined(_WIN32)
+/* Media Foundation (mf_common.h): 16-bit PCM at the file's own rate and channels, made 44.1 kHz
+ * stereo by an SDL audio stream */
+static int SDLCALL decode(void* arg)
+{
+    Track* t = (Track*)arg;
+    const DWORD AUDIO = (DWORD)MF_SOURCE_READER_FIRST_AUDIO_STREAM;
+    MfFile file;
+    memset(&file, 0, sizeof file);
+    IMFSourceReader* r = NULL;
+    IMFMediaType* want = NULL;
+    IMFMediaType* got = NULL;
+    SDL_AudioStream* conv = NULL;
+    HRESULT hr = E_FAIL;
+    if (mf_start() && mf_file(t->path, &file) && SUCCEEDED(hr = MFCreateSourceReaderFromURL(file.wide, NULL, &r)))
+    {
+        IMFSourceReader_SetStreamSelection(r, (DWORD)MF_SOURCE_READER_ALL_STREAMS, FALSE);
+        hr = IMFSourceReader_SetStreamSelection(r, AUDIO, TRUE);
+        if (SUCCEEDED(hr) && SUCCEEDED(hr = MFCreateMediaType(&want)))
+        {
+            IMFMediaType_SetGUID(want, &MF_MT_MAJOR_TYPE, &MFMediaType_Audio);
+            IMFMediaType_SetGUID(want, &MF_MT_SUBTYPE, &MFAudioFormat_PCM);
+            IMFMediaType_SetUINT32(want, &MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
+            hr = IMFSourceReader_SetCurrentMediaType(r, AUDIO, NULL, want);
+        }
+        if (SUCCEEDED(hr) && SUCCEEDED(hr = IMFSourceReader_GetCurrentMediaType(r, AUDIO, &got)))
+        {
+            UINT32 rate = 0, chans = 0;
+            IMFMediaType_GetUINT32(got, &MF_MT_AUDIO_SAMPLES_PER_SECOND, &rate);
+            IMFMediaType_GetUINT32(got, &MF_MT_AUDIO_NUM_CHANNELS, &chans);
+            SDL_AudioSpec from = { SDL_AUDIO_S16, (int)chans, (int)rate }, to = { SDL_AUDIO_S16, 2, RATE };
+            conv = rate && chans ? SDL_CreateAudioStream(&from, &to) : NULL;
+            if (!conv)
+                hr = E_FAIL;
+        }
+    }
+    if (FAILED(hr))
+    {
+        rt_log("[music] cannot read %s (%08lx)\n", t->path, (unsigned long)hr);
+        SDL_LockMutex(t->lock);
+        t->failed = t->decoded = 1;
+        SDL_UnlockMutex(t->lock);
+    }
+    else
+    {
+        enum { CHUNK = 8192 };
+        int16_t buf[CHUNK * 2];
+        for (int more = 1; more && !t->quit;)
+        {
+            DWORD flags = 0;
+            IMFSample* sample = NULL;
+            if (FAILED(IMFSourceReader_ReadSample(r, AUDIO, 0, NULL, &flags, NULL, &sample)) ||
+                (flags & MF_SOURCE_READERF_ENDOFSTREAM))
+                more = 0;
+            IMFMediaBuffer* b = NULL;
+            if (sample && SUCCEEDED(IMFSample_ConvertToContiguousBuffer(sample, &b)))
+            {
+                BYTE* p = NULL;
+                DWORD len = 0;
+                if (SUCCEEDED(IMFMediaBuffer_Lock(b, &p, NULL, &len)))
+                {
+                    SDL_PutAudioStreamData(conv, p, (int)len);
+                    IMFMediaBuffer_Unlock(b);
+                }
+                IMFMediaBuffer_Release(b);
+            }
+            if (sample)
+                IMFSample_Release(sample);
+            if (!more)
+                SDL_FlushAudioStream(conv);
+            for (int n; (n = SDL_GetAudioStreamData(conv, buf, (int)sizeof buf)) > 0;)
+                if (!append(t, buf, (size_t)n / 4))
+                {
+                    more = 0;
+                    break;
+                }
+        }
+        SDL_LockMutex(t->lock);
+        t->decoded = 1;
+        SDL_UnlockMutex(t->lock);
+        rt_log("[music] %s: %.1f s\n", t->path, (double)t->frames / RATE);
+    }
+    if (conv)
+        SDL_DestroyAudioStream(conv);
+    if (got)
+        IMFMediaType_Release(got);
+    if (want)
+        IMFMediaType_Release(want);
+    if (r)
+        IMFSourceReader_Release(r);
+    mf_file_done(&file);
     return 0;
 }
 #endif

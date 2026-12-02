@@ -46,8 +46,9 @@ def plat_c(system):
 
 def runtime_sources(system):
     """the runtime for a system: its platform layer, and the movie player it has (AVFoundation on the
-    Mac; none yet elsewhere)"""
-    movie = 'runtime/portable/movie_mac.m' if system == 'mac' else 'runtime/portable/movie_none.c'
+    Mac, Media Foundation on Windows; none yet on Linux)"""
+    movie = {'mac': 'runtime/portable/movie_mac.m', 'windows': 'runtime/portable/movie_win.c'}.get(
+        system, 'runtime/portable/movie_none.c')
     return (['runtime/runtime.c', plat_c(system)] + ['runtime/portable/%s.c' % f for f in RUNTIME_PARTS] + [movie])
 
 
@@ -234,8 +235,10 @@ def cross_host(args):
             raise SystemExit('the resources failed')
         objs = objs + [res]
         out = os.path.join(out_dir, 'ev-host.exe')
-        # zig's linker doesn't look for .dll.a; WaitOnAddress is in synchronization
-        libs = [os.path.join(sdl, 'lib', 'libSDL3.dll.a'), '-lsynchronization']
+        # zig's linker doesn't look for .dll.a; WaitOnAddress is in synchronization; Media
+        # Foundation (music and movies: mf_common.h) in mfplat, mfreadwrite and ole32
+        libs = [os.path.join(sdl, 'lib', 'libSDL3.dll.a'), '-lsynchronization', '-lmfplat', '-lmfreadwrite',
+                '-lole32']
         beside = glob.glob(os.path.join(ROOT, sdl, 'bin', 'SDL3.dll'))
     else:
         out = os.path.join(out_dir, 'ev-host')

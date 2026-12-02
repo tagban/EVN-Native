@@ -1,6 +1,6 @@
 /* movie.h: the pictures of QuickTime's movies (quicktime.c), decoded by the platform: AVFoundation
- * on Apple platforms (movie_mac.m); none elsewhere yet (movie_none.c), where a movie with
- * pictures doesn't open and the game goes on without it.
+ * on Apple platforms (movie_mac.m), Media Foundation on Windows (movie_win.c); none elsewhere yet
+ * (movie_none.c), where a movie with pictures doesn't open and the game goes on without it.
  *
  * Frames come out as 0x00RRGGBB, w x h, in display order; the decoder reads ahead only as far as
  * the time asked for, and goes back to the start for an earlier time (a movie that loops). */

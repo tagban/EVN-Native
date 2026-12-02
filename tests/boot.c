@@ -229,6 +229,7 @@ int main(int argc, char** argv)
     /* Windows' C library has no line buffering (_IOLBF buffers fully): unbuffered, so the log is
      * whole however the game stops */
     setvbuf(stdout, NULL, _IONBF, 0);
+    setvbuf(stderr, NULL, _IONBF, 0); /* rt_log's: buffered too when it's a file */
 #else
     setvbuf(stdout, NULL, _IOLBF, 0);
 #endif
