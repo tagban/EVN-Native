@@ -139,8 +139,10 @@ name while it runs:
     with Media Foundation's music). It's copied now (`EVN_SHOT` too), and the script is loaded once and run by one
     thread at a time. Six runs in a row pass where every other one failed.
   - **Installers built by GitHub Actions** (2026-12-01, `.github/workflows/desktop.yml`, run by
-    hand or by a `v*` tag; read-only, so the bundles stay as the run's artifacts for 90 days and
-    nothing reaches a release on its own): Windows `EV Nova_0.1.1_x64-setup.exe` (NSIS, 6.1 MiB,
+    hand or by a `v*` tag). Its `release` job (a `v*` tag's run, or one by hand with `release`
+    set) adds them to that GitHub release as `EV-Nova-<version>-windows-setup.exe`, `-linux.AppImage`
+    and `-linux.deb`, the names the launcher's update check looks for; v0.1.1 has them (run
+    46792549582), with its notes calling them previews. Windows `EV Nova_0.1.1_x64-setup.exe` (NSIS, 6.1 MiB,
     not code-signed, so SmartScreen warns), Linux `EV Nova_0.1.1_amd64.AppImage` (84 MiB) and
     `.deb` (8.5 MiB), in run 46787197957. zig on GitHub's Windows machines can't find Windows'
     import libraries for synchronization, mfplat, mfreadwrite and ole32, so the host loads
@@ -612,7 +614,8 @@ back, and every resource must come back the same.
   that mustn't be offered. `publish_archive.py --withdraw-id` drops an item from the index and
   every list (and from the summary's `left_out`), says nothing about it, and stops sending its files;
   the converter leaves 1123 out itself from `plugins-new10` on. Pass `--withdraw-id 1123` on every
-  publish all the same.
+  publish all the same. Its two files on R2 were deleted at the owner's word (2026-12-02); both
+  addresses answer 404.
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
   archives; the boot check on each converted and ported file; disaster news (`crön` events, as
   the TCs made them).
