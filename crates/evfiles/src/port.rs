@@ -94,6 +94,34 @@ pub fn port(game: Game, files: &[ResourceFile], base: &Base) -> Ported {
         }
         out.push(o);
     }
+    // A status panel of the plug-in's own, with the layout EV and EV Override drew it with, where
+    // the TC's `ïntf` would lay the bars and text out for its own, larger one.
+    let panels = status_panels(files, &sprites);
+    if !panels.is_empty()
+        && cx.mine("ïntf", 128).is_none()
+        && let Some(tc) = base.get(ty("ïntf"), 128)
+    {
+        let mut n = Nv(tc.data.clone());
+        for (at, rect) in EV_PANEL {
+            for (k, v) in rect.into_iter().enumerate() {
+                n.set(at + 2 * k, v);
+            }
+        }
+        // In each file with a panel: some plug-ins are a choice of panels, one to a file.
+        for &(file, _) in &panels {
+            out[file].resources.push(Resource {
+                data: n.0.clone(),
+                ..tc.clone()
+            });
+        }
+        let sizes: BTreeSet<&str> = panels.iter().map(|(_, s)| s.as_str()).collect();
+        cx.notes.push(format!(
+            "ïntf 128 written for the plug-in's own status panel (PICT 128, {}): the radar, bars \
+             and boxes where EV drew them, with no armor bar (EV had none), the TC's colours and \
+             font",
+            sizes.into_iter().collect::<Vec<_>>().join(", ")
+        ));
+    }
     // The TC's governments that now scan, with their new bit, where the plug-in has no record of
     // its own for them.
     let mut given = Vec::new();
@@ -159,6 +187,26 @@ pub fn port(game: Game, files: &[ResourceFile], base: &Base) -> Ported {
             cut.join(", ")
         ));
     }
+    let ids = |v: &[i16]| {
+        v.iter()
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    if !cx.decoys.is_empty() {
+        cx.notes.push(format!(
+            "decoys for missiles, which Nova's weapons can't be, made plain shots (their flag is \
+             Nova's \"passes through shields\"): wëap {}",
+            ids(&cx.decoys)
+        ));
+    }
+    if !cx.unoffset.is_empty() {
+        cx.notes.push(format!(
+            "EV Override's \"ignores the ship's weapon offset\" left out (Nova has no offset, and \
+             the flag is its \"can't be targeted by point defense\"): wëap {}",
+            ids(&cx.unoffset)
+        ));
+    }
     if cx.folded > 0 {
         cx.notes.push(format!(
             "{} name lists and strings written into the records they name",
@@ -176,6 +224,44 @@ pub fn port(game: Game, files: &[ResourceFile], base: &Base) -> Ported {
         files: out,
         notes: cx.notes,
     }
+}
+
+/// Where EV and EV Override drew the status panel's parts on their 144 × 480 panel (`PICT` 128), as
+/// `ïntf` rects (top, left, bottom, right) at their offsets: radar, shield, armor, fuel, navigation,
+/// weapon, target, cargo. The games had them built in; these were measured on 16 plug-ins' panels,
+/// which all have the same rows. EV had no armor bar, and an empty rect hides Nova's.
+const EV_PANEL: [(usize, [i16; 4]); 8] = [
+    (8, [4, 5, 138, 139]),
+    (24, [154, 59, 160, 134]),
+    (36, [0, 0, 0, 0]),
+    (48, [170, 59, 176, 134]),
+    (64, [191, 5, 227, 139]),
+    (72, [236, 5, 254, 139]),
+    (80, [263, 5, 378, 139]),
+    (88, [387, 5, 476, 139]),
+];
+
+/// The plug-in's own status panels: each file's `PICT` 128 of about 144 × 480 (makers' panels are a
+/// few pixels either way), unless 128 is a sprite sheet. The file's index, and the panel's size.
+fn status_panels(files: &[ResourceFile], sprites: &Sprites) -> Vec<(usize, String)> {
+    if sprites.used.contains(&128) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for (file, f) in files.iter().enumerate() {
+        let Some(d) = f.get(ty("PICT"), 128).map(|r| &r.data) else {
+            continue;
+        };
+        let [top, left, bottom, right] = [2, 4, 6, 8].map(|o| {
+            d.get(o..o + 2)
+                .map_or(0, |b| i16::from_be_bytes([b[0], b[1]]))
+        });
+        let (w, h) = (right.wrapping_sub(left), bottom.wrapping_sub(top));
+        if (140..=160).contains(&w) && (478..=486).contains(&h) {
+            out.push((file, format!("{w}×{h}")));
+        }
+    }
+    out
 }
 
 /// Pictures the game can't draw as they are. One framed above or left of 0,0 crashes it, as
@@ -709,6 +795,29 @@ fn encode_str_list(list: &[Vec<u8>]) -> Vec<u8> {
     d
 }
 
+/// A dude's `InfoTypes` (what hailing its ships tells you) as Nova's bits. EV and EV Override add
+/// decimal values: 1000 good prices, 2000 disaster news, 4xxx the advice in `STR#` 7500 + xxx.
+/// Nova has the same as hex bits (0x1000, 0x2000, 0x4000 + xxx), as the TCs' makers wrote the few
+/// they set. `None` for 0 or below, the original games' -1, which leaves the TC's value (mostly
+/// 0x8000, the government's own hails); digits past the thousands without 4000 are nothing.
+fn info_types(v: i16) -> Option<u16> {
+    if v <= 0 {
+        return None;
+    }
+    let (t, d) = (v / 1000, v % 1000);
+    let mut bits = 0;
+    if t & 1 != 0 {
+        bits |= 0x1000;
+    }
+    if t & 2 != 0 {
+        bits |= 0x2000;
+    }
+    if t & 4 != 0 {
+        bits |= 0x4000 | d as u16;
+    }
+    (bits != 0).then_some(bits)
+}
+
 // ---------------------------------------------------------------------------------------------
 // IDs
 
@@ -801,6 +910,10 @@ struct Cx<'a> {
     folded: usize,
     /// The string lists that `STR ` patches were written into (see `patch_lists`).
     patched: BTreeSet<i16>,
+    /// Weapons whose flags meant something else in EV or EV Override, cleared: decoys (0x0020),
+    /// and EV Override's own weapon offset (0x0080).
+    decoys: Vec<i16>,
+    unoffset: Vec<i16>,
 }
 
 impl<'a> Cx<'a> {
@@ -814,6 +927,8 @@ impl<'a> Cx<'a> {
             scan_bits: BTreeMap::new(),
             folded: 0,
             patched: BTreeSet::new(),
+            decoys: Vec::new(),
+            unoffset: Vec::new(),
         }
     }
 
@@ -992,6 +1107,12 @@ impl<'a> Cx<'a> {
         {
             return Vec::new();
         }
+        if kind == "yëä®" && self.game == Game::Override && r.id == 128 {
+            return self.year(r).into_iter().collect();
+        }
+        if kind == "dëqt" && self.game == Game::Override && !r.name.is_empty() {
+            return self.movie_alone(r).into_iter().collect();
+        }
         let Some((nk, nid)) = target(&kind, r.id) else {
             *self.dropped.entry(kind).or_default() += 1;
             return Vec::new();
@@ -1028,7 +1149,7 @@ impl<'a> Cx<'a> {
             "jünk" => self.junk(nid, &e, &r.name),
             "nëbu" => self.nebula(nid, &e),
             "shän" => self.shan(nid, &e),
-            "dësc" => desc(&r.data),
+            "dësc" => self.with_movie(r.id, desc(&r.data)),
             _ => input.to_vec(),
         };
         vec![Resource {
@@ -1038,6 +1159,87 @@ impl<'a> Cx<'a> {
             attributes: r.attributes,
             data,
         }]
+    }
+
+    /// EV Override's `yëä®` 128: what it adds to 1998, the year a new pilot starts in (its own
+    /// 150 makes the TC's 2148). Nova has the year in `chär`, so another offset comes out as the
+    /// TC's `chär` 128 with that year. EV never read `yëä®`, so its plug-ins' are left out.
+    fn year(&mut self, r: &Resource) -> Option<Resource> {
+        let offset = Ev(&r.data).w(0, 150);
+        if offset == 150 {
+            return None;
+        }
+        let Some(tc) = self.base.get(ty("chär"), 128) else {
+            *self.dropped.entry("yëä®".into()).or_default() += 1;
+            return None;
+        };
+        let year = (1998 + offset as i32).clamp(1, i16::MAX as i32) as i16;
+        let mut n = Nv(tc.data.clone());
+        n.set(312, year);
+        self.notes.push(format!(
+            "yëä® 128: a new pilot starts in {year} (the TC's chär 128 with that year)"
+        ));
+        Some(Resource {
+            data: n.0,
+            ..tc.clone()
+        })
+    }
+
+    /// A `dësc` with the movie EV Override's `dëqt` of the same ID plays with it: the file the
+    /// `dëqt`'s name gives, before the text (flags 0), after it (1) or instead of it (2). Nova's
+    /// `dësc` names the movie itself (MovieFile, found in `Nova Files` or the plug-ins), with 0x0001
+    /// for after; it has no "instead", so that one plays before the text. A `dëqt` with no name
+    /// plays nothing, and EV has none.
+    fn with_movie(&mut self, id: i16, d: Vec<u8>) -> Vec<u8> {
+        if self.game != Game::Override {
+            return d;
+        }
+        let Some(q) = self.mine("dëqt", id).filter(|q| !q.name.is_empty()) else {
+            return d;
+        };
+        // The file as the converter names it: with `.mov` if it lacks it.
+        let mut file = q.name.clone();
+        if !file.to_ascii_lowercase().ends_with(b".mov") {
+            file.extend_from_slice(b".mov");
+        }
+        let flags = Ev(&q.data).w(0, 0);
+        let when = match flags {
+            1 => "after the text",
+            2 => "before the text (EV Override played it instead of the text; Nova can't)",
+            _ => "before the text",
+        };
+        self.notes.push(format!(
+            "dëqt {id}: {} plays {when}",
+            macroman::decode(&file)
+        ));
+        movie_in_desc(d, &file, if flags == 1 { 0x0001 } else { 0 })
+    }
+
+    /// A `dëqt` for a description the plug-in doesn't have: the TC's, or one with no text, with the
+    /// movie. `None` where the plug-in's own `dësc` takes it (`with_movie`).
+    fn movie_alone(&mut self, r: &Resource) -> Option<Resource> {
+        if self.mine("dësc", r.id).is_some() {
+            return None;
+        }
+        let (_, nid) = target("dësc", r.id)?;
+        let (data, name, attributes) = match self.base.get(ty("dësc"), nid) {
+            Some(tc) => (tc.data.clone(), tc.name.clone(), tc.attributes),
+            None => {
+                self.notes.push(format!(
+                    "dëqt {}: neither the plug-in nor the TC has dësc {nid}, so the movie comes \
+                     with one that has no text",
+                    r.id
+                ));
+                (desc(&[]), Vec::new(), 0)
+            }
+        };
+        Some(Resource {
+            kind: ty("dësc"),
+            id: nid,
+            name,
+            attributes,
+            data: self.with_movie(r.id, data),
+        })
     }
 
     // -----------------------------------------------------------------------------------------
@@ -1145,7 +1347,19 @@ impl<'a> Cx<'a> {
         }
         let explosion = e.w(22, -1);
         n.set(22, if explosion == 2 { 1002 } else { explosion });
-        n.setu(28, e.u(28));
+        // 0x0020 is a decoy for missiles in EV and EV Override, which Nova has no flag for; its
+        // 0x0020 passes through shields. EV Override's 0x0080 ignores the ship's weapon offset,
+        // which Nova doesn't have; its 0x0080 can't be targeted by point defense.
+        let mut flags = e.u(28);
+        if flags & 0x0020 != 0 {
+            flags &= !0x0020;
+            self.decoys.push(id);
+        }
+        if self.game == Game::Override && flags & 0x0080 != 0 {
+            flags &= !0x0080;
+            self.unoffset.push(id);
+        }
+        n.setu(28, flags);
         if beam {
             n.set(10, 0);
             n.set(14, -1);
@@ -1365,6 +1579,9 @@ impl<'a> Cx<'a> {
         for k in 0..4 {
             n.set(8 + 2 * k, ship_ref(e.w(2 + 2 * k, -1)));
             n.set(40 + 2 * k, e.w(10 + 2 * k, 0));
+        }
+        if let Some(info) = info_types(e.w(22, -1)) {
+            n.setu(6, info);
         }
         if e.has(24) && (0..4).any(|k| e.w(24 + 2 * k, -1) >= 0) {
             self.notes.push(format!(
@@ -1850,6 +2067,25 @@ fn desc(d: &[u8]) -> Vec<u8> {
     out.extend_from_slice(&[0xFF, 0xFF]);
     out.extend_from_slice(&[0; 34]);
     out
+}
+
+/// A Nova `dësc` (its text, then Graphic, MovieFile's 32 bytes and Flags) with the movie named and
+/// its flags set; the name is cut to 31 bytes, as the field ends with a NUL.
+fn movie_in_desc(mut d: Vec<u8>, file: &[u8], flags: u16) -> Vec<u8> {
+    let end = d.iter().position(|&b| b == 0).unwrap_or_else(|| {
+        d.push(0);
+        d.len() - 1
+    });
+    if d.len() < end + 3 {
+        d.truncate(end + 1);
+        d.extend_from_slice(&[0xFF, 0xFF]);
+    }
+    d.resize(d.len().max(end + 37), 0);
+    let name = &file[..file.len().min(31)];
+    d[end + 3..end + 35].fill(0);
+    d[end + 3..end + 3 + name.len()].copy_from_slice(name);
+    d[end + 35..end + 37].copy_from_slice(&flags.to_be_bytes());
+    d
 }
 
 /// A sheet with its mask, whichever way round the mask is. Nearly all EV and EV Override plug-ins
@@ -2459,6 +2695,170 @@ mod tests {
     }
 
     /// Sprites whose sheets are nowhere: the TC's own kept, unused ones left out, the rest noted.
+    #[test]
+    fn evo_hails_year_movies_and_decoys() {
+        let words = |v: &[i16]| v.iter().flat_map(|w| w.to_be_bytes()).collect::<Vec<u8>>();
+        let named = |kind: &str, id: i16, name: &str, data: Vec<u8>| Resource {
+            name: name.as_bytes().to_vec(),
+            ..res(kind, id, data)
+        };
+        let mut chr = vec![7u8; 362];
+        chr[312..314].copy_from_slice(&2148i16.to_be_bytes());
+        let mut base = Base::default();
+        base.add(&ResourceFile {
+            resources: vec![
+                res("chär", 128, chr.clone()),
+                named("dësc", 5037, "TC's", desc(b"The TC's briefing")),
+            ],
+            ..Default::default()
+        });
+        // a dude: AIType, 4 ships, 4 chances, govt, booty, then InfoTypes
+        let dude = |info: i16| {
+            let mut v = vec![1, 128, 128, 128, 128, 25, 25, 25, 25, -1, 0, info];
+            v.extend([-1; 4]);
+            words(&v)
+        };
+        let mut weap = vec![0u8; 52];
+        weap[28..30].copy_from_slice(&0x00A1u16.to_be_bytes());
+        let files = vec![ResourceFile {
+            resources: vec![
+                res("düde", 128, dude(4637)),
+                res("düde", 129, dude(7000)),
+                res("düde", 130, dude(-1)),
+                res("düde", 131, dude(1101)),
+                res("yëä®", 128, words(&[261])),
+                res("dësc", 7022, b"Destroyed\0".to_vec()),
+                named("dëqt", 7022, "b5destroyed.mov", words(&[0])),
+                named("dëqt", 5037, "b5destroyed", words(&[1])),
+                named("dëqt", 5336, "theEnd.mov", words(&[2])),
+                res("dëqt", 169, words(&[0])),
+                res("wëap", 140, weap),
+            ],
+            ..Default::default()
+        }];
+        let out = port(Game::Override, &files, &base);
+        let get = |k: &str, id: i16| {
+            out.files[0]
+                .resources
+                .iter()
+                .find(|r| r.kind == ty(k) && r.id == id)
+                .unwrap_or_else(|| panic!("{k} {id}"))
+        };
+        let info = |id| Nv(get("düde", id).data.clone()).get(6) as u16;
+        assert_eq!(
+            [info(128), info(129), info(130), info(131)],
+            [0x427D, 0x7000, 0x8000, 0x1000]
+        );
+        // the TC's chär with the year: 1998 + 261
+        let mut want = chr;
+        want[312..314].copy_from_slice(&2259i16.to_be_bytes());
+        assert_eq!(get("chär", 128).data, want);
+        // each dësc: its text, Graphic -1, MovieFile, Flags
+        let movie = |text: &[u8], file: &[u8], flags: u16| {
+            let mut d = desc(text);
+            let at = text.len() + 3;
+            d[at..at + file.len()].copy_from_slice(file);
+            d[at + 32..at + 34].copy_from_slice(&flags.to_be_bytes());
+            d
+        };
+        assert_eq!(
+            get("dësc", 7022).data,
+            movie(b"Destroyed", b"b5destroyed.mov", 0)
+        );
+        assert_eq!(
+            get("dësc", 5037).data,
+            movie(b"The TC's briefing", b"b5destroyed.mov", 1)
+        );
+        assert_eq!(get("dësc", 5037).name, b"TC's");
+        assert_eq!(get("dësc", 5336).data, movie(b"", b"theEnd.mov", 0));
+        assert_eq!(Nv(get("wëap", 140).data.clone()).get(28) as u16, 0x0001);
+        let notes = out.notes.join("\n");
+        for n in [
+            "yëä® 128: a new pilot starts in 2259",
+            "dëqt 7022: b5destroyed.mov plays before the text",
+            "dëqt 5037: b5destroyed.mov plays after the text",
+            "dëqt 5336: theEnd.mov plays before the text (EV Override played it instead",
+            "neither the plug-in nor the TC has dësc 5336",
+            "left out, as Nova has no use for them: dëqt 1",
+            "made plain shots (their flag is Nova's \"passes through shields\"): wëap 140",
+            "can't be targeted by point defense\"): wëap 140",
+        ] {
+            assert!(notes.contains(n), "{n}\n{notes}");
+        }
+        // EV never read yëä®, and its weapons' 0x0080 stays
+        let out = port(Game::Classic, &files, &base);
+        assert!(!out.files[0].resources.iter().any(|r| r.kind == ty("chär")));
+        let weap = out.files[0]
+            .resources
+            .iter()
+            .find(|r| r.kind == ty("wëap"))
+            .unwrap();
+        assert_eq!(Nv(weap.data.clone()).get(28) as u16, 0x0081);
+    }
+
+    #[test]
+    fn own_status_panel_laid_out_as_ev() {
+        let mut tc = vec![0u8; 166];
+        tc[..4].copy_from_slice(&[0, 0, 0xFF, 0]);
+        tc[8..16].copy_from_slice(&[0, 4, 0, 5, 0, 188, 0, 189]);
+        tc[96..110].copy_from_slice(b"Sillycon Plain");
+        tc[164..166].copy_from_slice(&128i16.to_be_bytes());
+        let mut base = Base::default();
+        base.add(&ResourceFile {
+            resources: vec![Resource {
+                name: b"Status".to_vec(),
+                ..res("ïntf", 128, tc.clone())
+            }],
+            ..Default::default()
+        });
+        let panel = |w, h| graphics::encode_pict(&Image::new(w, h)).unwrap();
+        let ported = |w, h| {
+            let files = vec![
+                ResourceFile::default(),
+                ResourceFile {
+                    resources: vec![res("PICT", 128, panel(w, h))],
+                    ..Default::default()
+                },
+                // another panel to choose instead
+                ResourceFile {
+                    resources: vec![res("PICT", 128, panel(144, 480))],
+                    ..Default::default()
+                },
+            ];
+            port(Game::Override, &files, &base)
+        };
+        let out = ported(145, 482);
+        let intf = out.files[1]
+            .resources
+            .iter()
+            .find(|r| r.kind == ty("ïntf"))
+            .unwrap();
+        assert_eq!((intf.id, intf.name.as_slice()), (128, &b"Status"[..]));
+        let n = Nv(intf.data.clone());
+        let rect = |o: usize| [0, 2, 4, 6].map(|k: usize| n.get(o + k));
+        assert_eq!(rect(8), [4, 5, 138, 139]);
+        assert_eq!(rect(36), [0, 0, 0, 0]);
+        assert_eq!(rect(88), [387, 5, 476, 139]);
+        // the TC's colours, font and background stay
+        assert_eq!(intf.data[..8], tc[..8]);
+        assert_eq!(intf.data[96..], tc[96..]);
+        assert!(
+            out.notes
+                .join("\n")
+                .contains("status panel (PICT 128, 144×480, 145×482)")
+        );
+        // each file with a panel has it, and only those
+        let with = |out: &Ported| {
+            out.files
+                .iter()
+                .map(|f| f.resources.iter().any(|r| r.kind == ty("ïntf")))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(with(&out), [false, true, true]);
+        // a PICT 128 that isn't a panel gets none
+        assert_eq!(with(&ported(96, 96)), [false, false, true]);
+    }
+
     #[test]
     fn missing_sheets() {
         let words = |v: &[i16]| v.iter().flat_map(|w| w.to_be_bytes()).collect::<Vec<u8>>();

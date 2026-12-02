@@ -9,6 +9,7 @@
 //! - [`evn`]: EVN-Native's `.evn` container with its `plugin.json`.
 //! - [`graphics`]: Nova's sprites and pictures decoded, made smaller and written as PNG.
 //! - [`port`]: EV and EV Override plug-ins rewritten for the Nova engine, to play with their TCs.
+//! - [`movie`]: Mac QuickTime movies whose movie is in the resource fork, flattened.
 //!
 //! StuffIt, Compact Pro and the like need a real decompressor; [`unpack::External`] lets the caller
 //! supply one (the batch converter runs The Unarchiver's `unar`).
@@ -21,6 +22,7 @@ pub mod fork;
 pub mod graphics;
 pub mod macbinary;
 pub mod macroman;
+pub mod movie;
 pub mod nova;
 pub mod plugin;
 pub mod port;
