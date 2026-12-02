@@ -674,6 +674,9 @@ back, and every resource must come back the same.
   ports) showed the TC's layout over it, made for the TC's 194 × 548 panel: bars past its edge,
   text out of its boxes (B5 2.6). EV had the layout built in, so the porter writes an `ïntf` 128
   for those with the TC's colours and font and EV's places, and no armor bar.
+- **Published (2026-12-02, `generated/plugins-new17`, 8 held, 526 ported):** the four fixes above
+  and the status panels, merged into main (00e31a5). Held as before: 2323, 2457, 2458, 1025, 1035,
+  758, 760, 777. Both copies of index.json match the publish folder.
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
   archives; the boot check on each converted and ported file; disaster news (`crön` events, as
   the TCs made them).
