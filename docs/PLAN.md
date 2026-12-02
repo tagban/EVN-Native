@@ -584,6 +584,11 @@ back, and every resource must come back the same.
   the `zune-jpeg` crate; Animation, Graphics, Video, Planar RGB, uncompressed and TIFF by hand), as
   are masks drawn with rectangles and ovals and pictures that lack only their end marker, and
   `spïn`s that declare frames their sheet doesn't have are cut as the sheet is.
+- **Published (2026-12-01, `generated/plugins-new5`):** 506 ported items are offered. 29 are held
+  back by id (`publish_archive.py --hold-id`), back to `needs-port` with their originals only: they
+  point at sprite sheets they don't carry, and one (1003, PlanetsPlug) stopped the game entering
+  space ("Error loading spïn resource", then an assertion in Sprite.c). 26 of them had been live as
+  ported. The porter is to keep the TC's sprite in that case; they return when it does.
 - **Next:** open the 20 disk images (read-only, with `hdiutil` on macOS) and join the split
   archives; the boot check on each converted and ported file; disaster news (`crön` events, as
   the TCs made them).
