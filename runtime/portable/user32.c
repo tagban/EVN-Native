@@ -588,13 +588,23 @@ int user32_is_windowed(void) { return windowed(); }
 /* EVN_INPUT=<file>: scripted input (below). Such a run leaves the player's screen alone: its window
  * does not take the focus, the game is kept active without it, and the real mouse and keyboard are
  * ignored. */
+/* EVN_INPUT, copied: getenv's pointer is into the environment, which moves when anything in the
+ * process sets a variable (under Wine the script vanished a second in, once Media Foundation's
+ * music came in). The first caller copies it; another thread meanwhile sees no script, for that
+ * call only. */
 static const char* script_path(void)
 {
-    static const char* p;
-    static int init;
-    if (!init)
-        init = 1, p = getenv("EVN_INPUT");
-    return p && *p ? p : NULL;
+    static char p[1024];
+    static volatile uint32_t state; /* 0 not read, 1 reading, 2 read */
+    if (plat_atomic_add32(&state, 0) != 2)
+    {
+        if (plat_atomic_cas32(&state, 0, 1) != 0)
+            return NULL;
+        const char* e = getenv("EVN_INPUT");
+        snprintf(p, sizeof p, "%s", e ? e : "");
+        plat_atomic_cas32(&state, 1, 2);
+    }
+    return p[0] ? p : NULL;
 }
 #define SCRIPT_ID 0x5C1u /* the `which` of scripted mouse and keyboard events */
 
@@ -836,7 +846,11 @@ typedef struct Act
     char arg[240];
 } Act;
 static Act* g_acts;
-static int g_nacts, g_next_act, g_acts_loaded;
+static int g_nacts, g_next_act;
+/* pump() runs on more than one thread (the game's loop, and the shell's waits): the script is
+ * loaded once and its actions taken by one thread at a time */
+static volatile uint32_t g_acts_state; /* 0 not loaded, 1 loading, 2 loaded */
+static volatile uint32_t g_acts_busy;
 
 static int act_cmp(const void* a, const void* b)
 {
@@ -1023,11 +1037,18 @@ static void script_run(void)
     const char* path = script_path();
     if (!path)
         return;
-    if (!g_acts_loaded)
-        g_acts_loaded = 1, script_load(path);
+    if (plat_atomic_add32(&g_acts_state, 0) != 2)
+    {
+        if (plat_atomic_cas32(&g_acts_state, 0, 1) != 0)
+            return; /* another thread is loading it */
+        script_load(path);
+        plat_atomic_cas32(&g_acts_state, 1, 2);
+    }
     Wnd* w = main_wnd();
     if (!g_pres.first_ns || !w)
         return;
+    if (plat_atomic_cas32(&g_acts_busy, 0, 1) != 0)
+        return; /* another thread is taking them */
     uint64_t now = (rt_monotonic_ns() - g_pres.first_ns) / 1000000u;
     while (g_next_act < g_nacts && g_acts[g_next_act].ms <= now)
     {
@@ -1068,6 +1089,7 @@ static void script_run(void)
         else
             rt_log("[input] line %d: no action \"%s\"\n", a->line, a->op);
     }
+    plat_atomic_cas32(&g_acts_busy, 1, 0);
 }
 
 static int (*g_close_handler)(void); /* host64: a logout before the run ends */

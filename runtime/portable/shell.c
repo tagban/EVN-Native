@@ -985,10 +985,10 @@ static void modal_panel(void)
  * The player's folder (EVN_HOME; ~/EV Nova by default; 0: none, and the game's own folders serve)
  * holds a folder per edition (EVN_EDITION; "EV Nova" by default) with Plugins/ (a .rez file or a
  * folder each), Pilots/ and edition.json (the plug-ins chosen, by name). The game finds the chosen
- * ones in its Nova Plug-ins folder - each mounted there (vfs_mount_entry) - and its Pilots folder
- * is the edition's. Nothing is copied, moved or linked. A change restarts the game, since Nova reads
- * its data once at the start; its Last Pilot opens the same pilot again. (The player's folder and
- * the restart are POSIX's for now; a Windows build needs its own.) */
+ * ones in its Nova Plug-ins folder - a .rez file mounted there as it is, a folder's .rez files each
+ * at the top (ed_mount_flat) - and its Pilots folder is the edition's. Nothing is copied, moved or
+ * linked. A change restarts the game, since Nova reads its data once at the start; its Last Pilot
+ * opens the same pilot again (on Windows the host's watcher starts it again: SHELL_RESTART_EXIT). */
 #define MAX_PLUG 256
 static struct
 {
@@ -1128,6 +1128,53 @@ static int ed_count(const int* set)
     return n;
 }
 
+/* A plug-in that is a folder (or a zip, read as one) has its .rez files mounted at the top of the
+ * game's plug-ins folder, each named "<plug-in> - <its path>": the game reads only that level (a
+ * folder there it lists but never opens). Files under an "Optional" folder are left to the player,
+ * as the plug-in's maker meant. */
+static int ed_mount_flat(const char* g, const char* prefix, const char* dir, int depth)
+{
+    VfDir* d = depth < 6 ? vf_dir_open(dir) : NULL;
+    if (!d)
+        return 0;
+    char* names[512];
+    int n = 0;
+    for (const char* e; (e = vf_dir_next(d)) && n < 512;)
+        if (e[0] != '.' && strcasecmp(e, "__MACOSX"))
+            names[n++] = strdup(e);
+    vf_dir_close(d);
+    int mounted = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        char p[1400];
+        snprintf(p, sizeof p, "%s%c%s", dir, plat_path_sep, names[i]);
+        PlatStat st;
+        size_t len = strlen(names[i]);
+        if (vf_stat(p, &st) && st.is_dir)
+        {
+            if (strcasecmp(names[i], "Optional"))
+            {
+                /* a zip's one folder is often the plug-in's own name: not said twice */
+                char sub[300];
+                if (depth == 0 && !strcasecmp(names[i], prefix))
+                    snprintf(sub, sizeof sub, "%s", prefix);
+                else
+                    snprintf(sub, sizeof sub, "%s - %s", prefix, names[i]);
+                mounted += ed_mount_flat(g, sub, p, depth + 1);
+            }
+        }
+        else if (len > 4 && !strcasecmp(names[i] + len - 4, ".rez"))
+        {
+            char as[300];
+            snprintf(as, sizeof as, "%s - %s", prefix, names[i]);
+            vfs_mount_entry(g, as, p);
+            ++mounted;
+        }
+        free(names[i]);
+    }
+    return mounted;
+}
+
 /* The game's plug-ins folder (guest g): .loaded/, an empty folder of the edition's, with each plug-in
  * chosen mounted into it from wherever it is (the edition's Plugins, the TC's own). Older builds
  * linked them there: links are the only thing ever removed from it. */
@@ -1160,7 +1207,21 @@ static void ed_mount(const char* g)
         {
             char from[1400];
             snprintf(from, sizeof from, "%s%c%s", ed.src[i], plat_path_sep, ed.avail[i]);
-            vfs_mount_entry(g, ed.avail[i], from);
+            PlatStat st;
+            if (!vf_stat(from, &st) || !st.is_dir)
+            {
+                vfs_mount_entry(g, ed.avail[i], from);
+                continue;
+            }
+            /* the folder's name without .zip (or .evn, .evo, .ev) names its files */
+            char prefix[200];
+            snprintf(prefix, sizeof prefix, "%s", ed.avail[i]);
+            char* dot = strrchr(prefix, '.');
+            if (dot && dot != prefix && (!strcasecmp(dot, ".zip") || !strcasecmp(dot, ".evn") ||
+                                         !strcasecmp(dot, ".evo") || !strcasecmp(dot, ".ev")))
+                *dot = 0;
+            int n = ed_mount_flat(g, prefix, from, 0);
+            rt_log("[shell] plug-in %s: %d file%s\n", ed.avail[i], n, n == 1 ? "" : "s");
         }
 }
 

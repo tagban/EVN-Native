@@ -102,6 +102,7 @@ int png_write(const char* path, const uint32_t* px, int w, int h)
 void present_frame(const uint32_t* px, int w, int h)
 {
     static unsigned long long n;
+    static char dir_copy[1024]; /* copied: getenv's pointer moves when the environment changes */
     static const char* dir;
     static unsigned long long every;
     static int init, headless;
@@ -110,7 +111,8 @@ void present_frame(const uint32_t* px, int w, int h)
         init = 1;
         headless = getenv("EVN_HEADLESS") && *getenv("EVN_HEADLESS") && *getenv("EVN_HEADLESS") != '0';
         user32_save_png = png_write;
-        dir = getenv("EVN_SHOT");
+        if (getenv("EVN_SHOT"))
+            snprintf(dir_copy, sizeof dir_copy, "%s", getenv("EVN_SHOT")), dir = dir_copy;
         every = getenv("EVN_SHOT_EVERY") ? strtoull(getenv("EVN_SHOT_EVERY"), NULL, 10) : 60;
         if (!every)
             every = 1;

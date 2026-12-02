@@ -121,13 +121,23 @@ name while it runs:
     x86_64-pc-windows-gnu`). Its window needs WebView2, which Wine hasn't, but its terminal mode
     runs under Wine: `--identify` knows CE r4 by its SHA-256, `--invoke archive` reads the live
     archive, and `--invoke archive_install {"id":"1170"}` put the plug-in in
-    `EV Nova\Plugins` and turned it on; the Windows game then started with it (1 of 1 plug-ins). `tauri.windows.conf.json` makes an NSIS installer (per user, no
+    `EV Nova\Plugins` and turned it on; the Windows game then started with it chosen (the game
+    itself read its files only once plug-ins were laid flat: see "Folders inside `Nova Plug-ins`"). `tauri.windows.conf.json` makes an NSIS installer (per user, no
     administrator) with `ev-host.exe` and `SDL3.dll` beside the launcher; `tauri.linux.conf.json`
     an AppImage and a `.deb`, with `ev-host` and `libSDL3.so.0` in its resources, where the
     launcher now also looks for the host.
+  - **Music and movies on Windows** (2026-12-01): Media Foundation's Source Reader, which Windows
+    has (`music.c`'s Windows decoder, `movie_win.c`, and `mf_common.h` for what they share). The
+    music is decoded to 16-bit PCM and resampled by SDL; a movie's frames come as RGB32 from the
+    reader's own video processing. A file inside a zip is copied to the temporary folder first.
+    Checked under Wine (GStreamer behind its Media Foundation): `Nova Music.mp3` decodes (469.0 s),
+    and the bar's race (`Race 4.mov`, 768 × 384, 4.53 s) plays with its result after it.
+  - **Scripted runs under Wine** lost their script a second in, now and then: `EVN_INPUT` was kept
+    as `getenv`'s pointer, which goes stale when anything in the process sets a variable (it began
+    with Media Foundation's music). It's copied now (`EVN_SHOT` too), and the script is loaded once and run by one
+    thread at a time. Six runs in a row pass where every other one failed.
   - Still to do: the installers themselves, built on Windows and Linux (a GitHub Actions workflow
-    is ready on the local branch `ci-desktop`, not pushed: ask first), music (dr_mp3: a download,
-    ask first), movies (Media Foundation), and a test on real Windows.
+    is ready on the local branch `ci-desktop`, not pushed: ask first), and a test on real Windows.
 
 ### 4. Linux
 
@@ -417,9 +427,12 @@ real files when the game starts:
 - `Nova Plug-ins` holds only the plug-ins chosen for this game: each plug-in's `.rez` files under
   their own names, with its movies and music beside them, where the game looks for them. The game
   never sees `.evn`, `.evo` or `.ev`.
-  - Two plug-ins can both have a file with the same name (`Graphics.rez`). If the game reads
-    folders inside `Nova Plug-ins` (an M3 check), each plug-in gets its own folder. If not, the
-    names are prefixed with the plug-in's.
+  - Two plug-ins can both have a file with the same name (`Graphics.rez`), and the game doesn't
+    read folders inside `Nova Plug-ins` (checked 2026-12-01, below). So the shell mounts each
+    `.rez` of a plug-in that is a folder or a zip (`.evn`, `.evo`, `.ev`) at the top, named
+    `<plug-in> - <its path>`; a zip's one folder named like the plug-in isn't said twice. Files
+    under an `Optional` folder are left out, for the player to choose. A plug-in that is a lone
+    `.rez` keeps its name.
 - `Nova Plug-ins` is filled from the edition's `Plugins/`, and `Pilots` is the edition's
   `Pilots/`, so the game's writes land there.
 - **Read from zips in place:** done (2026-12-01). The runtime's file calls all go through one
@@ -466,8 +479,12 @@ Updates.
 - Load order: our `FindFirstFile` lists a folder in the host's order. APFS isn't alphabetical, and
   NTFS returns names sorted. Unless the game sorts plug-ins itself, sort listings as NTFS does, so
   conflicts resolve as they do on Windows.
-- Folders inside `Nova Plug-ins`: the exe builds `Nova Plug-ins:%s%s` paths, which suggests it
-  descends into them. Confirm it. It decides whether each plug-in can keep its own folder.
+- Folders inside `Nova Plug-ins`: **answered (2026-12-01): it doesn't descend into them.** A
+  trace (the converter's boot check) shows it list the folder, get a subfolder back and never
+  open it, so a plug-in in a folder doesn't load. Plug-ins are laid flat instead
+  (above); checked on the Mac and under Wine with archive item 1229 (an `.evn` of three `.rez`
+  files, each opened by the game). The runtime's zip reader didn't know `.evn`, `.evo` and `.ev`
+  inside a path until then (it listed them but couldn't open them): fixed in `vfile.c`.
 - What the game writes and where: preferences, pilots, `EVNova.ini`, the registry (CE registers
   `.nplay` under `Software\Classes`).
 

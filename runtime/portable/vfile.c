@@ -268,11 +268,13 @@ static Zip* zsplit(const char* host, char* member, size_t n)
     return NULL;
 }
 
+/* a path that may be a zip or inside one: a part of it ends in a zip's extension (ends_zip's: a
+ * plug-in's .evn, .evo and .ev too) */
 static int maybe_zip(const char* host)
 {
-    for (const char* p = host; (p = strchr(p, '.')); ++p)
-        if (lower((unsigned char)p[1]) == 'z' && lower((unsigned char)p[2]) == 'i' && lower((unsigned char)p[3]) == 'p'
-            && (!p[4] || is_sep(p[4])))
+    size_t len = strlen(host);
+    for (size_t i = 1; i <= len; ++i)
+        if ((i == len || is_sep(host[i])) && ends_zip(host, i))
             return 1;
     return 0;
 }
