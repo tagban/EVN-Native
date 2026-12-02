@@ -27,6 +27,8 @@ fn ty(s: &str) -> OsType {
 #[derive(Default, Clone)]
 pub struct Base {
     res: HashMap<(OsType, i16), Resource>,
+    /// The TC's other sprite sheets (`PICT`, `rlë8`), by type and ID only.
+    sheets: BTreeSet<(OsType, i16)>,
 }
 
 impl Base {
@@ -39,6 +41,8 @@ impl Base {
         for r in &rf.resources {
             if keep.contains(&r.kind) {
                 self.res.insert((r.kind, r.id), r.clone());
+            } else if r.kind == ty("PICT") || r.kind == ty("rlë8") {
+                self.sheets.insert((r.kind, r.id));
             }
         }
     }
@@ -138,6 +142,8 @@ pub fn port(game: Game, files: &[ResourceFile], base: &Base) -> Ported {
     for (file, r) in lists {
         out[file].resources.push(r);
     }
+    cx.notes.extend(missing_sprites(&mut out, base));
+    cx.notes.extend(redraw_pictures(&mut out));
     // `.rez` ends a name at its first NUL, as the game reads it; some old editors left bytes past
     // one.
     let mut cut = Vec::new();
@@ -170,6 +176,300 @@ pub fn port(game: Game, files: &[ResourceFile], base: &Base) -> Ported {
         files: out,
         notes: cx.notes,
     }
+}
+
+/// Pictures the game can't draw as they are. One framed above or left of 0,0 crashes it, as
+/// drawing programs often left a border's pixel there, and a QuickTime one it draws only through
+/// QuickTime: those are drawn again as Nova's own are (`graphics::encode_pict`). A clip region
+/// that runs past the picture's frame can crash it too (a title picture whose clip ran on below
+/// it did, where the same clip cut to the frame didn't): those are cut to the frame, as Nova's
+/// own pictures and the TCs' have them, and the picture is otherwise as it was. Returns the notes.
+fn redraw_pictures(out: &mut [ResourceFile]) -> Vec<String> {
+    let pict = ty("PICT");
+    let (mut redrawn, mut clipped, mut unread) = (Vec::new(), Vec::new(), Vec::new());
+    for r in out
+        .iter_mut()
+        .flat_map(|f| f.resources.iter_mut())
+        .filter(|r| r.kind == pict)
+    {
+        let rect = |d: &[u8], o: usize| -> Option<[i16; 4]> {
+            let b = d.get(o..o + 8)?;
+            Some([0, 2, 4, 6].map(|k| i16::from_be_bytes([b[k], b[k + 1]])))
+        };
+        let Some(frame) = rect(&r.data, 2) else {
+            continue;
+        };
+        let [top, left, ..] = frame;
+        let framed = top < 0 || left < 0;
+        let (img, layout) = match graphics::pict_layout(&r.data) {
+            Ok(x) => x,
+            Err(e) => {
+                // QuickTime's opcodes (0x8200, 0x8201) start at an even offset.
+                let maybe_qt = (10..r.data.len().saturating_sub(1))
+                    .step_by(2)
+                    .any(|i| r.data[i] == 0x82 && r.data[i + 1] <= 1);
+                if framed || maybe_qt {
+                    unread.push(format!("{} ({e})", r.id));
+                }
+                continue;
+            }
+        };
+        if framed || layout.quicktime {
+            let Some(d) = graphics::encode_pict(&img) else {
+                unread.push(format!("{} ({}×{})", r.id, img.width, img.height));
+                continue;
+            };
+            r.data = d;
+            let mut why = Vec::new();
+            if framed {
+                why.push(format!("framed at {top},{left}"));
+            }
+            if layout.quicktime {
+                why.push("QuickTime".to_string());
+            }
+            redrawn.push(format!("{} ({})", r.id, why.join(", ")));
+            continue;
+        }
+        let mut cut = false;
+        for &at in &layout.clips {
+            let Some(c) = rect(&r.data, at) else {
+                continue;
+            };
+            let i = [
+                c[0].max(frame[0]),
+                c[1].max(frame[1]),
+                c[2].min(frame[2]),
+                c[3].min(frame[3]),
+            ];
+            if i != c && i[0] < i[2] && i[1] < i[3] {
+                for (k, v) in i.iter().enumerate() {
+                    r.data[at + 2 * k..at + 2 * k + 2].copy_from_slice(&v.to_be_bytes());
+                }
+                cut = true;
+            }
+        }
+        if cut {
+            clipped.push(r.id.to_string());
+        }
+    }
+    let mut notes = Vec::new();
+    if !redrawn.is_empty() {
+        notes.push(format!(
+            "pictures drawn again as Nova's own are (32-bit, framed at 0,0), as the game can't \
+             draw them as they were: PICT {}",
+            redrawn.join(", ")
+        ));
+    }
+    if !clipped.is_empty() {
+        notes.push(format!(
+            "pictures' clip regions cut to their frames, as Nova's own are, as the game can crash \
+             on one that runs past it: PICT {}",
+            clipped.join(", ")
+        ));
+    }
+    if !unread.is_empty() {
+        notes.push(format!(
+            "pictures the game may not draw (framed above or left of 0,0, or QuickTime), kept as \
+             they are as they couldn't be read: PICT {}",
+            unread.join(", ")
+        ));
+    }
+    notes
+}
+
+/// `spïn`s and `shän`s whose sprite sheets are in neither the plug-in nor the TC. Nova stops when
+/// it draws one ("Error loading spïn resource from PICT", then an assertion in Sprite.c). A
+/// plug-in's EV record may repeat the original game's sheets, which the TC turned into others,
+/// name another plug-in's, or be junk in a slot nothing used. So one that says what the TC's own
+/// record says stays as it is; one that would replace the TC's is left out, and the TC's stays;
+/// one nothing uses is left out; the rest stay, with a note. Returns the notes.
+fn missing_sprites(out: &mut [ResourceFile], base: &Base) -> Vec<String> {
+    let (spin, shan) = (ty("spïn"), ty("shän"));
+    let (pict, rled, rle8) = (ty("PICT"), ty("rlëD"), ty("rlë8"));
+    let mut drop = BTreeSet::new();
+    let (mut kept_tc, mut unused, mut risky) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut fits, mut fitted) = (BTreeMap::new(), Vec::new());
+    {
+        // The TC's sheets: its rlëDs and rlë8s, and the PICTs its own sprites use (its other PICTs
+        // are pictures, such as an outfit's, which the game can't cut into frames).
+        let mut have: BTreeSet<(OsType, i16)> = base
+            .sheets
+            .iter()
+            .filter(|(k, _)| *k == rle8)
+            .copied()
+            .collect();
+        have.extend(base.res.keys().filter(|(k, _)| *k == rled).copied());
+        for ((k, _), r) in &base.res {
+            if (*k == spin || *k == shan) && r.data.len() >= 4 {
+                for at in [0, 2] {
+                    let id = Ev(&r.data).w(at, -1);
+                    if base.sheets.contains(&(pict, id)) {
+                        have.insert((pict, id));
+                    }
+                }
+            }
+        }
+        let mut latest: BTreeMap<(OsType, i16), &Resource> = BTreeMap::new();
+        for r in out.iter().flat_map(|f| &f.resources) {
+            if [pict, rled, rle8].contains(&r.kind) {
+                have.insert((r.kind, r.id));
+            }
+            latest.insert((r.kind, r.id), r);
+        }
+        let found = |(s, m): (i16, i16)| {
+            have.contains(&(rled, s))
+                || have.contains(&(rle8, s))
+                || (have.contains(&(pict, s)) && (m <= 0 || have.contains(&(pict, m))))
+        };
+        let refs = |d: &[u8]| (Ev(d).w(0, 0), Ev(d).w(2, 0));
+        // The records of a type as the game ends up with them: the plug-in's, else the TC's.
+        let records = |kind: OsType| {
+            let mut m: BTreeMap<i16, &[u8]> = BTreeMap::new();
+            for ((k, id), r) in &base.res {
+                if *k == kind {
+                    m.insert(*id, &r.data);
+                }
+            }
+            for ((k, id), r) in &latest {
+                if *k == kind {
+                    m.insert(*id, &r.data);
+                }
+            }
+            m
+        };
+        let uses = |kind: &str, at: usize, v: i16| {
+            records(ty(kind)).values().any(|d| Ev(d).w(at, -1) == v)
+        };
+        let used = |kind: OsType, id: i16| {
+            if kind == shan {
+                return records(ty("shïp")).contains_key(&id);
+            }
+            match id {
+                1000..=2047 => uses("spöb", 4, id - 1000),
+                3000..=3255 => uses("wëap", 14, id - 3000),
+                400..=463 => uses("bööm", 4, id - 400),
+                // Nova's own: interface sprites and asteroids.
+                500..=504 | 600..=610 | 650 | 700 | 800..=815 => true,
+                _ => false,
+            }
+        };
+        for (&(kind, id), r) in &latest {
+            if (kind != spin && kind != shan) || r.data.len() < 4 {
+                continue;
+            }
+            let (s, m) = refs(&r.data);
+            if found((s, m)) {
+                if !latest.contains_key(&(rled, s))
+                    && let Some((data, what)) = fit_to_tc(kind, id, &r.data, base)
+                {
+                    fits.insert((kind, id), data);
+                    fitted.push(what);
+                }
+                continue;
+            }
+            let what = format!("{kind} {id} ({s}/{m})");
+            match base.get(kind, id) {
+                Some(b) if refs(&b.data) == (s, m) => {}
+                Some(_) => {
+                    drop.insert((kind, id));
+                    kept_tc.push(what);
+                }
+                None if !used(kind, id) => {
+                    drop.insert((kind, id));
+                    unused.push(what);
+                }
+                None => risky.push(what),
+            }
+        }
+    }
+    for f in out.iter_mut() {
+        f.resources.retain(|r| !drop.contains(&(r.kind, r.id)));
+        for r in &mut f.resources {
+            if let Some(d) = fits.get(&(r.kind, r.id)) {
+                r.data = d.clone();
+            }
+        }
+    }
+    let mut notes = Vec::new();
+    if !fitted.is_empty() {
+        notes.push(format!(
+            "frames fitted to the TC's sheets they use, which have no more: {}",
+            fitted.join(", ")
+        ));
+    }
+    if !kept_tc.is_empty() {
+        notes.push(format!(
+            "the TC's own sprites kept where the plug-in's name sheets that are in neither it nor \
+             the TC: {}",
+            kept_tc.join(", ")
+        ));
+    }
+    if !unused.is_empty() {
+        notes.push(format!(
+            "left out, as nothing uses them and their sheets are in neither the plug-in nor the \
+             TC: {}",
+            unused.join(", ")
+        ));
+    }
+    if !risky.is_empty() {
+        notes.push(format!(
+            "sprites missing: {} name sheets in neither the plug-in nor the TC (the original \
+             game's or another plug-in's); the game stops when it draws one",
+            risky.join(", ")
+        ));
+    }
+    notes
+}
+
+/// A `spïn` or `shän` of the plug-in's that uses one of the TC's `rlëD`s, with frames of another
+/// size or more of them than the sheet has (the game reads past its last frame and crashes), made
+/// to fit it: the TC's own record's frames where it has one for the same sheet, else the sheet's.
+/// Returns the record and what changed, or `None` when it fits.
+fn fit_to_tc(kind: OsType, id: i16, data: &[u8], base: &Base) -> Option<(Vec<u8>, String)> {
+    let shan = kind == ty("shän");
+    let s = Ev(data).w(0, 0);
+    let sheet = &base.get(ty("rlëD"), s)?.data;
+    let sheet = Ev(sheet);
+    let (w, h, count) = (sheet.w(0, 0), sheet.w(2, 0), sheet.w(8, 1).max(1));
+    // The frame size, and the count: sets × frames in each (shän), or tiles across × down.
+    let (sx, sy, a, b) = if shan { (6, 8, 4, 52) } else { (4, 6, 8, 10) };
+    let e = Ev(data);
+    let frames = e.w(a, 1) as i32 * e.w(b, 1) as i32;
+    if e.w(sx, 0) == w && e.w(sy, 0) == h && frames <= count as i32 {
+        return None;
+    }
+    let mut n = Nv(data.to_vec());
+    match base.get(kind, id).filter(|t| Ev(&t.data).w(0, 0) == s) {
+        Some(t) => {
+            for o in [sx, sy, a, b] {
+                n.set(o, Ev(&t.data).w(o, 0));
+            }
+        }
+        None => {
+            n.set(sx, w);
+            n.set(sy, h);
+            let side = (1..=count).find(|k| k * k == count);
+            let (ta, tb) = match side {
+                _ if shan => (1, count),
+                Some(k) => (k, k),
+                None => (count, 1),
+            };
+            n.set(a, ta);
+            n.set(b, tb);
+        }
+    }
+    let what = format!(
+        "{kind} {id} ({}×{} of {}×{} -> {}×{} of {}×{})",
+        e.w(a, 1),
+        e.w(b, 1),
+        e.w(sx, 0),
+        e.w(sy, 0),
+        n.get(a),
+        n.get(b),
+        n.get(sx),
+        n.get(sy)
+    );
+    Some((n.0, what))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1549,9 +1849,14 @@ fn desc(d: &[u8]) -> Vec<u8> {
     out
 }
 
-/// A sheet with its mask, whichever way round the mask is: QuickDraw's masks are black where the
-/// sprite shows, but some plug-ins' are white there. The way that shows the sheet's coloured pixels
-/// and hides its black background wins. Returns whether the mask was taken white-for-shown.
+/// A sheet with its mask, whichever way round the mask is. Nearly all EV and EV Override plug-ins
+/// draw their masks white where the sprite shows (4,624 of the 4,799 sheets in the archive read
+/// that way however it's judged), though QuickDraw's own masks are black there. So white shows,
+/// unless black showing fits the sheet better on all three counts: it shows more of what differs
+/// from black, and from the colour most of the sheet's edge has (some planets are drawn on white),
+/// and what white would show is more nearly all one colour, as a background is. Each count alone
+/// misreads some sheets: a white margin round a black sheet, a background of grey noise or near
+/// black. Returns whether the mask was taken white-for-shown.
 fn masked_either_way(img: &Image, mask: &Image) -> (Image, bool) {
     let mut inverse = mask.clone();
     for p in inverse.rgba.chunks_exact_mut(4) {
@@ -1559,19 +1864,69 @@ fn masked_either_way(img: &Image, mask: &Image) -> (Image, bool) {
             *c = 255 - *c;
         }
     }
-    let score = |m: &Image| -> usize {
+    let score = |m: &Image, bg: [u8; 3]| -> usize {
         m.rgba
             .chunks_exact(4)
             .zip(img.rgba.chunks_exact(4))
-            .filter(|(o, i)| (o[3] != 0) == (i[3] != 0 && i[..3].iter().any(|&c| c >= 16)))
+            .filter(|(o, i)| {
+                let sprite = i[3] != 0 && i[..3].iter().zip(bg).any(|(&c, b)| c.abs_diff(b) >= 16);
+                (o[3] != 0) == sprite
+            })
             .count()
     };
-    let (a, b) = (img.masked(mask), img.masked(&inverse));
-    if score(&b) > score(&a) {
-        (b, true)
+    let (black, white) = (img.masked(mask), img.masked(&inverse));
+    let black_fits = [[0; 3], edge_colour(img)]
+        .into_iter()
+        .all(|bg| score(&black, bg) >= score(&white, bg))
+        && one_colour(&white) >= one_colour(&black);
+    if black_fits {
+        (black, false)
     } else {
-        (a, false)
+        (white, true)
     }
+}
+
+/// How much (per thousand) of a picture's visible part is its one most common colour: all of it
+/// when nothing's visible.
+fn one_colour(img: &Image) -> usize {
+    let mut count: HashMap<[u8; 3], usize> = HashMap::new();
+    for p in img.rgba.chunks_exact(4).filter(|p| p[3] != 0) {
+        *count.entry([p[0], p[1], p[2]]).or_default() += 1;
+    }
+    let seen: usize = count.values().sum();
+    match count.values().max() {
+        Some(&most) if seen > 0 => most * 1000 / seen,
+        _ => 1000,
+    }
+}
+
+/// The colour most of a picture's edge has (black for an empty one).
+fn edge_colour(img: &Image) -> [u8; 3] {
+    let (w, h) = (img.width, img.height);
+    if w == 0 || h == 0 {
+        return [0; 3];
+    }
+    let mut count: HashMap<[u8; 3], usize> = HashMap::new();
+    let mut add = |x: usize, y: usize| {
+        let o = (y * w + x) * 4;
+        if img.rgba[o + 3] != 0 {
+            *count
+                .entry([img.rgba[o], img.rgba[o + 1], img.rgba[o + 2]])
+                .or_default() += 1;
+        }
+    };
+    for x in 0..w {
+        add(x, 0);
+        add(x, h - 1);
+    }
+    for y in 0..h {
+        add(0, y);
+        add(w - 1, y);
+    }
+    count
+        .into_iter()
+        .max_by_key(|&(c, n)| (n, std::cmp::Reverse(c)))
+        .map_or([0; 3], |(c, _)| c)
 }
 
 /// Whether a mask marks nothing out: inside each frame (its edge aside, where one mask has a border
@@ -1924,6 +2279,140 @@ mod tests {
         assert!(!same_picture(&mask, &other));
     }
 
+    /// A picture framed at -1,-1 (a drawing program's border) is drawn again at 0,0; one at 0,0
+    /// stays as it is.
+    #[test]
+    fn pictures_framed_above_zero_redrawn() {
+        let picture = |top: i16, left: i16| {
+            let mut d = vec![0, 0];
+            for v in [top, left, top + 3, left + 4] {
+                d.extend(v.to_be_bytes());
+            }
+            d.extend([0x00, 0x11, 0x02, 0xFF, 0x0C, 0x00]);
+            d.extend([0; 24]);
+            d.extend([0x00, 0x1A, 0xFF, 0xFF, 0, 0, 0, 0]);
+            d.extend([0x00, 0x31]);
+            for v in [top, left, top + 3, left + 4] {
+                d.extend(v.to_be_bytes());
+            }
+            d.extend([0x00, 0xFF]);
+            d
+        };
+        let files = vec![ResourceFile {
+            resources: vec![
+                res("PICT", 8100, picture(-1, -1)),
+                res("PICT", 8101, picture(0, 0)),
+            ],
+            ..Default::default()
+        }];
+        let out = port(Game::Classic, &files, &Base::default());
+        let get = |id: i16| {
+            out.files[0]
+                .resources
+                .iter()
+                .find(|r| r.kind == ty("PICT") && r.id == id)
+                .unwrap()
+                .data
+                .clone()
+        };
+        let redrawn = get(8100);
+        assert_eq!(&redrawn[2..10], &[0, 0, 0, 0, 0, 3, 0, 4]);
+        let img = graphics::pict(&redrawn).unwrap();
+        assert_eq!(img, graphics::pict(&picture(-1, -1)).unwrap());
+        assert_eq!(get(8101), picture(0, 0));
+        // A clip region past the frame, before the shape: cut to the frame, nothing else changed.
+        let mut tall = picture(0, 0);
+        let at = tall.len() - 12;
+        tall.splice(at..at, [0x00, 0x01, 0x00, 0x0A, 0, 0, 0, 0, 1, 0, 0, 4]);
+        let files = vec![ResourceFile {
+            resources: vec![res("PICT", 8102, tall.clone())],
+            ..Default::default()
+        }];
+        let cut = port(Game::Classic, &files, &Base::default());
+        let data = &cut.files[0].resources[0].data;
+        assert_eq!(&data[at + 4..at + 12], &[0, 0, 0, 0, 0, 3, 0, 4]);
+        assert_eq!(
+            (&data[..at + 4], &data[at + 12..]),
+            (&tall[..at + 4], &tall[at + 12..])
+        );
+        assert!(
+            cut.notes
+                .iter()
+                .any(|n| n.contains("clip regions cut") && n.ends_with("PICT 8102"))
+        );
+        assert!(
+            out.notes
+                .iter()
+                .any(|n| n.contains("PICT 8100 (framed at -1,-1)")),
+            "{:?}",
+            out.notes
+        );
+    }
+
+    /// A mask black where the sprite shows, QuickDraw's way, is read that way on a black sheet and
+    /// on a white one (as some planets are drawn), where the pixels that aren't white are the
+    /// sprite.
+    #[test]
+    fn mask_reading_on_white() {
+        let sheet = |bg: [u8; 4]| {
+            let mut img = Image::new(8, 8);
+            for (k, p) in img.rgba.chunks_exact_mut(4).enumerate() {
+                let inside = (1..7).contains(&(k % 8)) && (1..7).contains(&(k / 8));
+                p.copy_from_slice(if inside { &[200, 40, 40, 255] } else { &bg });
+            }
+            img
+        };
+        // QuickDraw's way: black where the sprite shows.
+        let mut mask = Image::new(8, 8);
+        for (k, p) in mask.rgba.chunks_exact_mut(4).enumerate() {
+            let inside = (1..7).contains(&(k % 8)) && (1..7).contains(&(k / 8));
+            p.copy_from_slice(if inside {
+                &[0, 0, 0, 255]
+            } else {
+                &[255, 255, 255, 255]
+            });
+        }
+        for bg in [[0, 0, 0, 255], [255, 255, 255, 255]] {
+            let (masked, inverse) = masked_either_way(&sheet(bg), &mask);
+            assert!(!inverse, "{bg:?}");
+            assert_eq!(&masked.rgba[(9 * 4) + 3], &255);
+            assert_eq!(&masked.rgba[3], &0);
+        }
+        assert_eq!(edge_colour(&sheet([255, 255, 255, 255])), [255, 255, 255]);
+    }
+
+    /// A black sheet with a white margin a pixel wide, a little bigger than its mask, which is
+    /// white where the sprite shows (as 1121's and 742's ships are): the margin doesn't make white
+    /// its background, so the mask's read white-for-shown.
+    #[test]
+    fn mask_reading_with_white_margin() {
+        let mut sheet = Image::new(10, 10);
+        for (k, p) in sheet.rgba.chunks_exact_mut(4).enumerate() {
+            let (x, y) = (k % 10, k / 10);
+            p.copy_from_slice(if x == 0 || y == 0 || x == 9 || y == 9 {
+                &[255, 255, 255, 255]
+            } else if (4..6).contains(&x) && (4..6).contains(&y) {
+                &[200, 40, 40, 255]
+            } else {
+                &[0, 0, 0, 255]
+            });
+        }
+        let mut mask = Image::new(8, 8);
+        for (k, p) in mask.rgba.chunks_exact_mut(4).enumerate() {
+            let inside = (4..6).contains(&(k % 8)) && (4..6).contains(&(k / 8));
+            p.copy_from_slice(if inside {
+                &[255, 255, 255, 255]
+            } else {
+                &[0, 0, 0, 255]
+            });
+        }
+        assert_eq!(edge_colour(&sheet), [255, 255, 255]);
+        let (masked, inverse) = masked_either_way(&sheet, &mask);
+        assert!(inverse);
+        let shown: Vec<usize> = (0..100).filter(|k| masked.rgba[k * 4 + 3] != 0).collect();
+        assert_eq!(shown, vec![44, 45, 54, 55]);
+    }
+
     /// A ship's sheet whose `spïn` declares no frames: cut into EV's 6×6, and its `shän` says so.
     #[test]
     fn sprite_grid_put_right() {
@@ -1963,6 +2452,69 @@ mod tests {
             out.notes
                 .iter()
                 .any(|n| n.contains("taken as the sheet has them, 6×6 of 4×4"))
+        );
+    }
+
+    /// Sprites whose sheets are nowhere: the TC's own kept, unused ones left out, the rest noted.
+    #[test]
+    fn missing_sheets() {
+        let words = |v: &[i16]| v.iter().flat_map(|w| w.to_be_bytes()).collect::<Vec<u8>>();
+        let mut base = Base::default();
+        base.add(&ResourceFile {
+            resources: vec![
+                res("shän", 128, words(&[1000, 1001, 1, 48, 48])),
+                res("rlëD", 1000, Vec::new()),
+                res("spïn", 900, words(&[8005, 8006, 0, 0, 1, 1])),
+                res("shïp", 156, vec![0; 1860]),
+                res("spïn", 1000, words(&[2000, 2041, 80, 75, 1, 1])),
+                res("rlëD", 2000, words(&[80, 75, 16, 0, 1, 0, 0, 0])),
+            ],
+            ..Default::default()
+        });
+        let spin = |s: i16, m: i16| words(&[s, m, 32, 32, 1, 1]);
+        let files = vec![ResourceFile {
+            resources: vec![
+                // the original game's ship 128, whose sheets the TC renumbered
+                res("spïn", 128, spin(129, 130)),
+                // another plug-in's sheets, for the TC's ship 156
+                res("spïn", 156, spin(1114, 1115)),
+                // junk in a slot no ship uses
+                res("spïn", 157, spin(0, 0)),
+                // just as the TC has it
+                res("spïn", 900, words(&[8005, 8006, 0, 0, 1, 1])),
+                // a planet: the TC's one-frame sheet, taken as 4×6 frames
+                res("spïn", 300, words(&[2000, 2001, 80, 75, 4, 6])),
+            ],
+            ..Default::default()
+        }];
+        let out = port(Game::Classic, &files, &base);
+        let has = |k: &str, id: i16| {
+            out.files[0]
+                .resources
+                .iter()
+                .any(|r| r.kind == ty(k) && r.id == id)
+        };
+        assert!(!has("shän", 128) && !has("shän", 157));
+        assert!(has("shän", 156) && has("spïn", 900));
+        let notes = out.notes.join("\n");
+        assert!(
+            notes.contains("the TC's own sprites kept where")
+                && notes.contains("shän 128 (129/130)")
+        );
+        assert!(
+            notes.contains("left out, as nothing uses them") && notes.contains("shän 157 (0/0)")
+        );
+        assert!(notes.contains("sprites missing: shän 156 (1114/1115)"));
+        assert!(!notes.contains("spïn 900"));
+        let planet = out.files[0]
+            .resources
+            .iter()
+            .find(|r| r.kind == ty("spïn") && r.id == 1000)
+            .unwrap();
+        assert_eq!(planet.data, words(&[2000, 2001, 80, 75, 1, 1]));
+        assert!(
+            notes.contains("frames fitted to the TC's sheets")
+                && notes.contains("spïn 1000 (4×6 of 80×75 -> 1×1 of 80×75)")
         );
     }
 }

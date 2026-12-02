@@ -546,6 +546,24 @@ fn data_len(op: u16, d: &[u8], p: usize) -> Result<usize> {
 /// lines, other shapes and text. Whatever nothing covers stays transparent. A picture that stops
 /// where an opcode would start has lost only its end marker, and ends there.
 pub fn pict(d: &[u8]) -> Result<Image> {
+    pict_layout(d).map(|(img, _)| img)
+}
+
+/// Things in a picture the game may not draw as they are (crates/evfiles/src/port.rs,
+/// `redraw_pictures`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PictLayout {
+    /// QuickTime images (opcode 0x8200, or Photoshop's uncompressed 0x8201), which the game draws
+    /// only through QuickTime.
+    pub quicktime: bool,
+    /// Each rectangular clip region, by where its rectangle is (top, left, bottom and right, after
+    /// the region's size), as long as no `Origin` opcode has moved the picture's coordinates
+    /// before it: so it's in the frame's coordinates.
+    pub clips: Vec<usize>,
+}
+
+/// A picture as `pict` reads it, and its [`PictLayout`].
+pub fn pict_layout(d: &[u8]) -> Result<(Image, PictLayout)> {
     let frame = Rect::read(d, 2)?;
     let (fw, fh) = (frame.width(), frame.height());
     if fw <= 0 || fh <= 0 || fw as usize > MAX_DECODE || fh as usize > MAX_DECODE {
@@ -559,6 +577,8 @@ pub fn pict(d: &[u8]) -> Result<Image> {
     let mut img = Image::new(fw as usize, fh as usize);
     let (mut pen, mut shapes, mut drew_shapes) = (Pen::new(), img.clone(), false);
     let (mut p, mut drew, mut quicktime) = (if v1 { 12usize } else { 14 }, false, false);
+    let mut layout = PictLayout::default();
+    let mut moved = false;
     loop {
         if !v1 {
             p += p & 1;
@@ -590,7 +610,7 @@ pub fn pict(d: &[u8]) -> Result<Image> {
                 let len = (be32(d, p)? as usize).min(d.len() - p - 4);
                 compressed(d, p + 4, len, &mut img, pen.moved(frame))?;
                 p += 4 + len;
-                (drew, quicktime) = (true, true);
+                (drew, quicktime, layout.quicktime) = (true, true, true);
             }
             0x0012..=0x0014 => return bad("a pixel pattern"),
             // Everything else, 0x8201 among them: an uncompressed QuickTime image's matte (its
@@ -598,15 +618,111 @@ pub fn pict(d: &[u8]) -> Result<Image> {
             _ => {
                 let len = data_len(op, d, p)?;
                 drew_shapes |= pen.take(op, d, p, &mut shapes, frame)?;
+                layout.quicktime |= op == 0x8201;
+                moved |= op == 0x000C;
+                if op == 0x0001 && be16(d, p)? == 10 && !moved {
+                    layout.clips.push(p + 2);
+                }
                 p += len;
             }
         }
     }
     match (drew, drew_shapes) {
-        (true, _) => Ok(img),
-        (false, true) => Ok(shapes),
+        (true, _) => Ok((img, layout)),
+        (false, true) => Ok((shapes, layout)),
         (false, false) => bad("no pixels in the picture"),
     }
+}
+
+/// A picture of `img` as Nova's own are written: version 2, framed at 0,0, with one 32-bit
+/// `DirectBitsRect` packed a component at a time (packType 4, red, green and blue). What's
+/// transparent is drawn black. None for a picture wider than a pixel map's row can be (4,095).
+pub fn encode_pict(img: &Image) -> Option<Vec<u8>> {
+    let (w, h) = (img.width, img.height);
+    let rb = w * 4;
+    if w == 0 || h == 0 || rb > 0x3FFF || h > i16::MAX as usize {
+        return None;
+    }
+    let rect = |d: &mut Vec<u8>| {
+        for v in [0u16, 0, h as u16, w as u16] {
+            d.extend(v.to_be_bytes());
+        }
+    };
+    let mut d = vec![0, 0];
+    rect(&mut d);
+    d.extend([0x00, 0x11, 0x02, 0xFF]);
+    // The extended version 2 header: 72 dpi, and the frame again.
+    d.extend([0x0C, 0x00, 0xFF, 0xFE, 0, 0, 0, 0x48, 0, 0, 0, 0x48, 0, 0]);
+    rect(&mut d);
+    d.extend([0; 4]);
+    d.extend([0x00, 0x01, 0x00, 0x0A]); // the clip region: the frame
+    rect(&mut d);
+    d.extend([0x00, 0x9A, 0, 0, 0, 0xFF]); // DirectBitsRect, and a base address
+    d.extend((0x8000 | rb as u16).to_be_bytes());
+    rect(&mut d);
+    // Version 0, packType 4, packSize 0, 72 dpi, RGBDirect, 32 bits in 3 components of 8, and
+    // no planes, colour table or reserved.
+    d.extend([
+        0, 0, 0, 4, 0, 0, 0, 0, 0, 0x48, 0, 0, 0, 0x48, 0, 0, 0, 0x10, 0, 0x20, 0, 3, 0, 8,
+    ]);
+    d.extend([0; 12]);
+    rect(&mut d); // from all of it
+    rect(&mut d); // to all of the frame
+    d.extend([0, 0]); // srcCopy
+    for y in 0..h {
+        let row = &img.rgba[y * w * 4..(y + 1) * w * 4];
+        if rb < 8 {
+            // Rows this short aren't packed: each pixel as it is (an unused byte, then RGB).
+            for px in row.chunks(4) {
+                d.extend([0, px[0], px[1], px[2]]);
+            }
+            continue;
+        }
+        let planes: Vec<u8> = (0..3)
+            .flat_map(|c| row.chunks(4).map(move |px| px[c]))
+            .collect();
+        let packed = pack_bits(&planes);
+        if rb > 250 {
+            d.extend((packed.len() as u16).to_be_bytes());
+        } else {
+            d.push(packed.len() as u8);
+        }
+        d.extend(packed);
+    }
+    if d.len() % 2 == 1 {
+        d.push(0);
+    }
+    d.extend([0x00, 0xFF]);
+    let size = (d.len() as u16).to_be_bytes(); // the low 16 bits, as QuickDraw keeps them
+    d[..2].copy_from_slice(&size);
+    Some(d)
+}
+
+/// PackBits, a byte at a time: runs of three or more of the same byte, and literals between.
+fn pack_bits(src: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(src.len() + src.len() / 128 + 1);
+    let mut i = 0;
+    while i < src.len() {
+        let mut run = 1;
+        while i + run < src.len() && run < 128 && src[i + run] == src[i] {
+            run += 1;
+        }
+        if run >= 3 {
+            out.extend([(257 - run) as u8, src[i]]);
+            i += run;
+            continue;
+        }
+        let start = i;
+        while i < src.len() && i - start < 128 {
+            if i + 2 < src.len() && src[i] == src[i + 1] && src[i] == src[i + 2] {
+                break;
+            }
+            i += 1;
+        }
+        out.push((i - start - 1) as u8);
+        out.extend_from_slice(&src[start..i]);
+    }
+    out
 }
 
 /// What a picture draws its shapes with, as its opcodes set it.
@@ -1038,6 +1154,42 @@ mod tests {
         // doesn't read.
         assert_eq!(pict(&d[..d.len() - 2]).unwrap(), img);
         assert!(pict(&d[..d.len() - 4]).is_err());
+    }
+
+    /// Pictures written as Nova's own read back as they were: rows packed with 1- and 2-byte
+    /// counts, runs and noise, and transparent drawn black.
+    #[test]
+    fn encoded_picture_reads_back() {
+        for (w, h) in [(5usize, 3usize), (300, 4), (1, 2)] {
+            let mut img = Image::new(w, h);
+            for y in 0..h {
+                for x in 0..w {
+                    let c = if x < w / 2 {
+                        [10, 20, 30, 255]
+                    } else {
+                        [(x * 7 + y) as u8, (x * 13) as u8, (y * 50) as u8, 255]
+                    };
+                    img.put(x as i64, y as i64, c);
+                }
+            }
+            img.put(0, 0, [0, 0, 0, 0]);
+            let d = encode_pict(&img).unwrap();
+            assert_eq!(
+                &d[2..10],
+                &[0, 0, 0, 0, 0, h as u8, (w >> 8) as u8, w as u8]
+            );
+            let (back, layout) = pict_layout(&d).unwrap();
+            assert!(!layout.quicktime);
+            assert_eq!(layout.clips, vec![44]);
+            let mut want = img.clone();
+            want.put(0, 0, [0, 0, 0, 255]);
+            assert_eq!(back, want, "{w}×{h}");
+        }
+        assert!(encode_pict(&Image::new(4096, 1)).is_none());
+        let long: Vec<u8> = (0..400)
+            .map(|i| if i < 200 { 7 } else { (i % 3) as u8 })
+            .collect();
+        assert_eq!(unpack_bits(&pack_bits(&long), long.len(), 1), long);
     }
 
     #[test]
