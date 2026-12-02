@@ -111,7 +111,8 @@ name while it runs:
     (the menu orange), unloaded, restarted again, exit 0. The host's manifest
     (`runtime/portable/ev-host.manifest`) makes its code page UTF-8, so the environment, the
     command line and `fopen` speak UTF-8 as `plat_win.c` does (a `C:\Users\José` works), and
-    marks it DPI aware.
+    marks it DPI aware. Checked under Wine: EV Override, the TC edition, from a home folder named
+    `home-wüñ1`, shows its own main menu with its font (Sillycon), pilot and two plug-ins.
   - The launcher builds for Windows (`cargo check --target x86_64-pc-windows-gnu`, with zig as its
     C compiler and `zig rc` for the icon): Explorer for folders, the browser for pages, `%APPDATA%`
     for its data, `USERPROFILE` for `EV Nova`, no console windows for the compiler and the game,
