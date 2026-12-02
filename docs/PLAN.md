@@ -620,6 +620,21 @@ back, and every resource must come back the same.
   on missing sprites (2323, 2457, 2458, 1025, 1035, 758, 760, 777), and 1095, which never got past
   the main menu. The converter's boot re-runs on new12 decide the next holds: the items whose
   masks or clipping changed, and the timing re-run of 840, 654, 749, 817, 877, 942 and 1095.
+- **Republished (2026-12-02, new12, 12 held, 522 ported):** the boot re-runs held 883 back again:
+  its title picture crashes the game as the menu opens. Its picture is cut into bands of rows under
+  one clip region for the whole picture, and the game's picture code (`f_004b8530`) crashes on
+  most pixel maps drawn into a band 8 or more rows shorter than the clip. 892 and 1024 carry such
+  pictures too and are held with it. 20 ports have them (57 pictures); `plugins-new13` redraws
+  them as Nova's own, as the porter does framed and QuickTime ones. 654, 749, 817 and 942 rebuild
+  the start system without the planet EV Classic's sample pilot lands on, so the game shows "No
+  Pilot File Loaded" until a new pilot is made; they reach space with one and aren't held. 840 and
+  877 pass. Clip regions running past a picture's frame don't crash the game after all; cutting
+  them to the frame is harmless and stays.
+- **Banded pictures in Nova plug-ins (2026-12-02, to fix in the runtime):** 11 Nova plug-ins kept
+  as they are (1583 1660 1662 1745 1746 1777 1778 1784 1927 1928 3339) have 94 such pictures, and
+  the three drawn (1583 PICT 5000, 1745 PICT 6316, 1927 PICT 5766) crash. The fix goes in the
+  runtime's handling of the game's picture code, not in the files: it covers plug-ins from
+  anywhere, and the archive's Nova files stay as their authors made them.
 - **Withdrawn (2026-12-01):** item 1123 is off the archive, its port and its original, for content
   that mustn't be offered. `publish_archive.py --withdraw-id` drops an item from the index and
   every list (and from the summary's `left_out`), says nothing about it, and stops sending its files;
