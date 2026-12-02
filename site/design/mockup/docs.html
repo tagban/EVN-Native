@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · evedit.net</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="page" data-game="evn">
+
+<header class="console"><div class="wrap">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-word">EVEDIT<small>.NET</small></span><span class="brand-sub">the home of EVN-Native</span></span></a>
+  <nav class="nav" aria-label="Site">
+    <a href="index.html">Home</a>
+    <a href="archive.html">Archive</a>
+    <a href="library-doc.html">Library</a>
+    <a href="docs.html" aria-current="page">Docs</a>
+    <a href="index.html#evedit">EV Edit</a>
+  </nav>
+  <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+  <a class="btn red get" href="index.html#download">Get the launcher</a>
+  <button class="btn menu-btn" aria-expanded="false">Menu</button>
+  <div class="menu-panel">
+    <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+    <a class="btn block" href="index.html">Home</a><a class="btn block" href="archive.html">Archive</a><a class="btn block" href="library-doc.html">Library</a><a class="btn block" href="docs.html">Docs</a><a class="btn block" href="index.html#evedit">EV Edit</a><a class="btn block red" href="index.html#download">Get the launcher</a>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb" id="crumbs"><a href="index.html">evedit.net</a><span aria-hidden="true">›</span><span>Docs</span></nav>
+  <nav class="tabs" id="tabs" aria-label="Game"></nav>
+
+  <section class="ref-head frame" id="head"><div class="in"><p class="dim">Loading the reference…</p></div></section>
+
+  <button class="btn block contents-btn" id="contents-btn" aria-expanded="false" style="margin-top:14px">Contents</button>
+
+  <div class="ref-grid" style="margin-top:22px">
+    <nav class="toc frame thin" id="toc" aria-label="Contents"><div class="in"><ul class="list" id="types"></ul></div></nav>
+    <article class="frame" id="body"><div class="in doc"></div></article>
+    <aside class="side" id="side"></aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div><h3>The reference</h3><p>Written for evedit.net, in our own words, from the games’ Bibles and editing templates, and checked against the games’ own data. The Bibles themselves are in the <a href="library-doc.html">library</a>.</p></div>
+    <div><h3>Docs</h3><a href="docs.html?game=evn">EV Nova</a><a href="docs.html?game=evo">EV Override</a><a href="docs.html?game=ev">Escape Velocity</a><a href="ids.html">Default IDs</a></div>
+    <div><h3>Archive</h3><a href="archive.html">Browse</a><a href="submit.html">Submit a plug-in</a><a href="library-doc.html">Library</a></div>
+    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
+  </div>
+</footer>
+</div>
+<script src="site.js"></script>
+<script src="archive.js"></script>
+<script src="ref.js"></script>
+<script>
+// The resource reference: every type of a game, field by field (ref.js, extract_ref.py).
+// docs.html?game=evn|evo|ev, then &type=ship for a type or &topic=ncb for a topic.
+const params = new URLSearchParams(location.search);
+const G = refGame(params.get('game'));
+document.querySelector('.page').dataset.game = G;
+const INTRO = {
+  evn: [
+    'EV Nova keeps its whole universe in resources: records of a type, each with an ID number. A ship is a `shïp` record, its picture a `PICT`, its description a `dësc`. The game reads its own data files first and then each plug-in. A resource with the same type and ID as one it has already read replaces that one, and a new ID adds something new. So a plug-in that changes a ship carries a `shïp` with that ship’s ID, and one that adds a ship picks an ID nothing else uses.',
+    'These pages describe every type the game reads, field by field: where each field sits in the record (its offset, in bytes from the start), its size, what its values do, the flags bit by bit, which other resources it names, the IDs the game reads, and the mistakes plug-in makers run into. Numbers are big-endian, as on the Mac, whichever system you play on.',
+    'Many types also point at others by numbering alone: a ship’s graphics are the `shän` with the same ID, and its shipyard picture is a `PICT` 4872 higher. Each type’s page lists those under “Linked by number”.',
+  ],
+  evo: [
+    'EV Override (2000) is built on Escape Velocity’s engine, with more of everything: more fields in most records, more mission bits, and a few new types. These are the layouts EV Override’s own plug-ins use.',
+    'Many fields name another record by its position in the list, counting from 0, instead of by ID: index 0 is the record with ID 128, index 1 is ID 129, and so on. Each field below says which way it counts. Names live in string lists (`STR#`) rather than in the records, and plug-ins change single names with `STR ` patches.',
+    'On EVN-Native, EV Override plug-ins are ported onto the Nova engine, into EV Override for Nova. Each type’s page ends with what the porter does to it. Default IDs lists every resource in Ambrosia’s own OS X release of EV Override, which already runs on Nova’s engine, and marks where EV Override for Nova differs.',
+  ],
+  ev: [
+    'Escape Velocity (1996) is the first game. Its records are shorter than EV Override’s: the same fields from the start, fewer of them. These are the layouts the original plug-ins use.',
+    'Most fields name another record by its position in the list, counting from 0, instead of by ID: index 0 is the record with ID 128. Each field below says which way it counts. Names live in string lists (`STR#`), and plug-ins change single names with `STR ` patches.',
+    'On EVN-Native, EV plug-ins are ported onto the Nova engine, into EV Classic for Nova. Each type’s page ends with what the porter does to it. Default IDs lists every resource in Ambrosia’s own OS X release of EV, which already runs on Nova’s engine, and marks where EV Classic for Nova differs.',
+  ],
+};
+let T = null, IDS = null;
+
+function tabs(type, topic) {
+  const here = type ? `&type=${encodeURIComponent(typeFile(type.type))}` : topic ? `&topic=${encodeURIComponent(topic.topic)}` : '';
+  document.getElementById('tabs').innerHTML = Object.keys(REF_GAMES).map(g =>
+    `<a href="docs.html?game=${g}${here}" data-game="${g}"${g === G ? ' aria-current="page"' : ''}>${REF_GAMES[g]}</a>`).join('');
+}
+function crumbs(last) {
+  document.getElementById('crumbs').innerHTML = `<a href="index.html">evedit.net</a><span aria-hidden="true">›</span><a href="docs.html?game=${G}">Docs</a><span aria-hidden="true">›</span>`
+    + (last ? `<a href="docs.html?game=${G}">${REF_GAMES[G]}</a><span aria-hidden="true">›</span><span>${last}</span>` : `<span>${REF_GAMES[G]}</span>`);
+}
+const used = t => (IDS && IDS.names[t] ? IDS.names[t].map(r => r[0]) : null);
+
+function toc(cur) {
+  const li = (href, label, n, on) => `<li><a href="${href}"${on ? ' aria-current="true"' : ''}><span class="t">${label}</span>${n != null ? `<span class="n">${n}</span>` : ''}</a></li>`;
+  let h = li(`docs.html?game=${G}`, 'Overview', null, !cur);
+  if (T.topics.length) h += '<li class="grp">Topics</li>' + T.topics.map(p => li(`docs.html?game=${G}&topic=${encodeURIComponent(p.topic)}`, esc(p.title), null, cur === p)).join('');
+  h += '<li class="grp">Resource types</li>' + T.types.map(t => li(docsURL(G, t.type), `<code>${esc(t.type)}</code> ${esc(t.title)}`, null, cur === t)).join('');
+  h += `<li class="grp">Default IDs</li>` + Object.keys(BASE_GAMES).map(g => li(`ids.html?game=${g}`, esc(BASE_GAMES[g]), null, false)).join('');
+  document.getElementById('types').innerHTML = h;
+}
+
+function side(sections, extra) {
+  const b = BIBLE[G];
+  document.getElementById('side').innerHTML = `
+    ${sections.length ? `<section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2>On this page</h2></div>
+      <ul class="list">${sections.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ul></div></section>` : ''}
+    ${extra || ''}
+    <section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2>The Bible</h2></div>
+      <div class="pad"><p>Ambrosia’s own reference for ${REF_GAMES[G]} is ${b.name}, kept in the library as it was published.</p>
+      <a class="btn block" href="${b.href}">Read it in the library</a></div></div></section>`;
+}
+
+function overview() {
+  document.title = `${REF_GAMES[G]} resources · Docs · evedit.net`;
+  crumbs(''); tabs(); toc(null);
+  document.getElementById('head').innerHTML = `<div class="in"><span class="kicker">Docs · resource reference</span>
+    <h1>${REF_GAMES[G]} resources</h1>
+    <p class="sub">Every resource type ${REF_GAMES[G]} reads, field by field, in our own words. ${G === 'evn' ? 'With the IDs Nova’s own data uses, and the ones that are free.' : 'With how each one is ported onto the Nova engine.'}</p>
+    <div class="chips"><span class="chip game">${REF_GAMES[G]}</span><span class="chip">${plural(T.types.length, 'type')}</span>${T.topics.length ? `<span class="chip">${plural(T.topics.length, 'topic')}</span>` : ''}</div></div>`;
+  const base = G === 'evn' ? 'evn' : G;
+  const rows = T.types.map(t => {
+    const u = used(t.type), ids = t.ids || {};
+    return `<tr><td><a href="${docsURL(G, t.type)}"><code>${esc(t.type)}</code></a></td><td><a href="${docsURL(G, t.type)}">${esc(t.title)}</a><div class="sub" style="margin-top:2px">${rich(t.about, G)}</div></td>
+      <td class="num">${t.size == null ? 'varies' : t.size}</td><td class="num">${ids.first != null && ids.last != null ? `${ids.first}–${ids.last}` : ids.first != null ? `${ids.first} and up` : ''}</td>
+      <td class="num">${u ? `<a href="${idsURL(base, t.type)}">${u.length.toLocaleString()}</a>` : ''}</td></tr>`;
+  }).join('');
+  document.querySelector('#body .in').innerHTML = `
+    ${paras(INTRO[G], G)}
+    <h2 id="types-h">Resource types</h2>
+    <div class="rtab-wrap"><table class="rtab"><thead><tr><th>Type</th><th>What it is</th><th class="num">Bytes</th><th class="num">IDs read</th><th class="num">In ${esc(BASE_SHORT[base])}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${T.topics.length ? `<h2 id="topics-h">Topics</h2><ul>${T.topics.map(p => `<li><a href="docs.html?game=${G}&topic=${encodeURIComponent(p.topic)}">${esc(p.title)}</a>: ${rich(p.about, G)}</li>`).join('')}</ul>` : ''}
+    <h2 id="how">How these pages are made</h2>
+    <p>Each type is written up by hand for evedit.net from the facts in ${BIBLE[G].name}${G === 'evn' ? ', ResForge’s Nova templates' : ' and the editing templates Ambrosia shipped with it'}, and what we learned porting plug-ins. A script checks every layout: the fields have to cover every byte of the record, and agree with the templates and with the size of the records in the games’ own data. The counts and default IDs are read from the base games when the site is built. Something wrong or missing? <a href="https://github.com/tagban/EVN-Native/issues">Tell us on GitHub</a>.</p>`;
+  side([['types-h', 'Resource types'], T.topics.length && ['topics-h', 'Topics'], ['how', 'How these pages are made']].filter(Boolean),
+    `<section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2>Default IDs</h2></div>
+      <div class="pad"><p>Every resource in each base game, by type and ID, with names, key fields and links between them. Find a free ID for your plug-in there.</p>
+      <a class="btn block red" href="ids.html?game=${base}">${esc(BASE_GAMES[base])}</a></div></div></section>`);
+}
+
+function fieldRow(t, f) {
+  const id = 'f' + String(f.at).replace('text+', 't');
+  let what = f.desc ? `<div>${rich(f.desc, G)}</div>` : '';
+  if (f.refs && f.refs.length) {
+    what += `<div class="sub"><b>Names</b>${f.refs.map(([lo, hi, tt, add, cond]) => {
+      const tl = (T.types.find(x => x.type === tt) ? `<a href="${docsURL(G, tt)}"><code>${esc(tt)}</code></a>` : `<code>${esc(tt)}</code>`);
+      const when = cond && cond.if != null ? ` when ${esc((t.fields.find(x => x.at === cond.if) || {}).name || 'offset ' + cond.if)} is ${cond.in.map(x => `<code>${x}</code>`).join(' or ')}` : '';
+      const a = refId(lo, add, cond), b = refId(hi, add, cond), [x, y] = a <= b ? [a, b] : [b, a];
+      return (a === lo && b === hi ? `${tl} ${lo === hi ? lo : `${lo}–${hi}`}` : `${lo === hi ? lo : `${lo}–${hi}`} → ${tl} ${x === y ? x : `${x}–${y}`}`) + when;
+    }).join('; ')}</div>`;
+  }
+  if (f.values && f.values.length) what += `<table class="bits"><tbody>${f.values.map(([k, v]) => `<tr><td>${esc(k)}</td><td colspan="2">${rich(v, G)}</td></tr>`).join('')}</tbody></table>`;
+  if (f.bits && f.bits.length) what += `<table class="bits"><tbody>${f.bits.map(([m, n, d]) => `<tr><td>${esc(m)}</td><td>${rich(n, G)}</td><td>${d ? rich(d, G) : ''}</td></tr>`).join('')}</tbody></table>`;
+  return `<tr id="${id}"><td class="num"><a href="#${id}" style="color:inherit">${esc(atText(f.at))}</a></td>
+    <td class="fname"><b>${esc(f.name)}</b>${f.label && f.label !== f.name ? `<span class="lbl">${esc(f.label)}</span>` : ''}<span class="lbl">${esc(kindText(f))}</span></td>
+    <td>${what}</td></tr>`;
+}
+
+function showType(t) {
+  document.title = `${t.type} ${t.title} · ${REF_GAMES[G]} · Docs · evedit.net`;
+  crumbs(`<code>${esc(t.type)}</code> ${esc(t.title)}`); tabs(t); toc(t);
+  const ids = t.ids || {}, base = G, u = used(t.type);
+  document.getElementById('head').innerHTML = `<div class="in"><span class="kicker">${REF_GAMES[G]} · resource type</span>
+    <h1><code>${esc(t.type)}</code>${esc(t.title)}</h1>
+    <p class="sub">${rich(t.about, G)}</p>
+    <div class="chips"><span class="chip game">${REF_GAMES[G]}</span><span class="chip">${t.size == null ? 'Variable size' : plural(t.size, 'byte')}</span>
+      ${ids.first != null && ids.last != null ? `<span class="chip">IDs ${ids.first}–${ids.last}</span>` : ids.first != null ? `<span class="chip">IDs ${ids.first} and up</span>` : ''}${ids.count ? `<span class="chip">Up to ${ids.count.toLocaleString()}</span>` : ''}
+      ${u ? `<span class="chip">${u.length.toLocaleString()} in ${esc(BASE_SHORT[base])}</span>` : ''}</div></div>`;
+
+  const secs = [];
+  let h = paras(t.summary, G);
+  // IDs: what the game reads, what the base game uses, what's free
+  secs.push(['ids', 'IDs']);
+  h += `<h2 id="ids">IDs</h2>${ids.text ? `<p>${rich(ids.text, G)}</p>` : ''}`;
+  if (u) {
+    const r = runs(u), free = ids.first != null && ids.last != null ? freeRuns(u, ids.first, ids.last) : [];
+    h += `<p>${esc(BASE_GAMES[base])} has ${plural(u.length, `<code>${esc(t.type)}</code> record`, `<code>${esc(t.type)}</code> records`)}: ${r.slice(0, 14).map(runText).join(', ')}${r.length > 14 ? `, and ${r.length - 14} more runs` : ''}.
+      ${ids.first != null && ids.last != null ? (free.length ? ` Free for plug-ins: ${free.slice(0, 10).map(runText).join(', ')}${free.length > 10 ? `, and ${free.length - 10} more runs` : ''}.` : ' None of the range is free.') : ''}
+      <a href="${idsURL(base, t.type)}">See them all</a>.</p>`;
+    if (G !== 'evn') h += `<p class="dim" style="font-size:13px">Those counts are from Ambrosia’s own OS X release of ${REF_GAMES[G]}, which runs on Nova’s engine, so its records use Nova’s layout. Default IDs also marks where ${esc(TC_GAMES[G])}, the version the launcher plays, differs.</p>`;
+  }
+  if (t.linked && t.linked.length) {
+    secs.push(['linked', 'Linked by number']);
+    h += `<h2 id="linked">Linked by number</h2><p>Resources that belong to a <code>${esc(t.type)}</code> because of their ID, with no field naming them.</p>
+      <div class="rtab-wrap"><table class="rtab"><thead><tr><th>Type</th><th>Its ID</th><th>What it is</th></tr></thead><tbody>
+      ${t.linked.map(l => `<tr><td>${T.types.find(x => x.type === l.type) ? `<a href="${docsURL(G, l.type)}"><code>${esc(l.type)}</code></a>` : `<code>${esc(l.type)}</code>`}</td><td>${rich(l.id, G)}</td><td>${rich(l.what, G)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
+  secs.push(['fields', 'Fields']);
+  h += `<h2 id="fields">Fields</h2><p class="dim" style="font-size:13px">Offsets are bytes from the start of the record${t.size == null ? '; “text + 2” is two bytes after the text’s closing zero' : ''}. Numbers are big-endian. An <code>int16</code> is two bytes, signed; an <code>expression</code> is a test or set expression of control bits, as text, zero-terminated.</p>
+    <div class="rtab-wrap"><table class="rtab ftab"><thead><tr><th class="num">Offset</th><th>Field</th><th>What it does</th></tr></thead><tbody>${t.fields.map(f => fieldRow(t, f)).join('')}</tbody></table></div>`;
+  // What it names, and what names it
+  const out = new Map();
+  for (const f of t.fields) for (const r of f.refs || []) { if (!out.has(r[2])) out.set(r[2], []); out.get(r[2]).push(f); }
+  const into = new Map();
+  for (const o of T.types) {
+    for (const f of o.fields) for (const r of f.refs || []) if (r[2] === t.type) { if (!into.has(o.type)) into.set(o.type, []); if (!into.get(o.type).includes(f)) into.get(o.type).push(f); }
+    for (const l of o.linked || []) if (l.type === t.type) { if (!into.has(o.type)) into.set(o.type, []); into.get(o.type).push({ name: `by number: ${l.id}`, at: null }); }
+  }
+  if (out.size || into.size) {
+    secs.push(['links', 'Points at']);
+    const fl = (tt, fs) => fs.map(f => f.at == null ? rich(f.name, G) : `<a href="${docsURL(G, tt, 'f' + String(f.at).replace('text+', 't'))}">${esc(f.name)}</a>`).join(', ');
+    h += `<h2 id="links">Points at, and pointed at by</h2>
+      ${out.size ? `<h3>This type names</h3><ul>${[...out].map(([tt, fs]) => `<li>${T.types.find(x => x.type === tt) ? `<a href="${docsURL(G, tt)}"><code>${esc(tt)}</code></a>` : `<code>${esc(tt)}</code>`}: ${fs.map(f => `<a href="#f${String(f.at).replace('text+', 't')}">${esc(f.name)}</a>`).join(', ')}</li>`).join('')}</ul>` : ''}
+      ${into.size ? `<h3>Named by</h3><ul>${[...into].map(([tt, fs]) => `<li><a href="${docsURL(G, tt)}"><code>${esc(tt)}</code></a>: ${fl(tt, fs)}</li>`).join('')}</ul>` : ''}`;
+  }
+  if (t.mistakes && t.mistakes.length) {
+    secs.push(['mistakes', 'Common mistakes']);
+    h += `<h2 id="mistakes">Common mistakes</h2><ul class="mist">${t.mistakes.map(m => `<li>${rich(m, G)}</li>`).join('')}</ul>`;
+  }
+  if (t.notes && t.notes.length) { secs.push(['notes', 'Notes']); h += `<h2 id="notes">Notes</h2>${paras(t.notes, G)}`; }
+  if (t.port && t.port.length) { secs.push(['port', 'On the Nova engine']); h += `<h2 id="port">On the Nova engine</h2>${paras(t.port, G)}`; }
+  document.querySelector('#body .in').innerHTML = h;
+
+  const others = Object.keys(REF_GAMES).filter(g => g !== G);
+  side(secs, `<section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2>Default IDs</h2></div>
+      <ul class="list">${(G === 'evn' ? Object.keys(BASE_GAMES) : [G]).map(g => `<li><a href="${idsURL(g, t.type)}"><span class="t">${esc(BASE_GAMES[g])}</span></a></li>`).join('')}</ul></div></section>
+    <section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2>In the other games</h2></div>
+      <ul class="list">${others.map(g => `<li><a href="docs.html?game=${g}&type=${encodeURIComponent(typeFile(t.type))}"><span class="t">${REF_GAMES[g]}</span></a></li>`).join('')}</ul></div></section>`);
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+}
+
+function showTopic(p) {
+  document.title = `${p.title} · ${REF_GAMES[G]} · Docs · evedit.net`;
+  crumbs(esc(p.title)); tabs(null, p); toc(p);
+  document.getElementById('head').innerHTML = `<div class="in"><span class="kicker">${REF_GAMES[G]} · topic</span><h1>${esc(p.title)}</h1><p class="sub">${rich(p.about, G)}</p></div>`;
+  const secs = p.sections.map((s, i) => ['s' + i, esc(s.title)]);
+  document.querySelector('#body .in').innerHTML = p.sections.map((s, i) => `<h2 id="s${i}">${esc(s.title)}</h2>${paras(s.paras, G)}
+    ${s.table ? `<div class="rtab-wrap"><table class="rtab"><thead><tr>${s.table.head.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.table.rows.map(r => `<tr>${r.map(c => `<td>${rich(String(c), G)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}`).join('');
+  side(secs);
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+}
+
+contentsButton();
+Promise.all([loadTypes(G), loadIds(G)]).then(([types, ids]) => {
+  if (!types) { document.querySelector('#head .in').innerHTML = '<p class="dim">The reference didn’t load. Try again in a while.</p>'; return; }
+  T = types; IDS = ids;
+  const want = params.get('type'), topic = params.get('topic');
+  const t = want && T.types.find(x => typeFile(x.type) === typeFile(want));
+  const p = topic && T.topics.find(x => x.topic === topic);
+  if (t) showType(t); else if (p) showTopic(p); else overview();
+  if (want && !t) document.querySelector('#body .in').insertAdjacentHTML('afterbegin', `<p class="note dim">${REF_GAMES[G]} has no <code>${esc(want)}</code> resource.</p>`);
+});
+</script>
+</body>
+</html>

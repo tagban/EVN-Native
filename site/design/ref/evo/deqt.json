@@ -1,0 +1,125 @@
+{
+ "type": "dëqt",
+ "title": "Description movie",
+ "about": "A QuickTime movie played before, after or instead of a mission text.",
+ "summary": [
+  "When the game is about to show a mission text in the briefing dialog, it also looks for a `dëqt` with the same ID as that [[dësc]]. If there is one, it plays a QuickTime movie from the plug-ins folder: the file whose name is the `dëqt`’s resource name. The record’s one field says whether the movie comes before the text, after it, or replaces it."
+ ],
+ "size": 2,
+ "ids": {
+  "count": 128,
+  "text": "Each `dëqt` has the ID of the [[dësc]] it goes with, so the IDs follow the mission texts. The game takes at most 128 of them in all."
+ },
+ "linked": [
+  {
+   "type": "dësc",
+   "id": "same ID",
+   "what": "the text the movie goes with"
+  },
+  {
+   "type": "MooV",
+   "id": "a file named as the resource",
+   "what": "the movie, a QuickTime file in the plug-ins folder"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "flags16",
+   "name": "When to play",
+   "label": "Flags",
+   "desc": "With no bits set the movie plays before the text. The Bible gives no meaning for other bits, or for both bits together.",
+   "bits": [
+    [
+     "0x0001",
+     "After the text",
+     "Plays the movie after the briefing text instead of before."
+    ],
+    [
+     "0x0002",
+     "Instead of the text",
+     "Plays the movie and doesn’t show the text."
+    ],
+    [
+     "0x0004",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0008",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0010",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0020",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0040",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0080",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0100",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "Leave clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "Leave clear."
+    ]
+   ]
+  }
+ ],
+ "mistakes": [
+  "Naming the movie file differently from the `dëqt` resource. The game finds the movie by the resource’s name.",
+  "Giving the `dëqt` the mission’s ID instead of the text’s. It must match the [[dësc]] being shown.",
+  "Leaving the movie file out of the plug-ins folder, where the game looks for it.",
+  "Going past 128 `dëqt` records in all."
+ ],
+ "port": [
+  "Left out: the porter makes no Nova record from a `dëqt`, so ported missions play no movies. Nova keeps a movie’s file name in the [[dësc]] itself, and the porter leaves that empty."
+ ]
+}

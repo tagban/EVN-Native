@@ -1,0 +1,856 @@
+{
+ "type": "oütf",
+ "title": "Outfit",
+ "about": "Anything the player can buy in the outfitter and carry on a ship: a weapon, its ammunition, an upgrade, a map, a permit.",
+ "summary": [
+  "An outfit is an item with up to four effects. The first, ModType and ModVal, can be anything, including a weapon (ModType `1`, ModVal a [[wëap]] ID) or that weapon’s ammunition (ModType `3`). The three secondary effects can be anything except a weapon or ammunition, so a heavy cannon can also slow the ship that carries it.",
+  "Whether an outfitter sells the item depends on its tech level against the [[spöb]]’s, a test expression (Availability), the Require bits against what the player’s ship, outfits and ranks contribute, and a daily chance (BuyRandom). Flags decide whether an item the player can’t buy is still shown greyed out.",
+  "Outfits also do quiet work: a permit that removes itself on purchase and sets a control bit, a fake item that only adds Contribute bits, or a bomb that a mission hides aboard. Every weapon needs an outfit that grants it, even one never sold, or Nova strips the weapon from the player’s ship on landing."
+ ],
+ "size": 1028,
+ "ids": {
+  "first": 128,
+  "last": 639,
+  "count": 512,
+  "text": "Nova reads 512 outfits, IDs 128 to 639. Each one’s outfitter picture is `PICT` ID + 5872 (6000 to 6511) and its description is [[dësc]] ID + 2872 (3000 to 3511). Nova’s own outfits run from 128 to 443. Set expressions grant and remove outfits by ID (`G` and `D`), and test expressions check for one with `O`."
+ },
+ "linked": [
+  {
+   "type": "PICT",
+   "id": "ID + 5872",
+   "what": "its picture in the outfitter (Nova’s own are 200 × 200)"
+  },
+  {
+   "type": "dësc",
+   "id": "ID + 2872",
+   "what": "its description in the outfitter"
+  },
+  {
+   "type": "wëap",
+   "id": "ModVal, when ModType is 1 or 3",
+   "what": "the weapon it fits (ModType `1`) or whose ammunition it adds (ModType `3`)"
+  },
+  {
+   "type": "spïn",
+   "id": "3000 + the weapon’s Graphic",
+   "what": "for a weapon outfit, the sprite its shots use, set in the [[wëap]] record"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Display weight",
+   "label": "DispWeight",
+   "desc": "Sort order in the outfitter: higher numbers are listed nearer the top. Use it to arrange items without renumbering them. Flags bit `0x1000` also uses it to group items."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Mass",
+   "label": "Mass",
+   "values": [
+    [
+     "0",
+     "No noticeable mass."
+    ],
+    [
+     "below 0",
+     "Frees that much space instead. Nova’s own mass expansions use this."
+    ]
+   ],
+   "desc": "Tons of the ship’s free space the item takes. With Flags bit `0x0400` it scales with the ship instead (see there)."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Tech level",
+   "label": "TechLevel",
+   "desc": "The item is sold at outfitters whose [[spöb]] tech level is this value or higher. A stellar object also sells items whose tech level exactly matches one of its special tech fields, so a very high value here plus that value in one stellar’s special tech makes an item sold only there."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Mod type",
+   "label": "ModType",
+   "values": [
+    [
+     "-1",
+     "None. ModVal is ignored."
+    ],
+    [
+     "1",
+     "Weapon. ModVal is the [[wëap]] ID it fits to the ship."
+    ],
+    [
+     "2",
+     "Cargo space. ModVal is tons of hold added; negative takes space away."
+    ],
+    [
+     "3",
+     "Ammunition. ModVal is the [[wëap]] ID whose ammunition this is."
+    ],
+    [
+     "4",
+     "Shield capacity. ModVal is shield points added."
+    ],
+    [
+     "5",
+     "Shield recharge. ModVal speeds recharge: `1000` is one more point a frame (30 a second)."
+    ],
+    [
+     "6",
+     "Armour. ModVal is armour points added."
+    ],
+    [
+     "7",
+     "Acceleration. ModVal is added to the ship’s Accel, where `300` is about average."
+    ],
+    [
+     "8",
+     "Top speed. ModVal is added to the ship’s Speed, where `300` is about average."
+    ],
+    [
+     "9",
+     "Turn rate. ModVal changes turning: `100` is 30° a second. That’s ten times finer than a ship’s own Maneuver, where `10` is about 30° a second."
+    ],
+    [
+     "10",
+     "Unused."
+    ],
+    [
+     "11",
+     "Escape pod. ModVal is ignored."
+    ],
+    [
+     "12",
+     "Fuel capacity. ModVal is fuel added: `100` is one jump."
+    ],
+    [
+     "13",
+     "Density scanner. ModVal is ignored."
+    ],
+    [
+     "14",
+     "IFF: colours the radar by side. ModVal is ignored."
+    ],
+    [
+     "15",
+     "Afterburner. ModVal is how much fuel it burns per second, in fuel units."
+    ],
+    [
+     "16",
+     "Map. ModVal: `1` and up explores every system that many jumps from where the player is; `-1` explores all inhabited independent systems; `-1000` and below explores every system of one government class (`-1000` is class 0, `-1001` class 1, and so on)."
+    ],
+    [
+     "17",
+     "Cloaking device. ModVal is a set of bits: see ModVal below."
+    ],
+    [
+     "18",
+     "Fuel scoop. ModVal is how many frames it takes to make one unit of fuel. A negative value works at the same rate in what the Bible calls fuel-sucking mode, which it doesn’t explain further."
+    ],
+    [
+     "19",
+     "Auto-refueller. ModVal is ignored."
+    ],
+    [
+     "20",
+     "Auto-eject. ModVal is ignored. It only works with an escape pod aboard."
+    ],
+    [
+     "21",
+     "Clean legal record. ModVal is the [[gövt]] ID whose record is cleared, or `-1` for every government."
+    ],
+    [
+     "22",
+     "Hyperspace speed. ModVal is days added to (or, negative, taken from) each jump. A jump never takes less than one day."
+    ],
+    [
+     "23",
+     "Jump distance. ModVal is added to the radius of the zone around a system’s centre where the ship can’t jump. The normal radius is `1000`; Nova’s own booster uses `-500`."
+    ],
+    [
+     "24",
+     "Radar interference. ModVal is subtracted from the system’s interference when the game works out how fuzzy the radar is."
+    ],
+    [
+     "25",
+     "Marines. ModVal `1` and up adds that many to the ship’s crew when working out capture odds; `-1` to `-100` adds that many percent to the odds instead (`-5` is 5% better)."
+    ],
+    [
+     "26",
+     "Unused."
+    ],
+    [
+     "27",
+     "Raise another item’s maximum. ModVal is the [[oütf]] ID of the item whose Max is raised: its normal Max is multiplied by how many of these raising items the player owns."
+    ],
+    [
+     "28",
+     "Murk. ModVal is added to (or taken from) the system’s murk."
+    ],
+    [
+     "29",
+     "Armour recharge. ModVal speeds recharge: `1000` is one more point a frame."
+    ],
+    [
+     "30",
+     "Cloak scanner. ModVal is a set of bits: see ModVal below."
+    ],
+    [
+     "31",
+     "Mining scoop: lets the ship collect the cargo boxes that broken asteroids leave. The Bible gives no ModVal meaning."
+    ],
+    [
+     "32",
+     "Multi-jump. ModVal is how many extra jumps the ship makes each time the player jumps."
+    ],
+    [
+     "33",
+     "Jamming type 1. ModVal is how much type-1 jamming to add (or, negative, take away)."
+    ],
+    [
+     "34",
+     "Jamming type 2, the same."
+    ],
+    [
+     "35",
+     "Jamming type 3, the same."
+    ],
+    [
+     "36",
+     "Jamming type 4, the same."
+    ],
+    [
+     "37",
+     "Fast jumping: the ship can jump without slowing down first. ModVal is ignored."
+    ],
+    [
+     "38",
+     "Inertial dampener: the ship flies without inertia. ModVal is ignored."
+    ],
+    [
+     "39",
+     "Ion dissipator. ModVal is how much faster ion charge drains: `100` is one point a frame."
+    ],
+    [
+     "40",
+     "Ion absorber. ModVal is extra ion charge the ship can take."
+    ],
+    [
+     "41",
+     "Gravity resistance. The Bible gives no ModVal meaning; ResForge’s template ignores it."
+    ],
+    [
+     "42",
+     "Resistance to deadly stellar objects. The Bible gives no ModVal meaning; ResForge’s template ignores it."
+    ],
+    [
+     "43",
+     "Paint. ModVal is the colour, as 15 bits: `0RRRRRGGGGGBBBBB`."
+    ],
+    [
+     "44",
+     "Reinforcement inhibitor. ModVal is a government class: any [[gövt]] with that class in its Class1–4 fields can’t call reinforcements while the player is in the system carrying this. `-1` blocks every government. Only works for the player."
+    ],
+    [
+     "45",
+     "Gun slots. ModVal is added to (or taken from) the ship’s maximum fixed guns."
+    ],
+    [
+     "46",
+     "Turret slots. ModVal is added to (or taken from) the ship’s maximum turrets."
+    ],
+    [
+     "47",
+     "Bomb: destroys the player in flight. ModVal is the [[dësc]] ID shown after the ship is lost, or `-1` for none."
+    ],
+    [
+     "48",
+     "IFF scrambler. ModVal is a government class: governments with that class in their Class1–4 fields take the player for a friend and won’t attack unless provoked. Only works for the player."
+    ],
+    [
+     "49",
+     "Repair system: now and then repairs the ship when it’s disabled. ModVal is ignored."
+    ],
+    [
+     "50",
+     "Nonlethal bomb: at random it blows itself up, damaging the player’s ship without destroying it. ModVal is the [[bööm]] ID of the explosion shown."
+    ]
+   ],
+   "desc": "What the item’s main effect is. ModVal, the next field, is read according to this code."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Mod value",
+   "label": "ModVal",
+   "values": [
+    [
+     "ModType 17, bit 0x0001",
+     "Fades in and out faster."
+    ],
+    [
+     "ModType 17, bit 0x0002",
+     "The cloaked ship still shows on radar."
+    ],
+    [
+     "ModType 17, bit 0x0004",
+     "Drops the shields the moment the cloak turns on."
+    ],
+    [
+     "ModType 17, bit 0x0008",
+     "The cloak switches off when the ship takes damage."
+    ],
+    [
+     "ModType 17, bits 0x0010–0x0080",
+     "Fuel used each second while cloaked: 1, 2, 4 and 8 units; add bits together for other amounts."
+    ],
+    [
+     "ModType 17, bits 0x0100–0x0800",
+     "Shield used each second while cloaked: 1, 2, 4 and 8 points; add bits together."
+    ],
+    [
+     "ModType 17, bit 0x1000",
+     "Area cloak: ships flying in formation with this ship are cloaked too."
+    ],
+    [
+     "ModType 30, bit 0x0001",
+     "Shows cloaked ships on the radar."
+    ],
+    [
+     "ModType 30, bit 0x0002",
+     "Shows cloaked ships on the screen."
+    ],
+    [
+     "ModType 30, bit 0x0004",
+     "Lets the player target ships that normally can’t be targeted."
+    ],
+    [
+     "ModType 30, bit 0x0008",
+     "Lets the player target cloaked ships."
+    ]
+   ],
+   "desc": "The size of the main effect, or the resource it names. What it means depends entirely on ModType: see the list there. The bit meanings for cloaks (ModType `17`) and cloak scanners (`30`) are listed here. It’s a 16-bit number, which is why paint (ModType `43`) packs its colour into 15 bits.",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0,
+     {
+      "if": 6,
+      "in": [
+       1,
+       3
+      ]
+     }
+    ],
+    [
+     128,
+     383,
+     "gövt",
+     0,
+     {
+      "if": 6,
+      "in": [
+       21
+      ]
+     }
+    ],
+    [
+     128,
+     639,
+     "oütf",
+     0,
+     {
+      "if": 6,
+      "in": [
+       27
+      ]
+     }
+    ],
+    [
+     128,
+     32767,
+     "dësc",
+     0,
+     {
+      "if": 6,
+      "in": [
+       47,
+       50
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Maximum",
+   "label": "Max",
+   "desc": "The most of this item one ship can carry, not counting the ship’s gun and turret limits. Outfits with ModType `27` can raise it. Nova uses `9999` for items with no real limit."
+  },
+  {
+   "at": 12,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "How the item is sold and kept. The Bible doesn’t describe bits `0x0040`, `0x0080` or `0x8000`.",
+   "bits": [
+    [
+     "0x0001",
+     "Fixed gun",
+     "Counts against the ship’s fixed-gun limit (MaxGun in the [[shïp]])."
+    ],
+    [
+     "0x0002",
+     "Turret",
+     "Counts against the ship’s turret limit (MaxTur)."
+    ],
+    [
+     "0x0004",
+     "Persistent",
+     "Stays with the player when they buy or capture another ship."
+    ],
+    [
+     "0x0008",
+     "Can’t be sold",
+     "The outfitter won’t buy it back."
+    ],
+    [
+     "0x0010",
+     "Removed after purchase",
+     "Taken away as soon as it’s bought. Use it for permits, licences and other things that aren’t really cargo, with OnPurchase setting a control bit."
+    ],
+    [
+     "0x0020",
+     "Persistent through missions",
+     "Stays when a set expression changes the player’s ship, as the `H` operator does. Bit `0x0004` still decides what happens when the player buys or captures a ship."
+    ],
+    [
+     "0x0100",
+     "Hide unless Require met",
+     "Not shown in the outfitter unless the player meets the Require bits or already owns one. Without it the item shows but can’t be bought."
+    ],
+    [
+     "0x0200",
+     "Price by ship mass",
+     "The price is Cost multiplied by the player’s ship’s Mass. ResForge’s template labels this bit as proportional to the ship’s price; the Bible says mass."
+    ],
+    [
+     "0x0400",
+     "Mass by ship mass",
+     "The mass when bought is the ship’s Mass × this item’s Mass ÷ 100. Only works for items with positive mass."
+    ],
+    [
+     "0x0800",
+     "Sell anywhere",
+     "Any outfitter will buy it back, whatever its tech level, requirements or control bits."
+    ],
+    [
+     "0x1000",
+     "Hide equal weights",
+     "While this item is for sale, higher-numbered items with the same display weight aren’t. Use it for upgrade chains."
+    ],
+    [
+     "0x2000",
+     "Show as rank",
+     "Listed under Ranks in the player-info window instead of under Extras."
+    ],
+    [
+     "0x4000",
+     "Hide unless available",
+     "Not shown in the outfitter unless Availability is true or the player already owns one. Without it the item shows but can’t be bought."
+    ]
+   ]
+  },
+  {
+   "at": 14,
+   "kind": "int32",
+   "name": "Cost",
+   "label": "Cost",
+   "desc": "The price in credits. With Flags bit `0x0200` it’s multiplied by the ship’s mass."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Mod type 2",
+   "label": "ModType2",
+   "values": [
+    [
+     "-1",
+     "None."
+    ],
+    [
+     "1 or 3",
+     "Not allowed: weapons and ammunition only work as the main effect."
+    ]
+   ],
+   "desc": "A second effect, with the same codes as ModType. Don’t use `1` or `3` here."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Mod value 2",
+   "label": "ModVal2",
+   "desc": "The value for ModType2, read the same way as ModVal.",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0,
+     {
+      "if": 18,
+      "in": [
+       21
+      ]
+     }
+    ],
+    [
+     128,
+     639,
+     "oütf",
+     0,
+     {
+      "if": 18,
+      "in": [
+       27
+      ]
+     }
+    ],
+    [
+     128,
+     32767,
+     "dësc",
+     0,
+     {
+      "if": 18,
+      "in": [
+       47,
+       50
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Mod type 3",
+   "label": "ModType3",
+   "values": [
+    [
+     "-1",
+     "None."
+    ],
+    [
+     "1 or 3",
+     "Not allowed."
+    ]
+   ],
+   "desc": "A third effect, with the same codes as ModType."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Mod value 3",
+   "label": "ModVal3",
+   "desc": "The value for ModType3.",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0,
+     {
+      "if": 22,
+      "in": [
+       21
+      ]
+     }
+    ],
+    [
+     128,
+     639,
+     "oütf",
+     0,
+     {
+      "if": 22,
+      "in": [
+       27
+      ]
+     }
+    ],
+    [
+     128,
+     32767,
+     "dësc",
+     0,
+     {
+      "if": 22,
+      "in": [
+       47,
+       50
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Mod type 4",
+   "label": "ModType4",
+   "values": [
+    [
+     "-1",
+     "None."
+    ],
+    [
+     "1 or 3",
+     "Not allowed."
+    ]
+   ],
+   "desc": "A fourth effect, with the same codes as ModType."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Mod value 4",
+   "label": "ModVal4",
+   "desc": "The value for ModType4.",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0,
+     {
+      "if": 26,
+      "in": [
+       21
+      ]
+     }
+    ],
+    [
+     128,
+     639,
+     "oütf",
+     0,
+     {
+      "if": 26,
+      "in": [
+       27
+      ]
+     }
+    ],
+    [
+     128,
+     32767,
+     "dësc",
+     0,
+     {
+      "if": 26,
+      "in": [
+       47,
+       50
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "at": 30,
+   "kind": "bits64",
+   "name": "Contribute",
+   "label": "Contribute",
+   "desc": "64 bits this item adds while the player owns it. The game ORs together the Contribute bits of the player’s ship, every outfit carried and every active [[ränk]], and checks the result against the Require bits of outfits and of [[mïsn]] and [[crön]] records. The Bible lists it as two 32-bit halves. All zeros adds nothing."
+  },
+  {
+   "at": 38,
+   "kind": "bits64",
+   "name": "Require",
+   "label": "Require",
+   "desc": "64 bits the player must have before buying this item: every bit set here must be set in at least one Contribute field the player has (see above). All zeros means no requirement. RequireGovt decides at which outfitters it applies, and Flags bit `0x0100` decides whether the item is hidden or shown greyed out when the player falls short."
+  },
+  {
+   "at": 46,
+   "kind": "ncb",
+   "size": 255,
+   "name": "Availability",
+   "label": "Availability",
+   "desc": "A test expression: the item can only be bought while it’s true. Empty means always. Without Flags bit `0x4000` the item still shows when this is false, but can’t be bought."
+  },
+  {
+   "at": 301,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On purchase",
+   "label": "OnPurchase",
+   "desc": "A set expression run each time the player buys one. Empty does nothing."
+  },
+  {
+   "at": 556,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On sell",
+   "label": "OnSell",
+   "desc": "A set expression run each time the player sells one. Empty does nothing."
+  },
+  {
+   "at": 811,
+   "kind": "text",
+   "size": 64,
+   "name": "Outfitter name",
+   "label": "ShortName",
+   "desc": "The name in the outfitter’s grid. Type the two characters `\\n` to break it onto two lines. A line starting with a letter or digit is drawn in white; a line starting with any other symbol is drawn in grey."
+  },
+  {
+   "at": 875,
+   "kind": "text",
+   "size": 64,
+   "name": "Lower-case name",
+   "label": "LCName",
+   "desc": "The singular name in lower case, used in the player-info window and in text, such as “light blaster”. The Bible notes (in its [[jünk]] section) that outfits with the same non-empty lower-case name are listed together as one in the player-info window."
+  },
+  {
+   "at": 939,
+   "kind": "text",
+   "size": 65,
+   "name": "Lower-case plural",
+   "label": "LCPlural",
+   "desc": "The plural, in lower case, such as “light blasters”. This field is 65 bytes, one more than the two before it."
+  },
+  {
+   "at": 1004,
+   "kind": "int16",
+   "name": "Item class",
+   "label": "ItemClass",
+   "values": [
+    [
+     "0 or -1",
+     "No class."
+    ]
+   ],
+   "desc": "A number that groups outfits for [[përs]] ships: a person’s GrantClass hands out a random outfit of that class when the player boards it. Pick any numbers you like; Nova’s own data uses only one class."
+  },
+  {
+   "at": 1006,
+   "kind": "hex16",
+   "name": "Scan mask",
+   "label": "ScanMask",
+   "values": [
+    [
+     "0",
+     "Legal everywhere."
+    ]
+   ],
+   "desc": "Marks the item as illegal. If any bit set here is also set in a [[gövt]]’s ScanMask, that government’s ships treat the item as contraband when they scan the player. The bits have no fixed meaning; each scenario assigns its own."
+  },
+  {
+   "at": 1008,
+   "kind": "int16",
+   "name": "Buy chance",
+   "label": "BuyRandom",
+   "values": [
+    [
+     "1 to 100",
+     "Percent chance the item is for sale on any one day."
+    ],
+    [
+     "below 1 or above 100",
+     "Treated as `100`: always for sale."
+    ]
+   ],
+   "desc": "Makes the item turn up only some days. Nova’s own outfits often leave it at `0`, which means always."
+  },
+  {
+   "at": 1010,
+   "kind": "int16",
+   "name": "Require applies at",
+   "label": "RequireGovt",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ],
+    [
+     1128,
+     1383,
+     "gövt",
+     -1000
+    ],
+    [
+     2128,
+     2383,
+     "gövt",
+     -2000
+    ],
+    [
+     3128,
+     3383,
+     "gövt",
+     -3000
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "Every outfitter."
+    ],
+    [
+     "128 to 383",
+     "Only at stellar objects of this [[gövt]] or its allies."
+    ],
+    [
+     "1128 to 1383",
+     "Only at independent stellar objects and those of government value − 1000 or its allies."
+    ],
+    [
+     "2128 to 2383",
+     "Everywhere except stellar objects of government value − 2000 or its allies."
+    ],
+    [
+     "3128 to 3383",
+     "Everywhere except independent stellar objects and those of government value − 3000 or its allies."
+    ]
+   ],
+   "desc": "Where the Require bits are enforced. Elsewhere the item is sold as if it had no requirement. The Bible names only `-1` for every outfitter; most of Nova’s own outfits hold `127` and some `0`, which are outside every range listed."
+  },
+  {
+   "at": 1012,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  6,
+  8,
+  14,
+  4,
+  2,
+  10
+ ],
+ "mistakes": [
+  "Using ModType `1` or `3` in ModType2–4. A weapon or its ammunition only works as the main effect.",
+  "A weapon outfit without Flags bit `0x0001` or `0x0002`, so it doesn’t count against the ship’s gun or turret limit.",
+  "Expecting Require or Availability to hide an item. Without Flags bit `0x0100` (for Require) or `0x4000` (for Availability) the item still shows in the outfitter, greyed out.",
+  "Checking for a permit with the `O` operator when the permit has Flags bit `0x0010`. The item is removed right after purchase, so the test fails; set a control bit in OnPurchase and test that.",
+  "Pictures and descriptions at the wrong IDs. Outfit 150’s picture is `PICT` 6022 (ID + 5872) and its text is [[dësc]] 3022 (ID + 2872).",
+  "Two outfits that grant the same weapon, or a weapon with no outfit at all. Both upset Nova’s weapon bookkeeping when the player lands.",
+  "Entering paint (ModType `43`) as a 24-bit HTML colour. ModVal holds only 16 bits, so the colour must be packed as `0RRRRRGGGGGBBBBB`.",
+  "Mixing up the two persistence bits: `0x0004` keeps the item when the player changes ships in a shipyard; `0x0020` keeps it when a mission’s set expression swaps the ship."
+ ],
+ "notes": [
+  "A weapon is usually two outfits. The launcher has ModType `1` and ModVal the [[wëap]] ID. If the weapon uses ammunition, the [[wëap]]’s AmmoType holds the index (ID − 128) of the weapon whose ammunition it spends, normally itself, and a second outfit with ModType `3` and ModVal that same weapon ID sells the rounds. Nova’s IR missile launcher, outfit 134, fits weapon 134; outfit 135, the missile, has ModType `3` and ModVal `134`; and weapon 134’s AmmoType is `6`.",
+  "Fake items are common. An outfit with no effect (ModType `-1`), no mass, Flags `0x0010` and an OnPurchase expression is a way to sell a licence or a service; one with only Contribute bits can unlock ships and items elsewhere."
+ ]
+}

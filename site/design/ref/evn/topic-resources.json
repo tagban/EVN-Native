@@ -1,0 +1,512 @@
+{
+ "topic": "resources",
+ "title": "Other resources and their IDs",
+ "about": "The pictures, sprites, sounds, strings, icons and movies Nova reads besides its data records, and which IDs it reads them from.",
+ "sections": [
+  {
+   "title": "How Nova finds them",
+   "paras": [
+    "Nova’s data records ([[shïp]], [[oütf]] and the rest) are read by type and ID. The other resources it uses, the classic Mac media types, are found in three ways. Some sit at a fixed ID: the button pieces are always `PICT` 7500 to 7508. Some take their ID from a record’s ID: outfit N’s picture is `PICT` N + 5872. The rest are named in a field of some record, such as a stellar object’s landscape or a weapon’s sound.",
+    "A plug-in changes one by shipping a resource of the same type and ID, which replaces the game’s; a new ID adds one. That’s the same rule as for data records. Several lists of strings can also be patched one string at a time with `STR ` resources (see below), so two plug-ins don’t have to fight over a whole list.",
+    "The tables mark which facts come from the Bible and which come from Nova’s own files (Community Edition). Rows marked “Nova’s files” are resources that exist there; their names are the resources’ own, and the Bible doesn’t document them. Treat those IDs as taken, and replace them only when you mean to change what they show."
+   ]
+  },
+  {
+   "title": "Pictures (PICT)",
+   "paras": [
+    "Pictures are QuickDraw `PICT` resources. Sprites can be `PICT` pairs too (see the next section), but their IDs are free."
+   ],
+   "table": {
+    "head": [
+     "IDs",
+     "What",
+     "Where the ID comes from"
+    ],
+    "rows": [
+     [
+      "3000 and up",
+      "A ship’s picture in the target display. A ship without its own uses the one belonging to the nearest lower-numbered ship with the same base sprites, so a family of look-alike ships needs only one.",
+      "[[shïp]] ID + 2872 (Bible). Nova’s are 128 × 64."
+     ],
+     [
+      "5000 to 5767",
+      "A ship’s picture in the shipyard.",
+      "[[shïp]] ID + 4872 (ResForge’s templates). Nova’s are 200 × 200. A [[shïp]]’s MovieFile can show a movie instead."
+     ],
+     [
+      "6000 to 6511",
+      "An outfit’s picture in the outfitter.",
+      "[[oütf]] ID + 5872. Nova’s are 200 × 200."
+     ],
+     [
+      "700 to 706",
+      "Status bar backgrounds, one for each of Nova’s seven interfaces. (Nova’s files)",
+      "Named by [[ïntf]] StatusBkgnd; values below 128 mean 128."
+     ],
+     [
+      "7500 to 7508",
+      "The pieces buttons are drawn from: left, middle and right ends of a normal button (7500–7502), a pressed one (7503–7505) and a greyed-out one (7506–7508).",
+      "Fixed (Bible, in the [[cölr]] section). The labels come from `STR#` 150."
+     ],
+     [
+      "7600 to 7608",
+      "Masks for the button pieces, in the same order.",
+      "Fixed (Bible). Nova’s files have only the masks for the ends: 7600, 7602, 7603, 7605, 7606 and 7608."
+     ],
+     [
+      "8000 to 8100",
+      "Pictures no record points at: an unnamed 1024 × 768 picture (8000), 8010 (654 × 1463), three named “Slide upper”, “Slide middle” and “Slide lower” (8030–8032), and one named “Atmos/ambrosia” (8100). Their names and sizes suggest the main menu. (Nova’s files)",
+      "Fixed: no record names them. The [[cölr]] record places the menu’s buttons, logo, rollover and sliding pieces."
+     ],
+     [
+      "8200 to 8202",
+      "The opening pictures for a new pilot, named “Intro Scene 1” to “3”. (Nova’s files)",
+      "Named by [[chär]] IntroPict1–4, which can hold any `PICT` ID; `-1` for none."
+     ],
+     [
+      "8500 to 8528",
+      "Window backgrounds, each named for its window: spaceport 8500, shipyard 8501, outfitter 8502, bar 8503 and 8504, mission BBS 8505, ship descriptions 8506 and 8507, one named “Unused” 8508, map 8509, trade 8510, communications 8511 to 8513, haggling 8514, plunder 8515, capture 8516, mission info 8517, player info 8518 to 8520, mission offers 8521 to 8523, briefings 8524 to 8526, and pictures with text 8527 and 8528. (Nova’s files)",
+      "Fixed: no record names them."
+     ],
+     [
+      "8529 to 8563",
+      "The bar’s racing game: its background (8529) and its buttons in four states, 8530–8533, 8540–8543, 8550–8553 and 8560–8563. (Nova’s files)",
+      "Fixed: no record names them."
+     ],
+     [
+      "9000",
+      "The news window’s background for independent and other stellar objects.",
+      "Used when a [[gövt]]’s NewsPic is below 128 (Bible)."
+     ],
+     [
+      "9001 to 9008",
+      "News backgrounds for the governments’ own news services. (Nova’s files)",
+      "Named by [[gövt]] NewsPic, which can hold any ID from 128."
+     ],
+     [
+      "9500 to 9723",
+      "Nebula pictures, seven sizes for each of 32 nebulae.",
+      "[[nëbu]] 9500 + 7 × (ID − 128) and the six after it."
+     ],
+     [
+      "10000 to 12027",
+      "Landscapes shown when the player lands, 612 × 285. (Nova’s files)",
+      "Named by [[spöb]] CustPicID: any ID from 128; below 128 means no custom landscape."
+     ],
+     [
+      "20128 to 20381",
+      "600 × 400 pictures named after ships, at 20000 + ship ID. (Nova’s files)",
+      "No record names them, and the Bible doesn’t say what shows them."
+     ],
+     [
+      "any",
+      "A picture shown with a description, such as a mission briefing.",
+      "[[dësc]] Graphic; `-1` for none."
+     ],
+     [
+      "any",
+      "The picture in the communications window for one particular person, instead of their ship’s. Nova’s one example is 7800.",
+      "[[përs]] HailPict; `-1` for none."
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Sprites (rlëD and rlë8)",
+   "paras": [
+    "Sprites are `rlëD` (16-bit colour) or `rlë8` (8-bit) resources, or a pair of `PICT` resources, one for the frames and one for their masks. Their own IDs don’t matter: a [[spïn]] or [[shän]] record names the sprite, and the game only ever looks at those. Nova’s own files use `rlëD` only, numbered by habit: weapons from 200, cargo boxes and mining debris from 500, the starfield at 700, asteroids from 800, ships from 1000 with their engine glows from 1400, running lights from 1600 and weapon glows from 1800, stellar objects from 2000, explosions from 4000 and menu art from 8020.",
+    "What is fixed is the [[spïn]] ID for each kind of object, from the Bible:"
+   ],
+   "table": {
+    "head": [
+     "spïn IDs",
+     "What",
+     "Where the ID comes from"
+    ],
+    "rows": [
+     [
+      "400 to 463",
+      "Explosions",
+      "[[bööm]] GraphicIndex `0` to `63` (400 + index)"
+     ],
+     [
+      "500",
+      "Cargo boxes",
+      "Fixed"
+     ],
+     [
+      "501 to 504",
+      "Small asteroid fragments left by mining",
+      "Fixed"
+     ],
+     [
+      "600 to 605",
+      "Main menu buttons",
+      "Fixed; [[cölr]] places them"
+     ],
+     [
+      "606",
+      "Main menu logo",
+      "Fixed"
+     ],
+     [
+      "607",
+      "Main menu rollover pictures",
+      "Fixed"
+     ],
+     [
+      "608 to 610",
+      "Main menu sliding buttons",
+      "Fixed"
+     ],
+     [
+      "650",
+      "Target cursor",
+      "Fixed"
+     ],
+     [
+      "700",
+      "Starfield",
+      "Fixed"
+     ],
+     [
+      "800 to 815",
+      "Asteroids",
+      "One for each of the 16 [[röid]] types"
+     ],
+     [
+      "1000 to 1255",
+      "Stellar objects",
+      "[[spöb]] Type `0` to `255` (1000 + Type)"
+     ],
+     [
+      "3000 to 3255",
+      "Weapon shots",
+      "[[wëap]] Graphic `0` to `255` (3000 + Graphic)"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Sounds (snd )",
+   "paras": [
+    "Sounds are Sound Manager `snd ` resources (the type has a trailing space). Weapons and explosions name theirs by index; stellar objects and the `P` set operator use the full ID."
+   ],
+   "table": {
+    "head": [
+     "IDs",
+     "What",
+     "Where the ID comes from"
+    ],
+    "rows": [
+     [
+      "128 to 130",
+      "Named “Warp up”, “Warp up.x2” and “Warp out”. (Nova’s files)",
+      "Fixed: no record names them."
+     ],
+     [
+      "150 to 154",
+      "Named “Beep1” to “Beep5”. (Nova’s files)",
+      "Fixed: no record names them."
+     ],
+     [
+      "200 to 263",
+      "Weapon firing sounds.",
+      "[[wëap]] Sound `0` to `63` (200 + Sound); `-1` is silent."
+     ],
+     [
+      "300 to 363",
+      "Explosion sounds.",
+      "[[bööm]] SoundIndex `0` to `63` (300 + index); `-1` is silent."
+     ],
+     [
+      "370 to 372",
+      "Named “Red Alert”, “Klaxxon” and “Eject”. (Nova’s files)",
+      "Fixed: no record names them."
+     ],
+     [
+      "380 and 381",
+      "Named “Cloak Off” and “Cloak On”. (Nova’s files)",
+      "Fixed: no record names them."
+     ],
+     [
+      "390",
+      "Named “Airlock”. (Nova’s files)",
+      "Fixed: no record names it."
+     ],
+     [
+      "600 to 603",
+      "Main menu button sounds, named for a button going down, coming up, and two more (“start” and “end”). (Nova’s files)",
+      "Fixed: no record names them."
+     ],
+     [
+      "1000 to 1729",
+      "Escorts’ voices. Voice type N uses 1000 + 100 × N: +0 to +9 when they acknowledge an order, +10 to +19 when they pick a target, +20 to +29 after a victory. When one of those groups has an even number of sounds, each ship sticks to either the even-numbered or the odd-numbered ones; Nova uses this to give some governments both male and female voices.",
+      "[[gövt]] VoiceType `0` to `7`, chosen by the escort’s government (Bible). `1000` to `1007` makes every ship use the odd-numbered sounds, `2000` to `2007` the even-numbered."
+     ],
+     [
+      "10000 to 10034",
+      "Ambient sounds played while landed. (Nova’s files)",
+      "Named by [[spöb]] CustSndID, which can hold any `snd ` ID; `-1` for none."
+     ],
+     [
+      "any",
+      "A sound played by a set expression.",
+      "The `P` operator: `P205` plays `snd ` 205."
+     ]
+    ]
+   }
+  },
+  {
+   "title": "String lists (STR#)",
+   "paras": [
+    "A `STR#` is a numbered list of strings. Some fields pick one entry ([[sÿst]] Message counts from `1`); others name a whole list, and the game picks one of its strings at random."
+   ],
+   "table": {
+    "head": [
+     "IDs",
+     "What",
+     "Where the ID comes from"
+    ],
+    "rows": [
+     [
+      "128",
+      "Default pilot names offered for a new pilot. (Nova’s files)",
+      "Fixed."
+     ],
+     [
+      "134",
+      "Names of the legal status levels (Bible, Appendix II).",
+      "Fixed."
+     ],
+     [
+      "138",
+      "Names of the combat ratings (Bible, Appendix I).",
+      "Fixed."
+     ],
+     [
+      "150",
+      "Button labels, including the default Yes, No and OK for mission offers.",
+      "Fixed (Bible, in the [[cölr]] and [[mïsn]] sections)."
+     ],
+     [
+      "1000",
+      "Message buoy texts.",
+      "[[sÿst]] Message: the entry number, `1` and up; `-1` for none."
+     ],
+     [
+      "1100",
+      "Stellar object types.",
+      "Fixed (ResForge’s templates)."
+     ],
+     [
+      "2002",
+      "Several hundred interface strings, named “misc strings”. (Nova’s files)",
+      "Fixed."
+     ],
+     [
+      "3000 to 3002",
+      "Lines for the communications window, from ships (3000, 3001) and stellar objects (3002). (Nova’s files)",
+      "Fixed."
+     ],
+     [
+      "4000 to 4005",
+      "Commodity names: full names (4000), lower case (4001), short (4002), status bar labels for the six standard ones (4003), their base prices (4004), and status bar names for special commodities (4005). (Nova’s files)",
+      "Fixed. ResForge’s templates link [[mïsn]] cargo types to 4001."
+     ],
+     [
+      "5003",
+      "Calls for help from ships under attack. (Nova’s files)",
+      "Fixed."
+     ],
+     [
+      "7000 and up",
+      "Greetings from a government’s ships, ten to a list. Nova’s files also have 6999, named for traders, which would be government index `-1`: independent ships.",
+      "[[gövt]] ID + 6872 (ResForge’s templates)."
+     ],
+     [
+      "7100",
+      "Quotes a person can say in the communications window.",
+      "[[përs]] CommQuote: the entry number."
+     ],
+     [
+      "7101",
+      "Quotes a person can say over the radio, at the bottom of the screen.",
+      "[[përs]] HailQuote: the entry number."
+     ],
+     [
+      "7500 and up",
+      "Advice that ships of a [[düde]] give when hailed.",
+      "7500 + the low 12 bits of [[düde]] InfoTypes when its `0x4000` bit is set (Bible). ResForge’s template allows `0` to `499`."
+     ],
+     [
+      "8100 and 8101",
+      "Named “Commercials” and “Generic News”. (Nova’s files)",
+      "Fixed."
+     ],
+     [
+      "any from 128",
+      "News shown while a timed event runs.",
+      "[[crön]] GovtNewsStr1–4 and IndNewsStr. Nova’s own are 15000 and up."
+     ],
+     [
+      "any from 128",
+      "Names and subtitles for a mission’s special ships.",
+      "[[mïsn]] ShipNameID and ShipSubtitle. Nova’s own are 25000 and up."
+     ],
+     [
+      "any",
+      "A line a fleet broadcasts when it arrives; `#` in it becomes a random digit.",
+      "[[flët]] Quote."
+     ],
+     [
+      "any",
+      "A message shown when a set expression throws the player off a planet, or a new name for the player’s ship.",
+      "The `Q` and `T` set operators: `Q25046` uses `STR#` 25046."
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Patching single strings (STR )",
+   "paras": [
+    "To change one string of a built-in list without replacing the whole list, give a `STR ` resource (one string, type with a trailing space) the matching ID from this table. The Bible’s own example: `STR ` 9000 renames the first commodity. `STR ` and `STR#` are different types, so `STR ` 15000 doesn’t clash with the news list `STR#` 15000.",
+    "The Bible gives each range and, for greetings, how the range is split, but not which `STR#` each range patches. The notes below name the list in Nova’s own files that matches by name and size. Its example suggests that a range’s first ID replaces the list’s first string."
+   ],
+   "table": {
+    "head": [
+     "STR IDs",
+     "Strings replaced",
+     "Notes"
+    ],
+    "rows": [
+     [
+      "1000 to 2500",
+      "Message buoy texts",
+      "`STR#` 1000, which [[sÿst]] Message picks from."
+     ],
+     [
+      "5000 to 5511",
+      "Hail quotes",
+      "Nova’s list of these is `STR#` 7101 (“Hail Quotes”)."
+     ],
+     [
+      "7000 to 7063",
+      "Stellar object types",
+      "Nova’s list is `STR#` 1100 (“Stellar Types”)."
+     ],
+     [
+      "9000 and up",
+      "Commodity names",
+      "From the Bible’s example, which gives no end to the range. Nova’s full commodity names are `STR#` 4000."
+     ],
+     [
+      "9300 to 9305",
+      "Base prices of the six standard commodities",
+      "Nova’s list is `STR#` 4004 (“Base Prices”)."
+     ],
+     [
+      "9400 to 9405",
+      "Commodity abbreviations in the status bar",
+      "Nova’s files have two candidates: `STR#` 4002 (“Cargo Abbreviations”) and 4003 (“Status Cargo”, six strings). The Bible doesn’t say which."
+     ],
+     [
+      "10000 to 12559",
+      "Governments’ greetings in the communications window",
+      "Ten per government: 10000–10009 for government `-1` (independent), 10010–10019 for government index `0` (ID 128), and so on. Nova’s greeting lists are `STR#` 6999 and up."
+     ],
+     [
+      "15000 to 15511",
+      "People’s communications-window quotes",
+      "The entries of `STR#` 7100 that [[përs]] CommQuote picks."
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Icons, patterns and checksums (cicn, ppat, csüm)",
+   "paras": [
+    "These are rare in plug-ins, and the Bible says little about them."
+   ],
+   "table": {
+    "head": [
+     "Type and IDs",
+     "What",
+     "Where the ID comes from"
+    ],
+    "rows": [
+     [
+      "`cicn` 1000 and up",
+      "Smoke puffs for weapon trails, eight icons per set. They can be any size; smaller draws faster.",
+      "[[wëap]] SmokeSet N uses 1000 + 8 × N to 1007 + 8 × N (Bible). Nova’s own weapons use none and its files have no `cicn` in that range."
+     ],
+     [
+      "`cicn` 10000 to 10023, 15000 and 15001, 18000 and 18001, 20000",
+      "Colour icons from 16 × 16 to 60 × 40. (Nova’s files)",
+      "Fixed; the Bible doesn’t say what they’re for."
+     ],
+     [
+      "`ppat` 128 to 137",
+      "Ten colour patterns. (Nova’s files)",
+      "Fixed; the Bible doesn’t say what they’re for."
+     ],
+     [
+      "`csüm` 128",
+      "One 4-byte resource. (Nova’s files)",
+      "The Bible doesn’t mention it. Leave it alone."
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Dialogs (DITL and DLOG)",
+   "paras": [
+    "The Bible names no `DITL` or `DLOG` IDs, and Nova’s data files contain none. Our notes on the file format count `DLOG` among the editor leftovers some old plug-ins carry, and the game skips types it doesn’t use. Nothing in the sources says Nova reads either type from a plug-in, so don’t rely on dialog resources to change Nova’s windows; their backgrounds are the `PICT` resources above."
+   ]
+  },
+  {
+   "title": "Movies and music",
+   "paras": [
+    "Movies and music aren’t resources. They’re separate files beside the `.rez` files, found by name: first in the plug-ins folder, then in `Nova Files`, so a plug-in’s file wins. Nova’s own `Nova Files` hold the music, `Nova Music.mp3`, and four short movies, `Race 1.mov` to `Race 4.mov`, for the bar’s racing game. Those four are named by [[dësc]] 32760 to 32763, in the range of description IDs the Bible marks as reserved."
+   ],
+   "table": {
+    "head": [
+     "Where",
+     "What",
+     "Notes"
+    ],
+    "rows": [
+     [
+      "[[dësc]] MovieFile",
+      "A QuickTime movie shown with the description, before the text unless Flags bit `0x0001` puts it after.",
+      "Bit `0x0002` plays it at double size; bit `0x0004` blanks the background and fades the screen before and after. The name has room for 31 characters. A [[chär]]’s intro text, a mission briefing or any other description can carry one."
+     ],
+     [
+      "[[shïp]] MovieFile",
+      "A movie shown in the shipyard in place of the ship’s picture, looping while that ship is selected.",
+      "Nova’s own ships don’t use it."
+     ],
+     [
+      "`Nova Music.mp3`",
+      "The game’s music.",
+      "In Nova’s files; a plug-in’s file of the same name wins."
+     ],
+     [
+      "`Race 1.mov` to `Race 4.mov`",
+      "The bar’s racing game.",
+      "In Nova’s files, named by [[dësc]] 32760 to 32763."
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes",
+   "paras": [
+    "Numbering a picture from the record’s index instead of its ID. Outfit 128’s picture is `PICT` 6000, not 5872; the offsets in this page are added to the ID.",
+    "Replacing a whole `STR#` list to change one string. Another plug-in that does the same wins or loses by load order; patch the one string with `STR ` instead.",
+    "Expecting a sprite’s ID to matter. Moving an `rlëD` to a new ID does nothing until the [[spïn]] or [[shän]] that names it is changed to match.",
+    "Putting the folder in a movie name. Movie fields hold a file name only, and the file must sit in `Nova Files` or the plug-ins folder."
+   ]
+  }
+ ]
+}

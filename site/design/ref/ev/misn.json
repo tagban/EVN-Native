@@ -1,0 +1,1308 @@
+{
+ "type": "mïsn",
+ "title": "Mission",
+ "about": "A job the player can take: where it’s offered, where he goes, what he carries, which ships he meets and what he gets.",
+ "summary": [
+  "A mission is offered at a stellar’s mission computer or bar, or by a [[përs]] ship, when its conditions hold: the place, mission bits, legal record, combat rating and a random chance. The record’s name is the mission’s title in the list; its offer text is the [[dësc]] at ID + 3872.",
+  "Once accepted, a mission can send the player to a destination and back, give him special cargo, create special ships with a goal (destroy, disable, board, escort, observe, rescue or chase off) and add auxiliary ships for atmosphere. It ends with pay, a legal-record change and mission bits set or cleared.",
+  "Mission bits are how missions build stories: each can need bits set or clear before it’s offered, and set or clear bits when it succeeds or fails. Ships, outfits, people, systems and disasters can test the same bits. The player can hold up to 8 missions at once (`MaxSimultaneousMissions`)."
+ ],
+ "size": 82,
+ "ids": {
+  "first": 128,
+  "last": 383,
+  "count": 256,
+  "text": "EV allows 256 missions (`MaxMissions`), IDs 128 to 383, and offer texts 4000–4255 follow them. EV 1.0.5 uses 128–243."
+ },
+ "linked": [
+  {
+   "type": "dësc",
+   "id": "ID + 3872",
+   "what": "the offer text (4000 for mission 128)"
+  },
+  {
+   "type": "dësc",
+   "id": "BriefText, QuickBrief, LoadCargText, DropCargText, CompText, FailText",
+   "what": "the other texts, by ID"
+  },
+  {
+   "type": "STR#",
+   "id": "4000, entry CargoType + 1",
+   "what": "the cargo’s name; patch with `STR ` 9000 + CargoType"
+  },
+  {
+   "type": "STR#",
+   "id": "ShipNameID",
+   "what": "names for the special ships"
+  },
+  {
+   "type": "përs",
+   "id": "any person whose LinkMission is this ID",
+   "what": "a ship that offers it"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Offered at",
+   "label": "AvailStel",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ],
+    [
+     5000,
+     5999,
+     "sÿst",
+     -4872
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "any inhabited stellar"
+    ],
+    [
+     "128–1627",
+     "this [[spöb]], by ID"
+    ],
+    [
+     "5000 + n",
+     "a stellar in a system next to system n (n counts from 0: 5000 is [[sÿst]] 128)"
+    ],
+    [
+     "9999",
+     "see the description"
+    ],
+    [
+     "10000 + n",
+     "a stellar of government n (n counts from 0: 10000 is [[gövt]] 128)"
+    ],
+    [
+     "15000 + n",
+     "a stellar of an ally of government n"
+    ],
+    [
+     "20000 + n",
+     "a stellar of anyone but government n"
+    ],
+    [
+     "25000 + n",
+     "a stellar of an enemy of government n"
+    ]
+   ],
+   "desc": "Where the mission can be offered. `9999` is inside the Bible’s range for government codes but works out to government −1; going by the sum it means independent ones, and EV’s own missions use it often."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Needs bit",
+   "label": "AvailBitSet",
+   "values": [
+    [
+     "-1",
+     "no bit"
+    ],
+    [
+     "0–255",
+     "this bit must be set"
+    ],
+    [
+     "1000–1255",
+     "bit (value − 1000) must be clear"
+    ]
+   ],
+   "desc": "A mission bit that must be set before the mission is offered, or with 1000 added, one that must be clear. See the bits topic for how missions chain."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Offered in",
+   "label": "AvailLoc",
+   "values": [
+    [
+     "0",
+     "the mission computer"
+    ],
+    [
+     "1",
+     "the bar"
+    ],
+    [
+     "2",
+     "the Bible: both; EV’s data: offered by a person’s ship"
+    ]
+   ],
+   "desc": "Where on the stellar the mission appears. The Bible says `2` offers it in both places, but EV 1.0.5 uses `2` only for missions that [[përs]] ships offer (their `LinkMission`), which have no stellar of their own; treat `2` as “offered by a ship”."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Needs record",
+   "label": "AvailRecord",
+   "values": [
+    [
+     "0",
+     "ignored"
+    ],
+    [
+     "1 and up",
+     "record at least this good"
+    ],
+    [
+     "-1 to -31999",
+     "record at least this bad"
+    ],
+    [
+     "-32000",
+     "this stellar is under the player’s rule"
+    ],
+    [
+     "-32001",
+     "at least one stellar is under the player’s rule"
+    ]
+   ],
+   "desc": "The player’s legal record in the current system that the mission needs. `0` ignores it. A positive value is a minimum good record; a negative value demands at least that much evil. The Bible doesn’t say whether this counts raw points or steps of the legal scale; EV’s own values (1, 4, 64, 256, 1024) match the scale’s steps."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Needs rating",
+   "label": "AvailRating",
+   "values": [
+    [
+     "-1",
+     "ignored"
+    ],
+    [
+     "0 and up",
+     "at least this many kills"
+    ]
+   ],
+   "desc": "The combat rating the player needs, counted in kills (the crew of every ship he has destroyed), or `-1` to ignore. The named ratings start at 1, 100, 200, 400 and double up to 25,600."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Chance",
+   "label": "AvailRandom",
+   "values": [
+    [
+     "100",
+     "always offered when allowed"
+    ],
+    [
+     "1–99",
+     "offered this percent of the time"
+    ]
+   ],
+   "desc": "The percent chance the mission is on offer. EV rolls again each time the player arrives in a system. `100` means always."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Destination",
+   "label": "TravelStel",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no destination"
+    ],
+    [
+     "-2",
+     "a random inhabited stellar"
+    ],
+    [
+     "-3",
+     "a random uninhabited planet"
+    ],
+    [
+     "128–1627",
+     "this [[spöb]], by ID"
+    ],
+    [
+     "9999",
+     "see the description"
+    ],
+    [
+     "10000 + n",
+     "a random stellar of government n (n counts from 0: 10000 is [[gövt]] 128)"
+    ],
+    [
+     "15000 + n",
+     "a random stellar of an ally of government n"
+    ],
+    [
+     "20000 + n",
+     "a random stellar of anyone but government n"
+    ],
+    [
+     "25000 + n",
+     "a random stellar of an enemy of government n"
+    ]
+   ],
+   "desc": "Where the player must go during the mission, shown as `<DST>` and `<DSY>` in the texts. `9999` is inside the Bible’s range for government codes but works out to government −1; going by the sum it means independent ones, and EV’s own missions use it often."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Return to",
+   "label": "ReturnStel",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no return stellar"
+    ],
+    [
+     "-2",
+     "a random inhabited stellar"
+    ],
+    [
+     "-3",
+     "a random uninhabited stellar"
+    ],
+    [
+     "-4",
+     "the stellar where the mission was accepted"
+    ],
+    [
+     "128–1627",
+     "this [[spöb]], by ID"
+    ],
+    [
+     "10000 + n",
+     "a random stellar of government n (n counts from 0: 10000 is [[gövt]] 128)"
+    ],
+    [
+     "15000 + n",
+     "a random stellar of an ally of government n"
+    ],
+    [
+     "20000 + n",
+     "a random stellar of anyone but government n"
+    ],
+    [
+     "25000 + n",
+     "a random stellar of an enemy of government n"
+    ]
+   ],
+   "desc": "Where the player must go to finish the mission and be paid, shown as `<RST>` and `<RSY>`. The Bible gives the government codes from 10000 here, not 9999, but EV’s own missions use 9999 too. One EV mission (228) has `-5`, which the Bible doesn’t list."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Cargo",
+   "label": "CargoType",
+   "values": [
+    [
+     "-1",
+     "no cargo"
+    ],
+    [
+     "0–63",
+     "this cargo type"
+    ],
+    [
+     "1000",
+     "one of the trade goods 0–5, at random"
+    ]
+   ],
+   "desc": "The special cargo carried, by its place in the cargo list: entry CargoType + 1 of `STR#` 4000 names it, as `<CT>`. 0–5 are the six trade goods; EV’s own missions use 6 and up for mission cargo such as passengers and documents."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Cargo amount",
+   "label": "CargoQty",
+   "values": [
+    [
+     "-1",
+     "no cargo"
+    ],
+    [
+     "0 and up",
+     "exactly this many tons"
+    ],
+    [
+     "-2 and below",
+     "about abs(value) tons, give or take 50%"
+    ]
+   ],
+   "desc": "Tons of cargo, shown as `<CQ>`. EV’s own missions use `0` for cargo that takes no space, such as passengers."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Pick up",
+   "label": "PickupMode",
+   "values": [
+    [
+     "-1",
+     "no cargo"
+    ],
+    [
+     "0",
+     "when the mission starts"
+    ],
+    [
+     "1",
+     "at the destination"
+    ],
+    [
+     "2",
+     "when the player boards a special ship"
+    ]
+   ],
+   "desc": "When the cargo comes aboard. One EV mission (224) has `5`, which the Bible doesn’t list."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Drop off",
+   "label": "DropoffMode",
+   "values": [
+    [
+     "-1",
+     "no cargo"
+    ],
+    [
+     "0",
+     "at the destination"
+    ],
+    [
+     "1",
+     "at the return stellar, when the mission ends"
+    ]
+   ],
+   "desc": "Where the cargo leaves the ship. Don’t pick up and drop off at the same place; the Bible warns EV misbehaves."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Contraband for",
+   "label": "ScanGovt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "legal cargo"
+    ]
+   ],
+   "desc": "A government that treats the cargo as illegal, or `-1`. If a ship of that government scans the player, or a ship of any government that isn’t its enemy, he takes that government’s `SmugPenalty`."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Fails if scanned",
+   "label": "FailIfScan",
+   "values": [
+    [
+     "0",
+     "scans don’t fail it"
+    ],
+    [
+     "nonzero",
+     "fails when scanned"
+    ]
+   ],
+   "desc": "`0`: being scanned doesn’t end the mission. Anything else: the mission fails when the player is caught. EV’s own data has `-1` in a few missions, which counts as nonzero."
+  },
+  {
+   "at": 28,
+   "kind": "int32",
+   "name": "Pay",
+   "label": "PayVal",
+   "refs": [
+    [
+     -10255,
+     -10128,
+     "gövt",
+     -10000,
+     {
+      "times": -1
+     }
+    ],
+    [
+     -20255,
+     -20128,
+     "oütf",
+     -20000,
+     {
+      "times": -1
+     }
+    ],
+    [
+     -30255,
+     -30128,
+     "oütf",
+     -30000,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "0",
+     "nothing"
+    ],
+    [
+     "1 and up",
+     "this many credits"
+    ],
+    [
+     "-10128 to -10255",
+     "a clean legal record with the [[gövt]] of that ID"
+    ],
+    [
+     "-20128 to -20255",
+     "the [[oütf]] of that ID, on success"
+    ],
+    [
+     "-30128 to -30255",
+     "the [[oütf]] of that ID, as soon as the mission starts"
+    ]
+   ],
+   "desc": "What the player gets for success, at the return stellar. Item codes are minus the outfit ID with 20000 or 30000 in front: `-20166` gives [[oütf]] 166 on success, and `-30167` gives outfit 167 when the mission starts."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Special ships",
+   "label": "ShipCount",
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "0–31",
+     "this many"
+    ]
+   ],
+   "desc": "How many special ships the mission creates, or `-1` for none."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Special ships’ system",
+   "label": "ShipSyst",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "the system where the mission was accepted"
+    ],
+    [
+     "-2",
+     "a random system"
+    ],
+    [
+     "-3",
+     "the destination’s system"
+    ],
+    [
+     "-4",
+     "the return stellar’s system"
+    ],
+    [
+     "-5",
+     "a system next to the one where it was accepted"
+    ],
+    [
+     "-6",
+     "wherever the player is: they follow him"
+    ],
+    [
+     "128–1127",
+     "this [[sÿst]], by ID"
+    ],
+    [
+     "9999",
+     "by the sum, an independent system"
+    ],
+    [
+     "10000 + n",
+     "a system of government n (n counts from 0: 10000 is [[gövt]] 128)"
+    ],
+    [
+     "15000 + n",
+     "a system of an ally of government n"
+    ],
+    [
+     "20000 + n",
+     "a system of anyone but government n"
+    ],
+    [
+     "25000 + n",
+     "a system of an enemy of government n"
+    ]
+   ],
+   "desc": "Where the special ships appear. The Bible lists government codes here too, though EV’s own missions don’t use them."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Special ships’ dude",
+   "label": "ShipDude",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The [[düde]] the special ships are made from, by ID. Use a dude with ordinary ships only; the Bible warns that one bringing fleets confuses EV."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Goal",
+   "label": "ShipGoal",
+   "values": [
+    [
+     "-1",
+     "nothing in particular"
+    ],
+    [
+     "0",
+     "destroy them all"
+    ],
+    [
+     "1",
+     "disable them without destroying them"
+    ],
+    [
+     "2",
+     "board them"
+    ],
+    [
+     "3",
+     "escort them: keep them alive"
+    ],
+    [
+     "4",
+     "observe them: be in their system"
+    ],
+    [
+     "5",
+     "rescue them: they start disabled and must be boarded"
+    ],
+    [
+     "6",
+     "chase them off: destroy them, or make them flee the system"
+    ]
+   ],
+   "desc": "What the player must do to the special ships."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Behaviour",
+   "label": "ShipBehav",
+   "values": [
+    [
+     "-1",
+     "their normal AI"
+    ],
+    [
+     "0",
+     "always attack the player"
+    ],
+    [
+     "1",
+     "protect the player"
+    ],
+    [
+     "9",
+     "jump in together after a short delay"
+    ],
+    [
+     "10",
+     "jump in and attack the player"
+    ],
+    [
+     "11",
+     "jump in and protect the player"
+    ]
+   ],
+   "desc": "How the special ships act, on top of their AI."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Ship names",
+   "label": "ShipNameID",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "normal names"
+    ]
+   ],
+   "desc": "A `STR#` list to name the special ships from, shown as `<SN>`, or `-1` for their normal names. EV’s own lists are 10000–10018. The names are picked when the mission is accepted, so `<SN>` doesn’t work in the offer text."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Success bit",
+   "label": "CompBitSet",
+   "values": [
+    [
+     "-1",
+     "no bit"
+    ],
+    [
+     "0–255",
+     "set this bit"
+    ],
+    [
+     "1000–1255",
+     "clear bit (value − 1000)"
+    ]
+   ],
+   "desc": "A mission bit to set on success, or with 1000 added, to clear."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Reward government",
+   "label": "CompGovt",
+   "refs": [
+    [
+     0,
+     127,
+     "gövt",
+     128
+    ],
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no record change"
+    ]
+   ],
+   "desc": "The government whose record changes when the mission succeeds, or `-1`. The Bible gives the range as 0–127, an index, but most of EV 1.0.5’s missions name the government by ID (128, 129, 142…) and a few use 0 or 1; the sources don’t settle which EV expects."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Reward",
+   "label": "CompReward",
+   "desc": "How much the player’s record with `CompGovt` changes on success. If the mission fails, that government takes away half this amount."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Failure bit",
+   "label": "FailBitSet",
+   "values": [
+    [
+     "-1",
+     "no bit"
+    ],
+    [
+     "0–255",
+     "set this bit"
+    ],
+    [
+     "1000–1255",
+     "clear bit (value − 1000)"
+    ]
+   ],
+   "desc": "A mission bit to set when the mission fails, or with 1000 added, to clear."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Briefing",
+   "label": "BriefText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Shown when the player accepts the mission. EV’s own briefings are 5000 + the mission’s index. A [[dësc]] ID, or `-1` for none. The Bible advises IDs of 5000 and up, clear of the reserved ranges; mission tags like `<DST>` work in all of them."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Quick briefing",
+   "label": "QuickBrief",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Shown when the player asks for the mission briefing during play. EV’s own are 6000 + index. A [[dësc]] ID, or `-1`."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Loading text",
+   "label": "LoadCargText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Shown when the cargo is loaded at a stellar. A [[dësc]] ID, or `-1`."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Unloading text",
+   "label": "DropCargText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Shown when the cargo is unloaded at a stellar. Despite the name, nothing is jettisoned. A [[dësc]] ID, or `-1`."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Success text",
+   "label": "CompText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Shown at the return stellar when the mission succeeds. EV’s own are 7000 + index. A [[dësc]] ID, or `-1`."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Failure text",
+   "label": "FailText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Shown at the return stellar when the mission has failed. A [[dësc]] ID, or `-1`."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Time limit",
+   "label": "TimeLimit",
+   "values": [
+    [
+     "-1",
+     "no limit"
+    ],
+    [
+     "1 and up",
+     "this many days"
+    ]
+   ],
+   "desc": "Days the player has, shown as `<DL>`, or `-1` for no limit."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Can abort",
+   "label": "CanAbort",
+   "values": [
+    [
+     "0",
+     "can’t be aborted"
+    ],
+    [
+     "nonzero",
+     "can be aborted"
+    ]
+   ],
+   "desc": "`0`: the player can’t abort the mission and must reach the return stellar to be rid of it. Anything else: he can abort it at any time, and it also drops out as soon as it fails. EV’s own data has `-1` in a few missions."
+  },
+  {
+   "at": 68,
+   "kind": "unused",
+   "name": "Unused",
+   "label": "Unused",
+   "size": 2,
+   "desc": "Not used. EV’s own missions have `-1` or `0` here."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Needs bit clear",
+   "label": "AvailBitClr",
+   "values": [
+    [
+     "-1",
+     "no bit"
+    ],
+    [
+     "0–255",
+     "this bit must be clear"
+    ]
+   ],
+   "desc": "A mission bit that must be clear for the mission to be offered, or `-1`. It does the same as `AvailBitSet` with 1000 added, so a mission can test two bits."
+  },
+  {
+   "at": 72,
+   "kind": "int16",
+   "name": "Extra ships",
+   "label": "AuxShipCount",
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "1–31",
+     "this many"
+    ]
+   ],
+   "desc": "How many auxiliary ships to add, or `-1` for none. They are ordinary ships with no goal, there for atmosphere."
+  },
+  {
+   "at": 74,
+   "kind": "int16",
+   "name": "Extra ships’ dude",
+   "label": "AuxShipDude",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The [[düde]] the auxiliary ships are made from, by ID."
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Extra ships’ system",
+   "label": "AuxShipSyst",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ],
+    [
+     5000,
+     5999,
+     "sÿst",
+     -4872
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "whatever system the player is in"
+    ],
+    [
+     "-2",
+     "the destination’s system"
+    ],
+    [
+     "-3",
+     "the return stellar’s system"
+    ],
+    [
+     "128–1127",
+     "this [[sÿst]], by ID"
+    ],
+    [
+     "5000 + n",
+     "system n (counting from 0) or any next to it"
+    ],
+    [
+     "9999",
+     "see the description"
+    ],
+    [
+     "10000 + n",
+     "any system of government n (n counts from 0: 10000 is [[gövt]] 128)"
+    ],
+    [
+     "15000 + n",
+     "any system of an ally of government n"
+    ],
+    [
+     "20000 + n",
+     "any system of anyone but government n"
+    ],
+    [
+     "25000 + n",
+     "any system of an enemy of government n"
+    ]
+   ],
+   "desc": "Where the auxiliary ships go. EV’s own missions also use `-6`, as for special ships, and `0` in missions with no auxiliary ships; the Bible lists neither here. `9999` is inside the Bible’s range for government codes but works out to government −1; going by the sum it means independent ones, and EV’s own missions use it often."
+  },
+  {
+   "at": 78,
+   "kind": "int16",
+   "name": "Success bit 2",
+   "label": "CompBitSet2",
+   "values": [
+    [
+     "-1",
+     "no bit"
+    ],
+    [
+     "0–255",
+     "set this bit"
+    ],
+    [
+     "1000–1255",
+     "clear bit (value − 1000)"
+    ]
+   ],
+   "desc": "A second bit to set or clear on success; it works like `CompBitSet`."
+  },
+  {
+   "at": 80,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "bits": [
+    [
+     "0x0001",
+     "Auto-abort",
+     "The mission aborts itself as soon as it’s accepted, and its success bits are set as it does. Useful for creating special ships, or setting bits from a bar offer."
+    ],
+    [
+     "0x0002",
+     "No red arrows",
+     "The map doesn’t mark the destinations in red."
+    ],
+    [
+     "0x0004",
+     "Can’t refuse",
+     "The offer has no way to say no."
+    ],
+    [
+     "0x0008",
+     "Not listed",
+     "Not in the Bible and unused in EV’s own data."
+    ],
+    [
+     "0x0010",
+     "Endless extra ships",
+     "Auxiliary ships keep coming back."
+    ],
+    [
+     "0x0020",
+     "Take back item",
+     "An item given at the start (pay code −30128…) is removed if the mission fails or is aborted."
+    ],
+    [
+     "0x0040",
+     "Abort penalty",
+     "Aborting costs the player five times `CompReward` with `CompGovt`."
+    ],
+    [
+     "0x0080",
+     "Jettison penalty",
+     "Meant to punish dumping the cargo in space everywhere; the Bible says EV ignores it."
+    ],
+    [
+     "0x0100",
+     "Green arrow",
+     "The map in the first briefing marks the destination with a green arrow."
+    ],
+    [
+     "0x0200",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0400",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0800",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x1000",
+     "Critical",
+     "Offered ahead of all others in the bar."
+    ],
+    [
+     "0x2000",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x4000",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x8000",
+     "Not listed",
+     "Unused."
+    ]
+   ],
+   "desc": "Extra behaviour; add the bits together. The Bible says these last fields were added late, after many of EV’s missions were written."
+  }
+ ],
+ "mistakes": [
+  "Not setting a bit on success that stops the mission being offered again. Without one, the player can repeat it forever.",
+  "Using `<SN>` in the offer text. Special ships are named only when the mission is accepted.",
+  "Giving government codes the government’s ID: 10128 for government 128. The code adds the government’s place in the list, so 10000.",
+  "Picking up and dropping off cargo at the same place.",
+  "Pointing `ShipDude` or `AuxShipDude` at a dude that brings fleets. Missions need single-ship dudes.",
+  "Leaving `CanAbort` at `0` on a mission that can fail. The player then has to fly to the return stellar to get rid of it.",
+  "Forgetting that `ScanGovt` also catches the player with ships of every government that isn’t its enemy, not just its own.",
+  "Setting `AvailLoc` to `2` to offer a mission at both the computer and the bar. EV’s own data uses `2` only for missions offered by [[përs]] ships, and Nova reads it that way."
+ ],
+ "notes": [
+  "Mission texts can carry tags EV fills in: `<DSY>` and `<DST>` the destination system and stellar, `<RSY>` and `<RST>` the return system and stellar, `<CT>` and `<CQ>` the cargo and its tons, `<DL>` the deadline, `<PN>` the player’s name, `<PSN>` his ship’s name, `<OSN>` the name of the ship that offers it (only when a ship offers the mission) and `<SN>` the special ships’ name.",
+  "The four government codes appear in several fields and also in [[flët]] and [[përs]]. They count governments from 0, not by ID: 10000 + n is government n’s, 15000 + n its allies’, 20000 + n anyone’s but its, and 25000 + n its enemies’."
+ ],
+ "port": [
+  "Most fields keep their offsets in Nova’s mïsn: places, record, rating, chance, cargo, pick-up and drop-off, special and auxiliary ships, goal, names, reward, texts and time limit. Government codes keep their values. `CanAbort` becomes `1` or `0`.",
+  "Mission bits become expressions. `AvailBitSet` and `AvailBitClr` make `AvailableOn` (`bN`, `!bN`, joined by `&`); `CompBitSet` and `CompBitSet2` make `OnSuccess`; `FailBitSet` makes `OnFailure`; and with the auto-abort flag the success bits go into `OnAbort` too.",
+  "Item pay codes, which mean something else in Nova, become pay `0` with `gN` in `OnSuccess` (−20128…) or `OnAccept` (−30128…). With flag `0x0020`, an item given at the start is taken back with `dN` in `OnFailure` and `OnAbort`. Clean-record pay (−10128…) and credits carry over.",
+  "`ShipBehav` 9, 10 and 11 become −1, 0 and 1 with Nova’s special-ship start set to “jump in”. `ScanGovt` becomes the government’s scan mask. Cargo amounts of −2 and less are scaled by 4/3, as the TCs did.",
+  "Flags carry over except `0x0020` and `0x1000`: Nova’s `0x0020` is “fails if scanned” and is set from `FailIfScan`, and Nova has no critical flag. `CompGovt` is copied unchanged for EV, so a mission with `0` or `1` there names no government in Nova. `AvailLoc` 2 stays 2, which Nova reads as offered by a [[përs]].",
+  "Offer texts keep their IDs (dësc 4000–4255)."
+ ]
+}

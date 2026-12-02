@@ -1,0 +1,98 @@
+{
+ "type": "jünk",
+ "title": "Special commodity",
+ "about": "A trade good sold at one stellar and bought at one other.",
+ "summary": [
+  "Beyond EV’s six standard commodities, a jünk is a specialty good with one place to buy it and one place to sell it. It gives traders a route to discover: pick it up where it’s cheap, haul it to the one world that wants it.",
+  "Its names don’t live in the record. The trade screen and the status display take them from string lists, one entry per jünk, which plug-ins change through `STR ` patches."
+ ],
+ "size": 8,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "The Bible gives no limit for this type. Its string patches cover 128 commodities (`STR ` 8000–8127 and 8200–8327), which fits IDs 128 to 255. EV 1.0.5 has 19, IDs 128–146."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "4006, entry ID − 127 (counting from 1)",
+   "what": "its lowercase name; patch with `STR ` 8200 + (ID − 128)"
+  },
+  {
+   "type": "STR#",
+   "id": "4005, entry ID − 127 (counting from 1)",
+   "what": "its abbreviation; patch with `STR ` 8000 + (ID − 128)"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Sold at",
+   "label": "SoldAt",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "desc": "The stellar whose commodity exchange sells this good to the player, by [[spöb]] ID (128 and up), not by its place in the list."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Bought at",
+   "label": "BoughtAt",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nowhere buys it"
+    ]
+   ],
+   "desc": "The stellar that buys this good from the player, by [[spöb]] ID, or `-1` for nowhere. EV’s own breeding good (jünk 143) is bought nowhere."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Base price",
+   "label": "BasePrice",
+   "desc": "The good’s average price in credits. The Bible says it works much like the base prices of the six standard commodities, which EV keeps in `STR#` 4004. EV’s own specialty goods run from 8 to 680."
+  },
+  {
+   "at": 6,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "Control bits. Only one is defined; the Bible says the rest are unused, so leave them clear.",
+   "bits": [
+    [
+     "0x0001",
+     "Multiplies",
+     "Once in the player’s hold, the good breeds: its tonnage grows on its own."
+    ]
+   ]
+  }
+ ],
+ "mistakes": [
+  "Pointing `SoldAt` or `BoughtAt` at a stellar’s place in the list (0, 1, 2…) as many EV fields do. These two take the [[spöb]]’s ID, 128 and up.",
+  "Selling and buying it at the same stellar, which gives the player no trade run.",
+  "Forgetting the names. Without entries in `STR#` 4005 and 4006, or `STR ` patches 8000 + n and 8200 + n (n = ID − 128), the good has no name to show.",
+  "Replacing a whole `STR#` list to name a new good. Two plug-ins that replace the same list can’t both win; a `STR ` patch per name avoids the clash.",
+  "Setting the multiply flag on an ordinary good. Its tonnage keeps rising in the hold."
+ ],
+ "port": [
+  "`SoldAt` becomes the first of Nova’s eight cheap stellars (offset 0) and `BoughtAt` the first of its eight dear ones (offset 16); the other slots stay as the TC has them, or `-1` in a new record. `BasePrice` and `Flags` go to offsets 32 and 34; Nova’s `0x0001` also means the good multiplies in the hold.",
+  "The names go into the record (n = ID − 128): the lowercase name from `STR ` 8200 + n, else the plug-in’s `STR#` 4006, and the abbreviation from 8000 + n, else `STR#` 4005. A new good with neither uses the resource’s name, lowercased for the first. A patched name for one of the TC’s goods that the plug-in has no record for is written into the TC’s record."
+ ]
+}

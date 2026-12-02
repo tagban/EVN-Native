@@ -1530,26 +1530,28 @@ static void open_folder(const char* path)
         rt_log("[shell] cannot open %s: %s\n", url, SDL_GetError());
 }
 
-/* the plug-ins' names, without .rez or .zip, as lines that fit in w: what does not fit is counted */
-static void name_lines(TFont* f, int w, char lines[2][256])
+/* the plug-ins' names, without .rez, .zip, .evn, .evo or .ev, as up to two lines (nlines) that fit in w: what does not
+ * fit is counted on the last */
+static void name_lines(TFont* f, int w, char lines[2][256], int nlines)
 {
     lines[0][0] = lines[1][0] = 0;
-    int line = 0, shown = 0, total = ed_count(ed.chosen);
+    int line = 0, shown = 0, total = ed_count(ed.chosen), last = nlines - 1;
     for (int i = 0; i < ed.navail; ++i)
     {
         if (!ed.chosen[i])
             continue;
         char nm[256];
         snprintf(nm, sizeof nm, "%s", ed.avail[i]);
-        size_t len = strlen(nm);
-        if (len > 4 && (!strcasecmp(nm + len - 4, ".rez") || !strcasecmp(nm + len - 4, ".zip")))
-            nm[len - 4] = 0;
-        for (; line < 2; ++line)
+        char* dot = strrchr(nm, '.');
+        if (dot && dot != nm && (!strcasecmp(dot, ".rez") || !strcasecmp(dot, ".zip") || !strcasecmp(dot, ".evn")
+                || !strcasecmp(dot, ".evo") || !strcasecmp(dot, ".ev")))
+            *dot = 0;
+        for (; line < nlines; ++line)
         {
             char try_[600];
             snprintf(try_, sizeof try_, "%s%s%s", lines[line], lines[line][0] ? ", " : "", nm);
             char more[32] = "";
-            if (line == 1 && shown + 1 < total)
+            if (line == last && shown + 1 < total)
                 snprintf(more, sizeof more, " +%d", total - shown - 1);
             char with[640];
             snprintf(with, sizeof with, "%s%s", try_, more);
@@ -1560,13 +1562,13 @@ static void name_lines(TFont* f, int w, char lines[2][256])
                 break;
             }
         }
-        if (line >= 2)
+        if (line >= nlines)
             break;
     }
     if (shown < total)
     {
-        size_t l = strlen(lines[1]);
-        snprintf(lines[1] + l, sizeof lines[1] - l, " +%d", total - shown);
+        size_t l = strlen(lines[last]);
+        snprintf(lines[last] + l, sizeof lines[last] - l, " +%d", total - shown);
     }
 }
 
@@ -1578,33 +1580,41 @@ static void button_off(int x, int y, int w, int h, const char* label)
     text_center(f, x + 3, y + 3, w - 6, h - 6, label, sh.btn_grey);
 }
 
-/* the main menu: the plug-ins loaded, beside Open Pilot (art 344,464), in the colors of the pilot's
- * details under the buttons */
-static void plugins_plate(int ax, int ay)
+/* the main menu: the plug-ins loaded, as one row under the left of the menu's art, level with
+ * Settings and Controls under its right, so it keeps off the menu's own buttons (a TC's or a
+ * plug-in's art puts them anywhere). left: the art's left; bottom: the screen's; stop: where
+ * Settings starts. */
+static void plugins_plate(int left, int bottom, int stop)
 {
+    int m = R(8), bh = R(24), y = bottom - m - bh, x = left + m;
+    int lw = R(124), uw = R(80), buttons = ed.on ? m + lw + m + uw : 0;
+    int w = stop - m - buttons - x;
+    if (w > R(440))
+        w = R(440);
+    if (w < R(120))
+        return;
     /* dark red, a little see-through, in a bright red line, the text bright red: the menu's two
      * colors (cölr 128's, so a plug-in's or a TC's own) */
-    int x = ax + 104, y = ay + 450, w = 232, h = ed.on ? 90 : 56;
     uint32_t dark = (sh.menu2 >> 1) & 0x7F7F7F, line = sh.menu1;
-    fill(x, y, w, h, dark, 200);
-    fill(x, y, w, 1, line, 230), fill(x, y + h - 1, w, 1, line, 230);
-    fill(x, y + 1, 1, h - 2, line, 230), fill(x + w - 1, y + 1, 1, h - 2, line, 230);
+    fill(x, y, w, bh, dark, 200);
+    fill(x, y, w, 1, line, 230), fill(x, y + bh - 1, w, 1, line, 230);
+    fill(x, y + 1, 1, bh - 2, line, 230), fill(x + w - 1, y + 1, 1, bh - 2, line, 230);
     TFont* f = tfont(sh.menu_font, sh.menu_font_sz + 1, 0);
     TFont* fb = tfont(sh.menu_font, sh.menu_font_sz + 1, 1);
-    int lh = f->ascent + f->descent + 2;
-    text_at(fb, x + 8, y + 6, "Plug-ins:", sh.menu1);
+    int ty = y + (bh - f->ascent - f->descent) / 2, tx = x + R(8);
+    text_at(fb, tx, ty, "Plug-ins:", sh.menu1);
+    tx += text_w(fb, "Plug-ins:") + R(6);
     char lines[2][256];
-    name_lines(f, w - 22, lines);
-    text_at(f, x + 14, y + 6 + lh, ed_count(ed.chosen) ? lines[0] : "None", sh.menu1);
-    if (lines[1][0])
-        text_at(f, x + 14, y + 6 + 2 * lh, lines[1], sh.menu1);
+    name_lines(f, x + w - R(8) - tx, lines, 1);
+    text_at(f, tx, ty, ed_count(ed.chosen) ? lines[0] : "None", sh.menu1);
     if (!ed.on)
         return;
-    button(W_PLUG_LOAD, x + 8, y + h - 30, 128, 22, "Load Plug-ins", 1);
+    int bx = x + w + m;
+    button(W_PLUG_LOAD, bx, y, lw, bh, "Load Plug-ins", 1);
     if (ed_count(ed.chosen))
-        button(W_PLUG_UNLOAD, x + 144, y + h - 30, 80, 22, "Unload", 1);
+        button(W_PLUG_UNLOAD, bx + lw + m, y, uw, bh, "Unload", 1);
     else
-        button_off(x + 144, y + h - 30, 80, 22, "Unload");
+        button_off(bx + lw + m, y, uw, bh, "Unload");
 }
 
 #define PL_PER_PAGE 10
@@ -1728,12 +1738,15 @@ static void compose(void)
     }
     else if (sh.screen == SCR_MENU)
     {
-        /* the main menu's art (1024 x 768, centered): its bottom right corner */
-        int ax = fx + (w - 1024) / 2, ay = h > 768 ? (h - 768) / 2 : 0, bw = R(92);
-        int right = ax + 1024 < fx + w ? ax + 1024 : fx + w, bottom = ay + 768 < h ? ay + 768 : h;
+        /* the main menu's art (1024 x 768, centered): one row at the screen's bottom (below the art,
+         * when the screen is taller), Settings and Controls under its right edge, the plug-ins under
+         * its left, out of the way of the art (a TC's runs right down to its bottom) */
+        int ax = fx + (w - 1024) / 2, bw = R(92);
+        int left = ax > fx ? ax : fx;
+        int right = ax + 1024 < fx + w ? ax + 1024 : fx + w, bottom = h;
         button(W_SETTINGS, right - 2 * (bw + m), bottom - m - bh, bw, bh, "Settings", 1);
         button(W_CONTROLS, right - (bw + m), bottom - m - bh, bw, bh, "Controls", 1);
-        plugins_plate(ax, ay);
+        plugins_plate(left, bottom, right - 2 * (bw + m));
     }
     if (sh.modal)
         modal_panel();

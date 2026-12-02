@@ -1,0 +1,99 @@
+{
+ "type": "spïn",
+ "title": "Sprite",
+ "about": "Which sprite a simple object is drawn with, and how its frames are laid out.",
+ "summary": [
+  "Shots, explosions, planets and stations, asteroids, cargo boxes, the starfield, the target cursor and parts of the main menu are drawn from sprites. Each of these objects finds its sprite through a spïn with a fixed ID, and the spïn names the sprite resource and gives the size of a frame and how many frames there are. Ships use the richer [[shän]] instead.",
+  "Other records pick a spïn by number, not by ID: a [[wëap]]’s Graphic `5` is spïn 3005, a [[spöb]]’s type `5` is spïn 1005, and an explosion graphic `5` in a [[bööm]] is spïn 405. The sprite’s own ID never matters to the game, so you can change an object’s look by replacing either its spïn or the sprite the spïn names."
+ ],
+ "size": 12,
+ "ids": {
+  "first": 400,
+  "last": 3255,
+  "count": 610,
+  "text": "The game reads spïns only at these reserved IDs: 400–463 explosions, 500 cargo boxes, 501–504 mini-asteroids for mining, 600–605 main menu buttons, 606 the main menu logo, 607 the main menu rollover images, 608–610 the main menu’s sliding buttons, 650 the target cursor, 700 the starfield, 800–815 asteroids, 1000–1255 stellar objects, 3000–3255 weapons. A spïn at any other ID is never used."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Sprite",
+   "label": "SpritesID",
+   "desc": "The sprite: an `rlëD` or `rlë8` ID. The Bible also allows a `PICT` sheet with its mask in a second `PICT`, but EVN-Native’s notes (plugin-format.md) say Nova doesn’t draw `PICT` sheets as sprites, which is why our porter turns them into `rlëD`s. Its ID can be anything; the game finds it only through this field.",
+   "refs": [
+    [
+     128,
+     32767,
+     "rlëD",
+     0
+    ],
+    [
+     128,
+     32767,
+     "rlë8",
+     0
+    ]
+   ]
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Mask",
+   "label": "MasksID",
+   "desc": "For a `PICT` sheet, the `PICT` holding its mask. Ignored for `rlëD` and `rlë8`, which carry their own transparency. Nova’s records fill it in anyway, or put `-1`.",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ]
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Frame width",
+   "label": "xSize",
+   "desc": "Width of one frame, in pixels."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Frame height",
+   "label": "ySize",
+   "desc": "Height of one frame, in pixels."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Frames across",
+   "label": "xTiles",
+   "desc": "How many frames the sheet has across."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Frames down",
+   "label": "yTiles",
+   "desc": "How many frames the sheet has down. For an `rlëD`, whose frames are stored one after another, ResForge’s template says the grid should reflect the frame count: across × down is the number of frames. Nova uses 6 × 6 for a weapon’s 36 frames and 1 × 7 for the main menu logo’s 7."
+  }
+ ],
+ "show": [
+  0,
+  4,
+  6,
+  8,
+  10
+ ],
+ "mistakes": [
+  "A spïn that names a sprite that isn’t there. Nova stops with “Error loading spïn resource” when it needs it; one plug-in in our archive kept the game from entering space this way.",
+  "A frame size or grid that doesn’t match the sheet, so the frames are cut in the wrong places. Many old plug-ins declare sizes that no longer fit their art.",
+  "Making a new weapon’s or planet’s sprite at a spïn ID you picked freely. The [[wëap]] or [[spöb]] can only reach spïn 3000 + its Graphic or 1000 + its type.",
+  "Drawing the sprite as a `PICT` sheet with a mask. EVN-Native’s notes say Nova doesn’t draw them; use `rlëD`.",
+  "Expecting a spïn for a ship. Ships are drawn from their [[shän]]; Nova reads no spïns at 128–191, where EV and EV Override kept ship sprites."
+ ],
+ "notes": [
+  "What reads each range: explosions come from [[bööm]] graphic indexes (0–63 → 400–463); 500 is the cargo box and 501–504 the mini-asteroids for mining, and the Bible says no more about when each is drawn; the main menu pieces are placed by the [[cölr]] (button positions for 600–605, the logo at its Logo position for 606, the rollover for 607, the slides for 608–610); asteroids 800–815 belong to [[röid]] 128–143 in order; stellar objects 1000–1255 are a [[spöb]]’s type 0–255; weapons 3000–3255 are a [[wëap]]’s Graphic 0–255."
+ ]
+}

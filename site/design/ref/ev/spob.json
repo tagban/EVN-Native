@@ -1,0 +1,438 @@
+{
+ "type": "spöb",
+ "title": "Stellar object",
+ "about": "A planet or space station: where it is, what it sells, who owns it and how it defends itself.",
+ "summary": [
+  "Each spöb is one planet or station, named by the record’s name. It sits at a point in its [[sÿst]], draws one of 64 planet graphics, and has a set of services: landing, trade, an outfitter, a shipyard and a bar. Its tech levels decide which [[shïp]] and [[oütf]] records are on sale.",
+  "A stellar also belongs to a government, can refuse landing to a player with a bad record, and can launch a defence fleet from a [[düde]], all at once or in waves.",
+  "For the stellar to be visible at all, its system has to list it as one of four nav defaults. EV’s AI, radar and targeting only know stellars that way."
+ ],
+ "size": 32,
+ "ids": {
+  "first": 128,
+  "last": 1627,
+  "count": 1500,
+  "text": "EV allows 1500 stellars (`MaxStellarObjects`), IDs 128 to 1627; some of the Bible’s ranges end at 1628. Other records name them by ID; a mission’s 10000 + n codes name governments, not stellars."
+ },
+ "linked": [
+  {
+   "type": "dësc",
+   "id": "same ID",
+   "what": "the text shown after landing"
+  },
+  {
+   "type": "dësc",
+   "id": "ID + 9872",
+   "what": "the bar’s text, going by EV 1.0.5’s own data (10000 for stellar 128); the Bible doesn’t list it"
+  },
+  {
+   "type": "spïn",
+   "id": "300 + Type",
+   "what": "its graphic"
+  },
+  {
+   "type": "STR#",
+   "id": "1100, entry Type + 1",
+   "what": "the type name shown for it; patch with `STR ` 7000 + Type"
+  },
+  {
+   "type": "sÿst",
+   "id": "the System field, plus a nav default there",
+   "what": "the system it sits in"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "X position",
+   "label": "xPos",
+   "desc": "Where the stellar sits in its system, left to right. `0, 0` is the centre of the system, the point a ship arriving from hyperspace heads for. The Bible gives no unit; EV’s own stellars sit within about 1000 of the centre, and its jump distance is 1000 pixels."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Y position",
+   "label": "yPos",
+   "desc": "Where the stellar sits top to bottom; negative is up."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Graphic",
+   "label": "Type",
+   "refs": [
+    [
+     0,
+     63,
+     "spïn",
+     300
+    ]
+   ],
+   "desc": "Which picture to draw, `0` to `63`: sprite [[spïn]] 300 + this. The same number picks the stellar’s type name, entry Type + 1 of `STR#` 1100, such as “(Class M planet)”."
+  },
+  {
+   "at": 6,
+   "kind": "flags32",
+   "name": "Flags",
+   "label": "Flags",
+   "bits": [
+    [
+     "0x00000001",
+     "Can land",
+     "The player can land or dock here."
+    ],
+    [
+     "0x00000002",
+     "Commodity exchange",
+     "Has a trade center for commodities."
+    ],
+    [
+     "0x00000004",
+     "Outfitter",
+     "Sells outfits ([[oütf]])."
+    ],
+    [
+     "0x00000008",
+     "Shipyard",
+     "Sells ships ([[shïp]])."
+    ],
+    [
+     "0x00000010",
+     "Station",
+     "A space station rather than a planet."
+    ],
+    [
+     "0x00000020",
+     "Uninhabited",
+     "Nobody lives here: no traffic control."
+    ],
+    [
+     "0x00000040",
+     "Bar",
+     "Has a bar, where some missions are offered."
+    ],
+    [
+     "0x00000080",
+     "Not listed",
+     "Not in the Bible and unused in EV’s own data. Leave it clear."
+    ],
+    [
+     "0x00000100",
+     "Equipment: low",
+     "Trades equipment at a low price."
+    ],
+    [
+     "0x00000200",
+     "Equipment: medium",
+     "Trades equipment at a medium price."
+    ],
+    [
+     "0x00000400",
+     "Equipment: high",
+     "Trades equipment at a high price."
+    ],
+    [
+     "0x00000800",
+     "Not listed",
+     "Unused; leave it clear."
+    ],
+    [
+     "0x00001000",
+     "Metal: low",
+     "Trades metal at a low price."
+    ],
+    [
+     "0x00002000",
+     "Metal: medium",
+     "Trades metal at a medium price."
+    ],
+    [
+     "0x00004000",
+     "Metal: high",
+     "Trades metal at a high price."
+    ],
+    [
+     "0x00008000",
+     "Not listed",
+     "Unused; leave it clear."
+    ],
+    [
+     "0x00010000",
+     "Luxury goods: low",
+     "Trades luxury goods at a low price."
+    ],
+    [
+     "0x00020000",
+     "Luxury goods: medium",
+     "Trades luxury goods at a medium price."
+    ],
+    [
+     "0x00040000",
+     "Luxury goods: high",
+     "Trades luxury goods at a high price."
+    ],
+    [
+     "0x00080000",
+     "Not listed",
+     "Unused; leave it clear."
+    ],
+    [
+     "0x00100000",
+     "Medical supplies: low",
+     "Trades medical supplies at a low price."
+    ],
+    [
+     "0x00200000",
+     "Medical supplies: medium",
+     "Trades medical supplies at a medium price."
+    ],
+    [
+     "0x00400000",
+     "Medical supplies: high",
+     "Trades medical supplies at a high price."
+    ],
+    [
+     "0x00800000",
+     "Not listed",
+     "Unused; leave it clear."
+    ],
+    [
+     "0x01000000",
+     "Industrial goods: low",
+     "Trades industrial goods at a low price."
+    ],
+    [
+     "0x02000000",
+     "Industrial goods: medium",
+     "Trades industrial goods at a medium price."
+    ],
+    [
+     "0x04000000",
+     "Industrial goods: high",
+     "Trades industrial goods at a high price."
+    ],
+    [
+     "0x08000000",
+     "Not listed",
+     "Unused; leave it clear."
+    ],
+    [
+     "0x10000000",
+     "Food: low",
+     "Trades food at a low price."
+    ],
+    [
+     "0x20000000",
+     "Food: medium",
+     "Trades food at a medium price."
+    ],
+    [
+     "0x40000000",
+     "Food: high",
+     "Trades food at a high price."
+    ],
+    [
+     "0x80000000",
+     "Not listed",
+     "Unused; leave it clear."
+    ]
+   ],
+   "desc": "What the stellar offers, plus one price level per standard commodity. Each commodity has a four-bit group; set one of its low, medium or high bits, or none for a commodity the stellar won’t trade. Add everything together: a planet with landing, trade and a bar that sells cheap food and dear equipment is `0x10000443`."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "System",
+   "label": "System",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "desc": "The [[sÿst]] the stellar belongs to, by ID. The system must also list the stellar among its nav defaults, or it can’t be seen or selected."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Tech level",
+   "label": "TechLevel",
+   "desc": "The stellar’s base tech level. Its shipyard and outfitter offer every [[shïp]] and [[oütf]] whose tech level is at or below this. EV’s own stellars use 0 to 5."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Special tech 1",
+   "label": "SpecialTech1",
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "An extra tech level that must match exactly: ships and outfits whose tech level is exactly this number are sold here too, whatever the base level. Give an item an odd tech level such as 15000 and put 15000 here to sell it at this one stellar. EV’s own stellars use `-1` for an empty slot; the Bible doesn’t name an empty value."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Special tech 2",
+   "label": "SpecialTech2",
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another exact-match tech level, or `-1`."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Special tech 3",
+   "label": "SpecialTech3",
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another exact-match tech level, or `-1`."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ]
+   ],
+   "desc": "Who controls the stellar, by [[gövt]] ID, or `-1` for independent."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Landing record",
+   "label": "MinCoolness",
+   "values": [
+    [
+     "-1 and below",
+     "the player may be up to this evil"
+    ],
+    [
+     "0 and up",
+     "the player must be at least this good"
+    ]
+   ],
+   "desc": "The legal record in the current system below which the stellar refuses the player landing. Negative values let a criminal land: `-50` means up to 50 points of evil. Zero and up demand a good record. EV’s own stellars use `10` down to `-50`, and `-32000` for a couple that turn nobody away."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Landscape",
+   "label": "CustPicID",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "standard landscape"
+    ]
+   ],
+   "desc": "A `PICT` to show in place of the standard landscape when the player lands, 333 × 271 pixels, or `-1` for the standard one. EV’s own landscapes are 10000 and up."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Ambient sound",
+   "label": "CustSndID",
+   "refs": [
+    [
+     128,
+     32767,
+     "snd ",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no sound"
+    ]
+   ],
+   "desc": "A `snd ` to play while landed, or `-1` for none. The Bible says it must be an 11 kHz sound. EV’s own data uses 10000."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Defence dude",
+   "label": "DefDude",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no defence ships"
+    ]
+   ],
+   "desc": "The [[düde]] the stellar’s defence fleet is made from, by ID, or `-1` for no defence."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Defence count",
+   "label": "DefCount",
+   "values": [
+    [
+     "0–1000",
+     "this many ships"
+    ],
+    [
+     "1001 and up",
+     "1000 + 10 × total + ships per wave"
+    ]
+   ],
+   "desc": "How many defence ships. Up to 1000 it’s a plain count, all launched at once. Above 1000 they come in waves: the last digit is the ships per wave, and the digits before it, less 100, are the total. So the value is 1000 + 10 × total + wave size: `1082` is 8 ships in waves of 2, and `2005` is 100 ships in waves of 5. The Bible’s rule is written for four-digit values; EV’s own data also uses `11005` and `32765`, which by the same sum are 1000 and 3176 ships."
+  }
+ ],
+ "mistakes": [
+  "Not adding the stellar to its system’s nav defaults. Without that the player can’t see or select it, even though `System` names the system.",
+  "Setting more than one price bit for a commodity, or treating `0` as cheap. No bits means the commodity isn’t traded at all.",
+  "Expecting `TechLevel` to work as an exact match. Base tech sells everything at or below it; only the special tech fields match exactly.",
+  "Using an ordinary tech level as a special one when you mean a single item. A special tech of `5` sells every tech-5 item; give the item a level nothing else has, such as 15000.",
+  "A landscape that isn’t 333 × 271, or an ambient sound that isn’t 11 kHz.",
+  "Mixing up the defence count’s two forms. `100` is a hundred ships at once; waves need the 1000 + 10 × total + wave form.",
+  "Giving `Type` a [[spïn]] ID. It takes 0–63, and EV adds 300."
+ ],
+ "port": [
+  "Position, graphic, flags, tech level, government, landing record, landscape, sound and defence go to the same offsets in Nova’s spöb. Nova reads the same flag and price bits, and its spïn for graphic N is 1000 + N, where the porter moves EV’s 300 + N.",
+  "Special tech levels of `0` become `-1`. Nova’s daily tribute (offset 10, where EV keeps `System`) is set to 1000 × the tech level, Nova’s default. `System` itself isn’t carried over: Nova finds a stellar’s system from the system’s own list, which the porter fills from the nav defaults.",
+  "Nova’s extra fields (animation, dominance, weapons, destruction, more tech levels) stay as the TC has them, or unset for a new stellar.",
+  "Stellar-type patches, `STR ` 7000–7063, are written into the plug-in’s or the TC’s `STR#` 1100."
+ ]
+}

@@ -1,0 +1,1456 @@
+{
+ "type": "mïsn",
+ "title": "Mission",
+ "about": "A mission: where and when it’s offered, where the player must go, its cargo, its special ships, its pay and its effect on the story.",
+ "summary": [
+  "Missions are EV Override’s largest records and drive its stories. The resource name is the mission’s name in the player’s mission list. The record says where the mission is offered (the mission computer, the bar, or a ship), what must be true first, where the player must travel and return, any cargo to carry, any special ships to fight, escort or find, and what happens on success, failure, refusal and acceptance.",
+  "Missions read and change the 512 mission bits (see the mission bits topic). A mission is usually offered once by testing a bit it then sets; story branches test the bits other missions set.",
+  "The texts the player reads are [[dësc]] records: the offer is the dësc at ID + 3872, and the briefings, cargo notices and endings are named by the text fields. A [[dëqt]] can add a movie to any of them. Special ships come from a [[düde]]; a mission offered from a ship needs a [[përs]] whose LinkMission names it."
+ ],
+ "size": 112,
+ "ids": {
+  "first": 128,
+  "last": 639,
+  "count": 512,
+  "text": "Room for 512 missions, IDs 128 to 639; up to 8 can be under way at once. Persons name a mission by ID. The offer text of mission N is [[dësc]] N + 3872 (4000–4511). The Bible also says 4000–4255 in one place and 256 mission bits in another, both apparently left over from EV, which had 256 missions and 256 bits."
+ },
+ "linked": [
+  {
+   "type": "dësc",
+   "id": "ID + 3872 (4000–4511)",
+   "what": "the offer text shown when the mission is offered"
+  },
+  {
+   "type": "dëqt",
+   "id": "the ID of any dësc the mission shows",
+   "what": "a movie played with that text"
+  },
+  {
+   "type": "STR#",
+   "id": "4000, 4001, 4002",
+   "what": "the names of cargo types 0–63 (plain, lowercase, abbreviated), patched by `STR ` 9000, 9100 and 9200 + type"
+  },
+  {
+   "type": "STR#",
+   "id": "ShipNameID",
+   "what": "names given to the special ships"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Offered at",
+   "label": "AvailStel",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ],
+    [
+     5000,
+     5999,
+     "sÿst",
+     -4872
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "any inhabited stellar"
+    ],
+    [
+     "128–1627",
+     "this [[spöb]]"
+    ],
+    [
+     "5000–5999",
+     "a stellar in a system next to system 128 + (value − 5000)"
+    ],
+    [
+     "9999",
+     "listed with the government codes but not explained in the Bible; Nova reads it as independent"
+    ],
+    [
+     "10000–10127",
+     "a stellar of government 128 + (value − 10000)"
+    ],
+    [
+     "15000–15127",
+     "a stellar of that government’s allies"
+    ],
+    [
+     "20000–20127",
+     "a stellar of anyone but that government"
+    ],
+    [
+     "25000–25127",
+     "a stellar of that government’s enemies"
+    ]
+   ],
+   "desc": "Where the mission can be offered. The system and government codes count from 0, not from the ID."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Bit to test",
+   "label": "AvailBitSet",
+   "values": [
+    [
+     "-1",
+     "no test"
+    ],
+    [
+     "0–511",
+     "offered only while this bit is set"
+    ],
+    [
+     "1000–1511",
+     "offered only while bit (value − 1000) is clear"
+    ]
+   ],
+   "desc": "A mission bit that must be in a given state for the mission to be offered."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Offered from",
+   "label": "AvailLoc",
+   "values": [
+    [
+     "0",
+     "the mission computer"
+    ],
+    [
+     "1",
+     "the bar"
+    ],
+    [
+     "2",
+     "a ship: a [[përs]] with this mission as its LinkMission"
+    ]
+   ],
+   "desc": "Where on the stellar, or in space, the offer appears."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Legal record needed",
+   "label": "AvailRecord",
+   "values": [
+    [
+     "0",
+     "no test"
+    ],
+    [
+     "positive",
+     "the player’s record in this system must be at least this good"
+    ],
+    [
+     "negative",
+     "the record must be at least this bad"
+    ],
+    [
+     "-32000",
+     "the player must have conquered the stellar in question"
+    ],
+    [
+     "-32001",
+     "the player must have conquered at least one stellar"
+    ]
+   ],
+   "desc": "A test on the player’s legal record in the current system."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Combat rating needed",
+   "label": "AvailRating",
+   "values": [
+    [
+     "-1",
+     "no test"
+    ],
+    [
+     "0 and up",
+     "the player’s combat rating must be at least this"
+    ]
+   ],
+   "desc": "A minimum combat rating. The Bible doesn’t say whether the number is a kill count (the rating itself is counted in kills; see the notes) or a step on the scale."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Chance",
+   "label": "AvailRandom",
+   "values": [
+    [
+     "100",
+     "always offered"
+    ],
+    [
+     "1–99",
+     "offered this percent of the time"
+    ]
+   ],
+   "desc": "Makes the mission come and go. The roll is made again each time the player arrives in a system."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Destination",
+   "label": "TravelStel",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no destination"
+    ],
+    [
+     "-2",
+     "a random inhabited stellar"
+    ],
+    [
+     "-3",
+     "a random uninhabited planet"
+    ],
+    [
+     "128–1627",
+     "this [[spöb]]"
+    ],
+    [
+     "9999",
+     "listed with the government codes but not explained in the Bible; Nova reads it as independent"
+    ],
+    [
+     "10000–10127",
+     "a random stellar of government 128 + (value − 10000)"
+    ],
+    [
+     "15000–15127",
+     "a random stellar of its allies"
+    ],
+    [
+     "20000–20127",
+     "a random stellar of anyone but it"
+    ],
+    [
+     "25000–25127",
+     "a random stellar of its enemies"
+    ]
+   ],
+   "desc": "A stellar the player must visit during the mission."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Return to",
+   "label": "ReturnStel",
+   "refs": [
+    [
+     128,
+     1627,
+     "spöb",
+     0
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nowhere in particular"
+    ],
+    [
+     "-2",
+     "a random inhabited stellar"
+    ],
+    [
+     "-3",
+     "a random uninhabited stellar"
+    ],
+    [
+     "-4",
+     "the stellar where the mission was accepted"
+    ],
+    [
+     "128–1627",
+     "this [[spöb]]"
+    ],
+    [
+     "10000–10127",
+     "a random stellar of government 128 + (value − 10000)"
+    ],
+    [
+     "15000–15127",
+     "a random stellar of its allies"
+    ],
+    [
+     "20000–20127",
+     "a random stellar of anyone but it"
+    ],
+    [
+     "25000–25127",
+     "a random stellar of its enemies"
+    ]
+   ],
+   "desc": "Where the player must go to finish the mission and be paid."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Cargo type",
+   "label": "CargoType",
+   "values": [
+    [
+     "-1",
+     "no cargo"
+    ],
+    [
+     "0–63",
+     "this cargo type; 0–5 are the six standard commodities"
+    ],
+    [
+     "1000",
+     "a random standard commodity (0–5)"
+    ]
+   ],
+   "desc": "The kind of cargo the mission carries. Its names are entries of `STR#` 4000–4002."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Cargo amount",
+   "label": "CargoQty",
+   "values": [
+    [
+     "-1",
+     "no cargo"
+    ],
+    [
+     "0 and up",
+     "this many tons"
+    ],
+    [
+     "-2 and below",
+     "about that many tons (without the sign), give or take half"
+    ]
+   ],
+   "desc": "How much cargo."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Cargo pickup",
+   "label": "PickupMode",
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "0",
+     "when the mission starts"
+    ],
+    [
+     "1",
+     "at the destination"
+    ],
+    [
+     "2",
+     "when boarding a special ship"
+    ]
+   ],
+   "desc": "When the cargo is loaded."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Cargo drop-off",
+   "label": "DropoffMode",
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "0",
+     "at the destination"
+    ],
+    [
+     "1",
+     "at the return stellar, when the mission ends"
+    ]
+   ],
+   "desc": "When the cargo is unloaded. Don’t pick up and drop off at the same place: the Bible warns it confuses the game."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Illegal to",
+   "label": "ScanGovt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "legal everywhere"
+    ],
+    [
+     "128–255",
+     "illegal to this [[gövt]]"
+    ]
+   ],
+   "desc": "A government that treats the cargo as contraband. A scan by its ships, or by any government that isn’t its enemy, adds its smuggling penalty to the player’s record."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Fails if scanned",
+   "label": "FailIfScan",
+   "values": [
+    [
+     "0",
+     "being scanned doesn’t matter"
+    ],
+    [
+     "not 0",
+     "the mission fails if the cargo is found"
+    ]
+   ],
+   "desc": "Whether being caught with the cargo ends the mission."
+  },
+  {
+   "at": 28,
+   "kind": "int32",
+   "name": "Pay",
+   "label": "PayVal",
+   "values": [
+    [
+     "0",
+     "nothing"
+    ],
+    [
+     "1 and up",
+     "this many credits"
+    ],
+    [
+     "-10128 to -10255",
+     "clears the player’s record with [[gövt]] (−value − 10000)"
+    ],
+    [
+     "-20128 to -20255",
+     "gives the player [[oütf]] (−value − 20000)"
+    ],
+    [
+     "-30128 to -30255",
+     "gives that outfit at the start of the mission instead"
+    ],
+    [
+     "-40001 to -40099",
+     "takes (−value − 40000) percent of the player’s cash"
+    ]
+   ],
+   "desc": "What the player gets for success, on reaching the return stellar."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Special ships",
+   "label": "ShipCount",
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "0–31",
+     "this many"
+    ]
+   ],
+   "desc": "How many special ships the mission creates."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Special ships’ system",
+   "label": "ShipSyst",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "the system where the mission was accepted"
+    ],
+    [
+     "-2",
+     "any random system"
+    ],
+    [
+     "-3",
+     "the destination’s system"
+    ],
+    [
+     "-4",
+     "the return stellar’s system"
+    ],
+    [
+     "-5",
+     "a system next to the starting one"
+    ],
+    [
+     "-6",
+     "wherever the player is: they follow"
+    ],
+    [
+     "128–1127",
+     "this [[sÿst]]"
+    ],
+    [
+     "9999",
+     "listed with the government codes but not explained in the Bible; Nova reads it as independent"
+    ],
+    [
+     "10000–10127",
+     "a system of government 128 + (value − 10000)"
+    ],
+    [
+     "15000–15127",
+     "a system of its allies"
+    ],
+    [
+     "20000–20127",
+     "a system of anyone but it"
+    ],
+    [
+     "25000–25127",
+     "a system of its enemies"
+    ]
+   ],
+   "desc": "Where the special ships appear."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Special ships’ dude",
+   "label": "ShipDude",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128–255",
+     "this [[düde]]"
+    ]
+   ],
+   "desc": "The [[düde]] the special ships are made from. Use a plain one: a dude that contains fleets confuses missions."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Special ships’ goal",
+   "label": "ShipGoal",
+   "values": [
+    [
+     "-1",
+     "no goal"
+    ],
+    [
+     "0",
+     "destroy them all"
+    ],
+    [
+     "1",
+     "disable them without destroying them"
+    ],
+    [
+     "2",
+     "board them"
+    ],
+    [
+     "3",
+     "escort them, keeping them alive"
+    ],
+    [
+     "4",
+     "observe them: be in their system"
+    ],
+    [
+     "5",
+     "rescue them: they start disabled and must be boarded"
+    ],
+    [
+     "6",
+     "chase them off: destroy them or make them jump out"
+    ]
+   ],
+   "desc": "What the player has to do to the special ships."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Special ships’ behaviour",
+   "label": "ShipBehav",
+   "values": [
+    [
+     "-1",
+     "their normal AI"
+    ],
+    [
+     "0",
+     "always attack the player"
+    ],
+    [
+     "1",
+     "protect the player"
+    ],
+    [
+     "9",
+     "jump in together after a short wait"
+    ],
+    [
+     "10",
+     "jump in and attack the player"
+    ],
+    [
+     "11",
+     "jump in and protect the player"
+    ]
+   ],
+   "desc": "Special orders for the special ships."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Special ships’ names",
+   "label": "ShipNameID",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "normal names"
+    ],
+    [
+     "128 and up",
+     "names picked from this `STR#`"
+    ]
+   ],
+   "desc": "A list of names to give the special ships."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Success bit 1",
+   "label": "CompBitSet",
+   "values": [
+    [
+     "-1",
+     "nothing"
+    ],
+    [
+     "0–511",
+     "set this bit"
+    ],
+    [
+     "1000–1511",
+     "clear bit (value − 1000)"
+    ]
+   ],
+   "desc": "A mission bit changed when the mission succeeds."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Reward government",
+   "label": "CompGovt",
+   "refs": [
+    [
+     0,
+     127,
+     "gövt",
+     128
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "0–127",
+     "[[gövt]] 128 + this"
+    ]
+   ],
+   "desc": "The government whose opinion of the player changes with the mission. Unlike most government fields, it counts from 0: `2` is government 130."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Reward",
+   "label": "CompReward",
+   "desc": "How much the player’s record with CompGovt rises on success. On failure the government takes it badly and lowers the record by half this amount, which suits missions it cares about."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Failure bit 1",
+   "label": "FailBitSet",
+   "values": [
+    [
+     "-1",
+     "nothing"
+    ],
+    [
+     "0–511",
+     "set this bit"
+    ],
+    [
+     "1000–1511",
+     "clear bit (value − 1000)"
+    ]
+   ],
+   "desc": "A mission bit changed when the mission fails."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Briefing",
+   "label": "BriefText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 and up",
+     "this [[dësc]]"
+    ]
+   ],
+   "desc": "Text shown when the player accepts the mission. The Bible suggests IDs of 5000 and up, clear of the reserved ranges."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Quick briefing",
+   "label": "QuickBrief",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Text shown when the player asks for the mission briefing during play."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Cargo loaded text",
+   "label": "LoadCargText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Text shown when the mission’s cargo is loaded at a stellar."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Cargo unloaded text",
+   "label": "DropCargText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Text shown when the cargo is unloaded at a stellar (not when it’s dumped in space)."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Success text",
+   "label": "CompText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Text shown at the return stellar when the mission has succeeded."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Failure text",
+   "label": "FailText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Text shown at the return stellar when the mission has failed."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Time limit",
+   "label": "TimeLimit",
+   "values": [
+    [
+     "-1",
+     "no limit"
+    ],
+    [
+     "1 and up",
+     "this many days"
+    ]
+   ],
+   "desc": "Days the player has to finish."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Can abort",
+   "label": "CanAbort",
+   "values": [
+    [
+     "0",
+     "can’t be dropped: it stays until the player reaches the return stellar"
+    ],
+    [
+     "not 0",
+     "can be dropped at any time, and disappears as soon as it fails"
+    ]
+   ],
+   "desc": "Whether the player can abort the mission. The Bible says the game ignores this field, then describes what it does; treat it as unreliable."
+  },
+  {
+   "at": 68,
+   "kind": "unused",
+   "size": 2,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zero."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Bit that must be clear",
+   "label": "AvailBitClr",
+   "values": [
+    [
+     "-1",
+     "no test"
+    ],
+    [
+     "0–511",
+     "offered only while this bit is clear"
+    ]
+   ],
+   "desc": "A second availability test, added late. It does what AvailBitSet does with `1000` + bit."
+  },
+  {
+   "at": 72,
+   "kind": "int16",
+   "name": "Extra ships",
+   "label": "AuxShipCount",
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "1–31",
+     "this many"
+    ]
+   ],
+   "desc": "Auxiliary ships: ordinary ships placed in the galaxy for atmosphere. They have no goal and take no orders."
+  },
+  {
+   "at": 74,
+   "kind": "int16",
+   "name": "Extra ships’ dude",
+   "label": "AuxShipDude",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "desc": "The [[düde]] the auxiliary ships are made from."
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Extra ships’ systems",
+   "label": "AuxShipSyst",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ],
+    [
+     5000,
+     5999,
+     "sÿst",
+     -4872
+    ],
+    [
+     10000,
+     10127,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15127,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20127,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25127,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "whatever system the player is in"
+    ],
+    [
+     "-2",
+     "the destination’s system"
+    ],
+    [
+     "-3",
+     "the return stellar’s system"
+    ],
+    [
+     "128–1127",
+     "this [[sÿst]]"
+    ],
+    [
+     "5000–5999",
+     "system 128 + (value − 5000) or any next to it"
+    ],
+    [
+     "9999",
+     "listed with the government codes but not explained in the Bible; Nova reads it as independent"
+    ],
+    [
+     "10000–10127",
+     "any system of government 128 + (value − 10000)"
+    ],
+    [
+     "15000–15127",
+     "any system of it or its allies"
+    ],
+    [
+     "20000–20127",
+     "any system not its"
+    ],
+    [
+     "25000–25127",
+     "any system of its enemies"
+    ]
+   ],
+   "desc": "Where the auxiliary ships go."
+  },
+  {
+   "at": 78,
+   "kind": "int16",
+   "name": "Success bit 2",
+   "label": "CompBitSet2",
+   "values": [
+    [
+     "-1",
+     "nothing"
+    ],
+    [
+     "0–511",
+     "set this bit"
+    ],
+    [
+     "1000–1511",
+     "clear bit (value − 1000)"
+    ]
+   ],
+   "desc": "A second bit changed on success."
+  },
+  {
+   "at": 80,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "Extra behaviour. The Bible lists no meaning for `0x0008`, `0x0400`, `0x0800` and `0x8000`.",
+   "bits": [
+    [
+     "0x0001",
+     "Auto-abort",
+     "The mission aborts itself as soon as it’s accepted, setting its success bits. It needs special ships to trigger; it’s a way to put special ships into the galaxy."
+    ],
+    [
+     "0x0002",
+     "No red arrows",
+     "The map doesn’t mark the destinations."
+    ],
+    [
+     "0x0004",
+     "Can’t refuse",
+     "The player can’t turn the mission down."
+    ],
+    [
+     "0x0008",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0010",
+     "Endless extra ships",
+     "Auxiliary ships keep coming."
+    ],
+    [
+     "0x0020",
+     "Take back the advance",
+     "An outfit given at the start (PayVal −30128 and down) is taken away if the mission fails or is aborted."
+    ],
+    [
+     "0x0040",
+     "Abort penalty",
+     "Aborting costs five times CompReward with CompGovt."
+    ],
+    [
+     "0x0080",
+     "Dumping penalty",
+     "A record penalty everywhere for dumping the mission’s cargo in space. The Bible says the game ignores it."
+    ],
+    [
+     "0x0100",
+     "Green arrow",
+     "The map shows a green arrow during the first briefing."
+    ],
+    [
+     "0x0200",
+     "Arrow to the ships",
+     "The map also points to the special ships’ system."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x1000",
+     "Critical",
+     "Offered in the bar before any other mission."
+    ],
+    [
+     "0x2000",
+     "Not for freighters",
+     "Not offered while the player flies a ship whose inherent AI is `1` or `2`."
+    ],
+    [
+     "0x4000",
+     "Not for warships",
+     "Not offered while the player’s ship has inherent AI `3` or `4`."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ]
+   ]
+  },
+  {
+   "at": 82,
+   "kind": "int16",
+   "name": "Success bit 3",
+   "label": "CompBitSet3",
+   "values": [
+    [
+     "-1",
+     "nothing"
+    ]
+   ],
+   "desc": "A third bit changed on success, coded as Success bit 1."
+  },
+  {
+   "at": 84,
+   "kind": "int16",
+   "name": "Success bit 4",
+   "label": "CompBitSet4",
+   "values": [
+    [
+     "-1",
+     "nothing"
+    ]
+   ],
+   "desc": "A fourth bit changed on success."
+  },
+  {
+   "at": 86,
+   "kind": "int16",
+   "name": "Failure bit 2",
+   "label": "FailBitSet2",
+   "values": [
+    [
+     "-1",
+     "nothing"
+    ]
+   ],
+   "desc": "A second bit changed on failure, coded as Failure bit 1."
+  },
+  {
+   "at": 88,
+   "kind": "int16",
+   "name": "Refusal text",
+   "label": "RefuseText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Text shown when the player turns down a mission offered in the bar or from a ship."
+  },
+  {
+   "at": 90,
+   "kind": "int16",
+   "name": "Ship needed",
+   "label": "AvailShipType",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ],
+    [
+     1128,
+     1191,
+     "shïp",
+     -1000
+    ],
+    [
+     2128,
+     2255,
+     "gövt",
+     -2000
+    ],
+    [
+     3128,
+     3255,
+     "gövt",
+     -3000
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "any ship"
+    ],
+    [
+     "128–191",
+     "the player must fly this [[shïp]]"
+    ],
+    [
+     "1128–1191",
+     "must not fly ship (value − 1000)"
+    ],
+    [
+     "2128–2255",
+     "must fly a ship whose InherentGovt is (value − 2000)"
+    ],
+    [
+     "3128–3255",
+     "must not fly such a ship"
+    ]
+   ],
+   "desc": "A test on the player’s ship. The Bible gives 128–255 for ship classes, but there are only 64, up to 191."
+  },
+  {
+   "at": 92,
+   "kind": "int16",
+   "name": "Refusal bit",
+   "label": "RefuseBitSet",
+   "values": [
+    [
+     "-1",
+     "nothing"
+    ],
+    [
+     "0–511",
+     "set this bit"
+    ],
+    [
+     "1000–1511",
+     "clear bit (value − 1000)"
+    ]
+   ],
+   "desc": "A bit changed when the player refuses the mission."
+  },
+  {
+   "at": 94,
+   "kind": "int16",
+   "name": "Acceptance bit",
+   "label": "StartBitSet",
+   "values": [
+    [
+     "-1",
+     "nothing"
+    ],
+    [
+     "0–511",
+     "set this bit"
+    ],
+    [
+     "1000–1511",
+     "clear bit (value − 1000)"
+    ]
+   ],
+   "desc": "A bit changed when the player accepts the mission."
+  },
+  {
+   "at": 96,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Offering a mission over and over by accident. Test a bit in AvailBitSet or AvailBitClr and set it with StartBitSet or CompBitSet.",
+  "Writing a government’s ID in a code. In AvailStel, TravelStel, ReturnStel, ShipSyst and AuxShipSyst, `10002` means government 130; in CompGovt, `2` means government 130.",
+  "Using `<SN>` in the offer text. The special ships’ names aren’t picked until the player accepts.",
+  "Picking up and dropping off cargo at the same stellar.",
+  "Using a dude that contains fleets for the special or auxiliary ships.",
+  "Setting AvailLoc `2` without a [[përs]] that offers the mission (its LinkMission).",
+  "Putting mission texts in the reserved [[dësc]] ranges (for example 2000–2163 or 3000–3127). Use 5000 and up.",
+  "Setting flag `0x0001` (auto-abort) on a mission with no special ships, which never triggers."
+ ],
+ "notes": [
+  "Text codes: when the game shows a mission’s text it replaces these codes. `<DSY>` and `<DST>`: the destination’s system and stellar. `<RSY>` and `<RST>`: the return system and stellar. `<CT>` and `<CQ>`: the cargo’s type and amount. `<DL>`: the deadline date. `<PN>`: the player’s name. `<PSN>`: the player’s ship’s name. `<OSN>`: the name of the ship offering the mission (only for missions offered from a ship). `<SN>`: the special ships’ name.",
+  "Combat rating is counted in kills, where each ship destroyed adds its crew: 0 harmless, 1 mostly harmless, 100 fair, 200 average, 400 above average, 800 competent, 1600 noteworthy, 3200 excellent, 6400 dangerous, 12800 deadly, 25600 ultimate.",
+  "A chain: mission A sets bit 20 on success; mission B tests `20` in AvailBitSet and `21` in AvailBitClr and sets bit 21 when accepted, so it’s offered once, only after A."
+ ],
+ "port": [
+  "IDs stay the same. The offer texts keep their IDs, as Nova reads them at the same place (ID + 3872).",
+  "Copied as they are: AvailStel, AvailLoc, AvailRecord, AvailRating, AvailRandom, TravelStel, ReturnStel, CargoType, PickupMode, DropoffMode, ShipCount, ShipSyst, ShipDude, ShipGoal, ShipNameID, CompReward, the six texts, TimeLimit, the auxiliary ship fields and RefuseText. Nova reads the encoded values the same way.",
+  "Bits become Nova’s test and set expressions: AvailBitSet and AvailBitClr become AvailableOn (`b20 & !b21`); StartBitSet becomes OnAccept, RefuseBitSet OnRefuse, the four success bits OnSuccess, the two failure bits OnFailure; with flag `0x0001` the success bits also go into OnAbort.",
+  "Cargo amounts of −2 and below are multiplied by 4/3, as the TCs did.",
+  "ScanGovt becomes Nova’s scan mask: the bit the TC gives that government, or a free bit the porter assigns it (see [[gövt]]). FailIfScan becomes Nova’s flag `0x0020`.",
+  "Pay: credits, record cleaning (−10128 and down) and taking cash (−40001 and down) are copied, as Nova reads them the same way. An outfit on success (−20128 and down) or at the start (−30128 and down) becomes pay `0` with `g` + outfit ID in OnSuccess or OnAccept; with flag `0x0020` the outfit given at the start is taken back with `d` + ID in OnFailure and OnAbort.",
+  "ShipBehav `9`, `10` and `11` become `-1`, `0` and `1` with Nova’s special-ship start “jumps in”.",
+  "CompGovt `0`–`127` becomes the government’s ID (+ 128). CanAbort becomes `1` if it was anything but `0`.",
+  "Flags are copied, except `0x0020` (handled through the expressions, since Nova’s `0x0020` means “fails if scanned”) and `0x1000` (critical), which Nova lacks.",
+  "AvailShipType `0` becomes `-1`; ship 191 becomes 895."
+ ]
+}

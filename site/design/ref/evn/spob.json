@@ -1,0 +1,940 @@
+{
+ "type": "spöb",
+ "title": "Stellar object",
+ "about": "A planet, moon, station, gate or other fixed object in a system, which the player may land on, buy from or fight.",
+ "summary": [
+  "A spöb (space object, usually called a stellar) is anything fixed in a system: a planet, a station, a hypergate, a wormhole. Its record says where it sits, what it looks like, who owns it, who may land, what it sells, and how it defends itself. The resource’s name is the stellar’s name.",
+  "A stellar has no system field. It appears in a system only when that [[sÿst]] lists it in one of its sixteen Stellar slots.",
+  "What its shipyard and outfitter sell comes from its tech level and up to eight special tech levels, matched against each [[shïp]]’s and [[oütf]]’s own tech level. Its defences are ships drawn from a [[düde]] and an optional weapon. A player who overpowers a stellar dominates it, and it then pays tribute every day. A stellar with a strength can also be destroyed and rebuilt, and set expressions run at each of these moments."
+ ],
+ "size": 1118,
+ "ids": {
+  "first": 128,
+  "last": 2175,
+  "count": 2048,
+  "text": "Nova has room for 2,048 stellars, IDs 128 to 2175. Its own data uses 411 IDs between 128 and 1420, with gaps. Each stellar’s landing text is the [[dësc]] with the same ID, which is why dësc 128–2175 are kept for stellars."
+ },
+ "linked": [
+  {
+   "type": "dësc",
+   "id": "same ID",
+   "what": "its description, shown when the player lands"
+  },
+  {
+   "type": "dësc",
+   "id": "ID + 9872",
+   "what": "the text of its bar, for a stellar with the Bar flag (stellar 128’s is dësc 10000)"
+  },
+  {
+   "type": "spïn",
+   "id": "1000 + Graphic",
+   "what": "its sprite in space"
+  },
+  {
+   "type": "spïn",
+   "id": "1000 + Destroyed graphic",
+   "what": "its sprite once destroyed"
+  },
+  {
+   "type": "PICT",
+   "id": "Landscape",
+   "what": "the picture shown when the player lands"
+  },
+  {
+   "type": "STR#",
+   "id": "1100",
+   "what": "names for the stellar graphics (“[Gas Giant]”), entry Graphic + 1. The Bible’s Appendix III lists them (patched with `STR ` 7000–7063) but doesn’t say where they show."
+  },
+  {
+   "type": "sÿst",
+   "id": "any system with this ID in a Stellar slot",
+   "what": "the system the stellar is in"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "X position",
+   "label": "xPos",
+   "desc": "Where the stellar sits in its system, left to right. `0, 0` is the centre of the system, and negative values are to the left."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Y position",
+   "label": "yPos",
+   "desc": "Where it sits from top to bottom; negative values are above the centre."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Graphic",
+   "label": "Type",
+   "refs": [
+    [
+     0,
+     255,
+     "spïn",
+     1000
+    ]
+   ],
+   "desc": "Which picture the stellar uses in space, from `0` to `255`. The game draws it with [[spïn]] 1000 + this value, so `5` uses spïn 1005. Nova’s own stellars use types 0 to 65."
+  },
+  {
+   "at": 6,
+   "kind": "flags8",
+   "name": "Food and industrial prices",
+   "label": "Flags",
+   "bits": [
+    [
+     "0x01",
+     "Low industrial prices",
+     "Trades industrial goods at low prices (Bible Flags `0x01000000`). Set only one of the three."
+    ],
+    [
+     "0x02",
+     "Medium industrial prices",
+     "Trades industrial goods at medium prices (Bible Flags `0x02000000`). Set only one of the three."
+    ],
+    [
+     "0x04",
+     "High industrial prices",
+     "Trades industrial goods at high prices (Bible Flags `0x04000000`). Set only one of the three."
+    ],
+    [
+     "0x08",
+     "Unused",
+     "Not in the Bible (Flags `0x08000000`); leave clear."
+    ],
+    [
+     "0x10",
+     "Low food prices",
+     "Trades food at low prices (Bible Flags `0x10000000`). Set only one of the three."
+    ],
+    [
+     "0x20",
+     "Medium food prices",
+     "Trades food at medium prices (Bible Flags `0x20000000`). Set only one of the three."
+    ],
+    [
+     "0x40",
+     "High food prices",
+     "Trades food at high prices (Bible Flags `0x40000000`). Set only one of the three."
+    ],
+    [
+     "0x80",
+     "Unused",
+     "Not in the Bible (Flags `0x80000000`); leave clear."
+    ]
+   ],
+   "desc": "The top byte of the Bible’s 32-bit Flags field (`0xFF000000`). Its upper four bits set the food price, its lower four the price of industrial goods. With none of a commodity’s bits set, the stellar doesn’t trade it. These pick what the commodity exchange offers; the exchange itself is the Commodity exchange bit in byte 9."
+  },
+  {
+   "at": 7,
+   "kind": "flags8",
+   "name": "Medical and luxury prices",
+   "label": "Flags",
+   "bits": [
+    [
+     "0x01",
+     "Low luxury prices",
+     "Trades luxury goods at low prices (Bible Flags `0x00010000`). Set only one of the three."
+    ],
+    [
+     "0x02",
+     "Medium luxury prices",
+     "Trades luxury goods at medium prices (Bible Flags `0x00020000`). Set only one of the three."
+    ],
+    [
+     "0x04",
+     "High luxury prices",
+     "Trades luxury goods at high prices (Bible Flags `0x00040000`). Set only one of the three."
+    ],
+    [
+     "0x08",
+     "Unused",
+     "Not in the Bible (Flags `0x00080000`); leave clear."
+    ],
+    [
+     "0x10",
+     "Low medical prices",
+     "Trades medical supplies at low prices (Bible Flags `0x00100000`). Set only one of the three."
+    ],
+    [
+     "0x20",
+     "Medium medical prices",
+     "Trades medical supplies at medium prices (Bible Flags `0x00200000`). Set only one of the three."
+    ],
+    [
+     "0x40",
+     "High medical prices",
+     "Trades medical supplies at high prices (Bible Flags `0x00400000`). Set only one of the three."
+    ],
+    [
+     "0x80",
+     "Unused",
+     "Not in the Bible (Flags `0x00800000`); leave clear."
+    ]
+   ],
+   "desc": "The second byte of Flags (`0x00FF0000`): medical supplies in the upper four bits, luxury goods in the lower four."
+  },
+  {
+   "at": 8,
+   "kind": "flags8",
+   "name": "Metal and equipment prices",
+   "label": "Flags",
+   "bits": [
+    [
+     "0x01",
+     "Low equipment prices",
+     "Trades equipment at low prices (Bible Flags `0x00000100`). Set only one of the three."
+    ],
+    [
+     "0x02",
+     "Medium equipment prices",
+     "Trades equipment at medium prices (Bible Flags `0x00000200`). Set only one of the three."
+    ],
+    [
+     "0x04",
+     "High equipment prices",
+     "Trades equipment at high prices (Bible Flags `0x00000400`). Set only one of the three."
+    ],
+    [
+     "0x08",
+     "Unused",
+     "Not in the Bible (Flags `0x00000800`); leave clear."
+    ],
+    [
+     "0x10",
+     "Low metal prices",
+     "Trades metal at low prices (Bible Flags `0x00001000`). Set only one of the three."
+    ],
+    [
+     "0x20",
+     "Medium metal prices",
+     "Trades metal at medium prices (Bible Flags `0x00002000`). Set only one of the three."
+    ],
+    [
+     "0x40",
+     "High metal prices",
+     "Trades metal at high prices (Bible Flags `0x00004000`). Set only one of the three."
+    ],
+    [
+     "0x80",
+     "Unused",
+     "Not in the Bible (Flags `0x00008000`); leave clear."
+    ]
+   ],
+   "desc": "The third byte of Flags (`0x0000FF00`): metal in the upper four bits, equipment in the lower four."
+  },
+  {
+   "at": 9,
+   "kind": "flags8",
+   "name": "Services",
+   "label": "Flags",
+   "bits": [
+    [
+     "0x01",
+     "Can land",
+     "The player can land or dock here. Without it the stellar is scenery or a target."
+    ],
+    [
+     "0x02",
+     "Commodity exchange",
+     "Has a commodity exchange, trading what the three price bytes allow."
+    ],
+    [
+     "0x04",
+     "Outfitter",
+     "Has an outfitter, selling [[oütf]] items by tech level."
+    ],
+    [
+     "0x08",
+     "Shipyard",
+     "Has a shipyard, selling [[shïp]] types by tech level."
+    ],
+    [
+     "0x10",
+     "Station",
+     "It’s a station rather than a planet."
+    ],
+    [
+     "0x20",
+     "Uninhabited",
+     "No one lives here: no traffic control and no refuelling. Minimum legal status is ignored."
+    ],
+    [
+     "0x40",
+     "Bar",
+     "Has a bar, where its bar text ([[dësc]] ID + 9872) is shown and bar missions are offered."
+    ],
+    [
+     "0x80",
+     "Land only when destroyed",
+     "The player can land only after destroying the stellar."
+    ]
+   ],
+   "desc": "The low byte of Flags (`0x000000FF`): what the stellar is and what it offers."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Tribute",
+   "label": "Tribute",
+   "values": [
+    [
+     "0 or -1",
+     "1,000 × tech level a day"
+    ],
+    [
+     "1 and up",
+     "this many credits a day"
+    ]
+   ],
+   "desc": "How many credits the stellar pays the player each day while the player dominates it. `0` or `-1` pays the default, 1,000 credits times the tech level."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Tech level",
+   "label": "TechLevel",
+   "desc": "The base tech level. The shipyard and outfitter sell every [[shïp]] and [[oütf]] whose tech level is at or below this (and whose own availability rules allow it). Nova’s own stellars use `-1` to `7`, with `-1` on stellars that have no shops."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Special tech 1",
+   "label": "SpecialTech1",
+   "desc": "A special tech level. Only [[shïp]] and [[oütf]] records whose tech level is exactly this value are sold here, on top of what the base tech level allows. Use it to give a low-tech world a few advanced goods, or to sell an item in one place only: give the item an odd tech level such as `15000` and put the same number here. The Bible doesn’t say which value means “unused”; Nova’s own stellars leave empty slots at `0` or `-1`. The Bible lists the eight special tech levels together, but only the first three are here; Special tech 4–8 are at the end of the record."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Special tech 2",
+   "label": "SpecialTech2",
+   "desc": "Special tech level 2, like Special tech 1."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Special tech 3",
+   "label": "SpecialTech3",
+   "desc": "Special tech level 3, like Special tech 1."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ]
+   ],
+   "desc": "The [[gövt]] that owns the stellar, or `-1` for independent. Its rules decide, among other things, whether the stellar takes bribes and which news picture shows here."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Minimum legal status",
+   "label": "MinStatus",
+   "values": [
+    [
+     "-32767",
+     "anyone can land"
+    ],
+    [
+     "-32766 to -1",
+     "the player may be this bad and still land"
+    ],
+    [
+     "0 to 32766",
+     "the player’s record must be at least this good"
+    ],
+    [
+     "32767",
+     "no one can land"
+    ]
+   ],
+   "desc": "The lowest legal record, in this stellar’s system, at which the player may land. A negative value lets in someone who has done that much wrong; zero or more needs a good record. Ignored on an uninhabited stellar. A [[ränk]] with its “planets always let you land” flag lets the player land on its government’s stellars whatever this says."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Landscape",
+   "label": "CustPicID",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "below 128",
+     "no custom picture (on a hypergate: the frame split, `0` for half and half)"
+    ]
+   ],
+   "desc": "A `PICT` to show when the player lands, in place of the standard landscape. Below 128 there’s no custom picture. On an animated hypergate this field has another job: the frame where the opening/closing animation ends and the working animation begins. `0` there means half and half."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Ambient sound",
+   "label": "CustSndID",
+   "refs": [
+    [
+     128,
+     32767,
+     "snd ",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no sound"
+    ],
+    [
+     "0 to 359",
+     "on a hypergate or wormhole: the exit angle"
+    ]
+   ],
+   "desc": "A sound (`snd `) to play near the stellar, or `-1` for none; Nova’s own data also uses `0` for none. The Loop flag in Flags 2 repeats it. On a hypergate or wormhole it instead sets the direction ships come out in, in degrees: `0` to `359` is that angle, and any other value a random one."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Defence dude",
+   "label": "DefenseDude",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The [[düde]] that the stellar’s defence ships come from: their types, AI and government. `-1` for no defence fleet."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Defence count",
+   "label": "DefCount",
+   "values": [
+    [
+     "0",
+     "no defence ships"
+    ],
+    [
+     "1 to 1000",
+     "this many ships"
+    ],
+    [
+     "1001 and up",
+     "1000 + total × 10 + ships per wave"
+    ]
+   ],
+   "desc": "How many defence ships the stellar has. Up to 1000 it’s a plain count. Above 1000 the ships come out in waves, and the number is a code: the last digit is the ships per wave, and the digits before it, minus 100, are the total. So `1082` is 8 ships in waves of 2, `2005` is 100 ships in waves of 5, and Nova’s usual `2206` is 120 ships in waves of 6. Working back: total × 10 + wave size + 1000. The Bible doesn’t say what a last digit of `0` does."
+  },
+  {
+   "at": 32,
+   "kind": "flags16",
+   "name": "Flags 2",
+   "label": "Flags2",
+   "bits": [
+    [
+     "0x0001",
+     "Show first frame between frames",
+     "For an animated stellar, the first frame comes back after every other frame."
+    ],
+    [
+     "0x0002",
+     "Random frames",
+     "For an animated stellar, each next frame is picked at random, never the same one twice in a row. With the flag above and First frame bias this makes flickering lights or lightning."
+    ],
+    [
+     "0x0004",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0008",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0010",
+     "Loop sound",
+     "Plays the ambient sound over and over."
+    ],
+    [
+     "0x0020",
+     "Always dominated",
+     "The stellar is always treated as dominated."
+    ],
+    [
+     "0x0040",
+     "Starts destroyed",
+     "The stellar begins the game destroyed."
+    ],
+    [
+     "0x0080",
+     "Animate when destroyed",
+     "Reverses the usual rule: the graphic animates only while destroyed and stays still otherwise."
+    ],
+    [
+     "0x0100",
+     "Deadly",
+     "Any ship that touches it is destroyed at once."
+    ],
+    [
+     "0x0200",
+     "Fire only when provoked",
+     "Its weapon fires only while the player is trying to dominate it, not at every enemy in range."
+    ],
+    [
+     "0x0400",
+     "Buys any outfit",
+     "Its outfitter buys any non-permanent outfit the player has, whatever its tech level."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x1000",
+     "Hypergate",
+     "Landing on it lets the player pick another hypergate from its Hyperlinks to travel to."
+    ],
+    [
+     "0x2000",
+     "Wormhole",
+     "Landing on it sends the player through to another wormhole: one of its Hyperlinks, or, if all are `-1`, a random wormhole that also has none."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ]
+   ],
+   "desc": "More behaviour: animation, sounds, destruction, and gates."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Animation delay",
+   "label": "AnimDelay",
+   "desc": "For a stellar whose sprite has several frames: how long each frame shows, in 30ths of a second."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "First frame bias",
+   "label": "Frame0Bias",
+   "desc": "If more than 1, the first frame of the animation stays up this many times longer than the others: `3` holds it three times as long."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Hyperlink 1",
+   "label": "HyperLink1",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "unused"
+    ]
+   ],
+   "desc": "For a hypergate or wormhole: another [[spöb]] (gate or wormhole) this one connects to. `0` or `-1` if unused. A hypergate offers the player its linked gates to choose from; a wormhole sends the player to one of them. A wormhole with all eight at `-1` connects at random to another wormhole whose links are all `-1`."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Hyperlink 2",
+   "label": "HyperLink2",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "unused"
+    ]
+   ],
+   "desc": "Another gate or wormhole this one connects to, like Hyperlink 1. `0` or `-1` if unused."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Hyperlink 3",
+   "label": "HyperLink3",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "unused"
+    ]
+   ],
+   "desc": "Another gate or wormhole this one connects to, like Hyperlink 1. `0` or `-1` if unused."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Hyperlink 4",
+   "label": "HyperLink4",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "unused"
+    ]
+   ],
+   "desc": "Another gate or wormhole this one connects to, like Hyperlink 1. `0` or `-1` if unused."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Hyperlink 5",
+   "label": "HyperLink5",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "unused"
+    ]
+   ],
+   "desc": "Another gate or wormhole this one connects to, like Hyperlink 1. `0` or `-1` if unused."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Hyperlink 6",
+   "label": "HyperLink6",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "unused"
+    ]
+   ],
+   "desc": "Another gate or wormhole this one connects to, like Hyperlink 1. `0` or `-1` if unused."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Hyperlink 7",
+   "label": "HyperLink7",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "unused"
+    ]
+   ],
+   "desc": "Another gate or wormhole this one connects to, like Hyperlink 1. `0` or `-1` if unused."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Hyperlink 8",
+   "label": "HyperLink8",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "unused"
+    ]
+   ],
+   "desc": "Another gate or wormhole this one connects to, like Hyperlink 1. `0` or `-1` if unused."
+  },
+  {
+   "at": 54,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On dominate",
+   "label": "OnDominate",
+   "desc": "A set expression, run when the player dominates the stellar."
+  },
+  {
+   "at": 309,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On release",
+   "label": "OnRelease",
+   "desc": "A set expression, run when the player releases the stellar from domination."
+  },
+  {
+   "at": 564,
+   "kind": "int32",
+   "name": "Landing fee",
+   "label": "Fee",
+   "desc": "Credits taken from the player on landing. `0` for none."
+  },
+  {
+   "at": 568,
+   "kind": "int16",
+   "name": "Gravity",
+   "label": "Gravity",
+   "desc": "Pulls ships toward the stellar (positive) or pushes them away (negative); `0` for none. The Bible warns that it badly confuses the AI, so use it only where the player is alone."
+  },
+  {
+   "at": 570,
+   "kind": "int16",
+   "name": "Weapon",
+   "label": "Weapon",
+   "refs": [
+    [
+     128,
+     383,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "no weapon"
+    ]
+   ],
+   "desc": "A [[wëap]] the stellar fires, with endless ammunition, at enemy ships in range (or only when provoked, with Flags 2 `0x0200`). `0` or `-1` for none. It must be a projectile or missile weapon: the Bible warns that a beam or point-defence weapon here causes trouble."
+  },
+  {
+   "at": 572,
+   "kind": "int32",
+   "name": "Strength",
+   "label": "Strength",
+   "values": [
+    [
+     "0 or -1",
+     "indestructible"
+    ]
+   ],
+   "desc": "How much damage the stellar takes before it’s destroyed, counting mass and energy damage together. Only planet-type weapons (a [[wëap]] with Flags 2 bit `0x0400`) can hurt it. `0` or `-1` makes it indestructible."
+  },
+  {
+   "at": 576,
+   "kind": "int16",
+   "name": "Destroyed graphic",
+   "label": "DeadType",
+   "refs": [
+    [
+     0,
+     255,
+     "spïn",
+     1000
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "keep the normal graphic"
+    ]
+   ],
+   "desc": "The graphic to show once destroyed, as a Graphic number (`0`–`255`, [[spïn]] 1000 + value). `-1` keeps the normal graphic."
+  },
+  {
+   "at": 578,
+   "kind": "int16",
+   "name": "Days destroyed",
+   "label": "DeadTime",
+   "values": [
+    [
+     "0",
+     "rebuilt at the end of the day"
+    ],
+    [
+     "-1",
+     "never rebuilt on its own"
+    ]
+   ],
+   "desc": "How many days the stellar stays destroyed before it rebuilds itself. `0` rebuilds it at the end of each day, `-1` never."
+  },
+  {
+   "at": 580,
+   "kind": "int16",
+   "name": "Explosion",
+   "label": "ExplodType",
+   "refs": [
+    [
+     0,
+     63,
+     "bööm",
+     128
+    ],
+    [
+     1000,
+     1063,
+     "bööm",
+     -872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no explosion"
+    ]
+   ],
+   "desc": "The explosion shown when the stellar is destroyed: `0`–`63` is [[bööm]] 128–191; add 1000 (`1000`–`1063`) for the same explosion with a random number of type-0 explosions around it. `-1` for none."
+  },
+  {
+   "at": 582,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On destroy",
+   "label": "OnDestroy",
+   "desc": "A set expression, run when the stellar is destroyed."
+  },
+  {
+   "at": 837,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On regenerate",
+   "label": "OnRegen",
+   "desc": "A set expression, run when the stellar rebuilds itself after Days destroyed."
+  },
+  {
+   "at": 1092,
+   "kind": "int16",
+   "name": "Special tech 4",
+   "label": "SpecialTech4",
+   "desc": "Special tech level 4, like Special tech 1. It’s at the end of the record because EV Override’s stellars had only three special tech levels, and Nova added five more after the old fields."
+  },
+  {
+   "at": 1094,
+   "kind": "int16",
+   "name": "Special tech 5",
+   "label": "SpecialTech5",
+   "desc": "Special tech level 5, like Special tech 1. It’s at the end of the record because EV Override’s stellars had only three special tech levels, and Nova added five more after the old fields."
+  },
+  {
+   "at": 1096,
+   "kind": "int16",
+   "name": "Special tech 6",
+   "label": "SpecialTech6",
+   "desc": "Special tech level 6, like Special tech 1. It’s at the end of the record because EV Override’s stellars had only three special tech levels, and Nova added five more after the old fields."
+  },
+  {
+   "at": 1098,
+   "kind": "int16",
+   "name": "Special tech 7",
+   "label": "SpecialTech7",
+   "desc": "Special tech level 7, like Special tech 1. It’s at the end of the record because EV Override’s stellars had only three special tech levels, and Nova added five more after the old fields."
+  },
+  {
+   "at": 1100,
+   "kind": "int16",
+   "name": "Special tech 8",
+   "label": "SpecialTech8",
+   "desc": "Special tech level 8, like Special tech 1. It’s at the end of the record because EV Override’s stellars had only three special tech levels, and Nova added five more after the old fields."
+  },
+  {
+   "at": 1102,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  4,
+  9,
+  12,
+  20,
+  28
+ ],
+ "mistakes": [
+  "Leaving the stellar out of every [[sÿst]]’s Stellar slots. It then never appears.",
+  "Turning on the shipyard or outfitter but giving the stellar a tech level below every item’s, so the shop is empty.",
+  "Leaving Minimum legal status at `0` and expecting anyone to land. `0` turns away a player with any criminal record; use `-32767` for “always”.",
+  "Writing a large defence fleet as a plain number. Anything over 1000 is read as the wave code, so `1200` is not 1200 ships but 20 ships with a wave digit of 0.",
+  "Giving the stellar a beam or point-defence weapon, which the Bible says goes wrong. Use a projectile or missile.",
+  "Making a stellar destroyable with Strength but forgetting that only planet-type weapons ([[wëap]] Flags 2 `0x0400`) can damage it.",
+  "Reading the three price bytes and Services as separate settings in one editor and as one 32-bit Flags value in another. They’re the same four bytes: Bible Flags `0x00000001` is Services `0x01`, and `0x10000000` is low food prices.",
+  "Setting Gravity on a stellar in a busy system. The AI can’t cope with it."
+ ],
+ "notes": [
+  "Bytes 6 to 9 are one 32-bit field in the Bible, Flags: price levels in the top three bytes, services in the lowest. Add the values to get the whole: a planet you can land on (`0x01`), with an exchange (`0x02`) and a bar (`0x40`), selling food cheaply (`0x10000000`) and metal at high prices (`0x00004000`), is `0x10004043`.",
+  "A hypergate network: give each gate Flags 2 `0x1000`, list the other gates it reaches in its Hyperlinks, and list each gate in its system’s Stellar slots. The ambient sound field then sets the angle ships leave at, and the landscape field the animation split.",
+  "Selling one item in one place: give the [[oütf]] a tech level no stellar has as its base (Nova uses numbers like 55, 81 or 133), then put that number in one Special tech slot of the stellar that should sell it."
+ ]
+}

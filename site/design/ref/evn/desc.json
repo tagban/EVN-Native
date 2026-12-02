@@ -1,0 +1,130 @@
+{
+ "type": "dësc",
+ "title": "Description",
+ "about": "A piece of text the game shows somewhere, such as a planet’s landing text, a ship’s shipyard blurb or a mission briefing, with an optional picture and movie.",
+ "summary": [
+  "Most of the longer text in the game lives in dësc records: what the player reads on landing and in the bar, the blurbs in the shipyard and outfitter, the opening of a new game, and every part of a mission from its offer to its ending. Each record is the text, then a picture, a movie and a few flags that matter mostly for mission dialogs.",
+  "The game finds some descriptions by ID alone, working the ID out from what is being described: a stellar’s landing text has the stellar’s own ID, an outfit’s is its ID + 2872, a mission’s offer is its ID + 3872, and so on (see IDs below). The rest are named by a field in another record, such as a mission’s briefing or a [[chär]]’s opening text, and can use any free ID.",
+  "Text can change with the story. A section in braces picks one of two phrases by a control bit, the player’s gender or whether the game is registered, and texts shown for a mission have tags such as `<DST>` (the destination) and `<PAY>` filled in. The [[mïsn]] page lists the tags."
+ ],
+ "size": null,
+ "ids": {
+  "first": 128,
+  "last": 32767,
+  "text": "Any ID from 128 to 32767 can hold a description. These ranges are tied to other records, and the game looks there by ID: 128–2175, a stellar’s landing text (the same ID as its [[spöb]]); 3000–3511, an outfit’s text in the outfitter ([[oütf]] ID + 2872); 4000–4999, a mission’s offer text ([[mïsn]] ID + 3872); 10000–12047, a stellar’s bar text ([[spöb]] ID + 9872); 13000–13767, a ship’s text in the shipyard and when requisitioning an escort ([[shïp]] ID + 12872); 13999, the message after the player escapes in a pod; 14000–14767, a ship’s pilot text in the hire-escort dialog ([[shïp]] ID + 13872); 32760–32767, reserved for the game. The bar range isn’t in the Bible’s list; ResForge’s templates link it, and Nova’s own bars use it. Nova’s own data fills the reserved range with the texts for its four race movies (32760–32763), the racing help (32764), the acknowledgements (32766) and the About box (32767). Every other ID is free for texts that a field names: a mission’s briefing and results, a [[chär]]’s opening, the text after an outfit’s bomb goes off. The Bible says IDs from 5000 up are the safest for those; Nova’s own missions keep theirs in 5000–9999 and from 15000 up."
+ },
+ "linked": [
+  {
+   "type": "spöb",
+   "id": "dësc ID 128–2175 = stellar ID; dësc ID 10000–12047 = stellar ID + 9872",
+   "what": "a stellar’s landing text, and its bar text"
+  },
+  {
+   "type": "oütf",
+   "id": "dësc ID 3000–3511 = outfit ID + 2872",
+   "what": "an outfit’s text in the outfitter"
+  },
+  {
+   "type": "mïsn",
+   "id": "dësc ID 4000–4999 = mission ID + 3872",
+   "what": "a mission’s offer text; its other texts are named by its fields"
+  },
+  {
+   "type": "shïp",
+   "id": "dësc ID 13000–13767 = ship ID + 12872; 14000–14767 = ship ID + 13872",
+   "what": "a ship’s shipyard text, and its pilot’s text when hired as an escort"
+  },
+  {
+   "type": "PICT",
+   "id": "the Graphic field",
+   "what": "a picture shown beside the text in mission dialogs"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "cstr",
+   "name": "Text",
+   "label": "Description",
+   "desc": "The text, in Mac Roman, ended by a zero byte. The zero belongs to this field: the graphic’s ID starts right after it. Break lines and paragraphs with a carriage return (`\\r`), as Nova’s own texts do. The Bible gives no length limit; Nova’s longest text, the acknowledgements, runs to about 6,600 characters. A braced section picks one of two phrases: `{b12 \"first\" \"second\"}` shows the first phrase when control bit 12 is set and the second when it’s clear; `{G \"first\" \"second\"}` tests the player’s gender (first for male); `{P \"first\" \"second\"}` tests whether the game is registered, and takes a day count like the `P` test in expressions. A `!` before the test reverses it. Each section tests one thing only, never two bits at once. Leave out the second phrase to show nothing when the test fails, and write a quote mark inside a phrase as `\\\"`. Letters may be either case. Texts shown for a mission also have their tags filled in (`<DST>`, `<PN>`, `<PAY>` and the rest; see [[mïsn]])."
+  },
+  {
+   "at": "text+0",
+   "kind": "int16",
+   "name": "Graphic",
+   "label": "Graphic",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no picture"
+    ],
+    [
+     "0",
+     "no picture (what most of Nova’s own texts hold)"
+    ],
+    [
+     "128 and up",
+     "the `PICT` with this ID"
+    ]
+   ],
+   "desc": "A picture shown with the text when it appears in a mission dialog. The mission computer and the mission info dialog leave it out. The Bible describes it only for missions; Nova’s own data also gives pictures to some ship texts (13000s and 14000s), and the Bible doesn’t say where those appear."
+  },
+  {
+   "at": "text+2",
+   "kind": "text",
+   "size": 32,
+   "name": "Movie file",
+   "label": "MovieFile",
+   "desc": "The file name of a QuickTime movie to play before the dialog that shows this text (or after it, with flag `0x0001`). The game finds the file by this name beside its data files, in `Nova Files` or the plug-ins folder, so a plug-in has to ship the movie too. Up to 31 characters and a zero byte; leave it empty for no movie. In a [[chär]]’s opening text this gives the new game an intro movie. Nova’s own race texts name `Race 1.mov` to `Race 4.mov`."
+  },
+  {
+   "at": "text+34",
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "How the movie is played. The Bible defines three bits; leave the others clear.",
+   "bits": [
+    [
+     "0x0001",
+     "Movie after",
+     "Play the movie after the text’s dialog instead of before it."
+    ],
+    [
+     "0x0002",
+     "Double size",
+     "Play the movie at twice its size."
+    ],
+    [
+     "0x0004",
+     "Cinematic",
+     "Blank the background and fade the screen out before the movie and back in after it."
+    ]
+   ]
+  }
+ ],
+ "show": [
+  "text+0",
+  "text+2"
+ ],
+ "mistakes": [
+  "Giving a mission briefing or result text an ID the game ties to something else: 128–2175 (stellars), 3000–3511 (outfits), 4000–4999 (mission offers), 10000–12047 (bars) or 13000–14767 (ships and the escape pod). The text then turns up in a second place, or is replaced when someone adds that stellar or ship. Use 5000–9999 or 15000 and up, as Nova does.",
+  "Testing two things in one braced section, such as `{b1 & b2 \"…\" \"…\"}`. A section takes a single bit, `G` or `P`, with an optional `!`. To depend on two bits, have the set expressions keep a third bit that combines them, and test that.",
+  "A plain quote mark inside a phrase, which ends the phrase early. Write it as `\\\"`.",
+  "Using `<SN>`, the special ships’ name, in a mission’s offer text. The names are picked only when the mission is accepted, so the tag can’t be filled in yet.",
+  "Expecting the picture to appear in the mission computer or the mission info dialog. It shows only in the other mission dialogs.",
+  "Making the record by hand and stopping at the text’s zero byte. Every dësc has the 36 bytes after it (picture, movie name, flags), as all of Nova’s own do; set the picture to `-1` and the rest to zeros if you don’t use them.",
+  "Writing `{P \"…\" \"…\"}` to show something only to players who haven’t paid. EVN-Native is built from EV Nova Community Edition, which always counts as registered, so the first phrase always shows."
+ ],
+ "notes": [
+  "An example of a braced section: `The dock is {b210 \"packed with refugees\" \"quiet\"} today.` reads “packed with refugees” once a mission has set bit 210, and “quiet” before. Put the spaces outside the braces, as here, so both readings come out right.",
+  "The Bible’s list of fixed IDs promises a maximum length for each range but gives none, and it disagrees with itself about the mission range: the list says 4000–4999, the mïsn section 4000–4255. With 1000 missions (IDs 128–1127) the offer texts run to 4999."
+ ]
+}

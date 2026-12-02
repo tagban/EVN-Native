@@ -1,0 +1,590 @@
+{
+ "type": "wëap",
+ "title": "Weapon",
+ "about": "A weapon: its damage, guidance, speed, graphics, sound and ammunition.",
+ "summary": [
+  "A `wëap` record says how a weapon behaves once it’s fired: how often it fires, how long and fast its shots fly, how they steer, and what they do when they hit. The resource name is the weapon’s name in the weapons part of the status display.",
+  "A weapon reaches a ship in three ways: as a stock weapon of a [[shïp]], as an extra weapon of a [[përs]], or bought as an [[oütf]] with ModType `1` (and its ammunition with ModType `3`). Every weapon needs an outfit, even ones the player can’t buy, because the game removes weapons it can’t match to an outfit when the player lands.",
+  "Beams (Guidance `0` and `3`) reuse several fields for other purposes: length, width and colour instead of speed, proximity and graphic. Carried fighters (Guidance `99`) use AmmoType to name the ship class they launch."
+ ],
+ "size": 52,
+ "ids": {
+  "first": 128,
+  "last": 191,
+  "count": 64,
+  "text": "Room for 64 weapons, IDs 128 to 191. Ships, persons and outfits name a weapon by ID; a weapon’s own AmmoType names another by its place in the list (0–63). The Bible warns against using the last weapon, which it numbers 163, because the game hands it out as the secret easter-egg weapon. With 64 weapon slots the last would be 191 (and *EV Override for Nova* has a `wëap` 191), so 163 may be left over from EV’s Bible: avoid both."
+ },
+ "linked": [
+  {
+   "type": "spïn",
+   "id": "200 + Graphic (200–263)",
+   "what": "the shots’ sprites"
+  },
+  {
+   "type": "snd ",
+   "id": "200 + Sound (200–263)",
+   "what": "the sound when it fires"
+  },
+  {
+   "type": "cicn",
+   "id": "1000 + 8 × SmokeSet, and the next seven",
+   "what": "the smoke trail’s icons"
+  },
+  {
+   "type": "oütf",
+   "id": "any ID, by its ModVal",
+   "what": "the outfit that sells it (ModType 1) and its ammunition (ModType 3)"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Reload",
+   "label": "Reload",
+   "desc": "Frames between shots for each launcher of this weapon. `30` is one shot a second; smaller is faster."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Shot life",
+   "label": "Count",
+   "desc": "How many frames a shot flies before it fizzles out: `30` is one second. For a beam, how many frames it stays on screen (`1` usually works best)."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Mass damage",
+   "label": "MassDmg",
+   "desc": "Damage that works best on armor. A hit on a ship with shields up does MassDmg ÷ 4 + EnergyDmg; with shields down, MassDmg + EnergyDmg ÷ 4. A hit always does at least 1 point."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Energy damage",
+   "label": "EnergyDmg",
+   "desc": "Damage that works best on shields, in the same formula as MassDmg."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Guidance",
+   "label": "Guidance",
+   "values": [
+    [
+     "-1",
+     "unguided shot, fired straight ahead"
+    ],
+    [
+     "0",
+     "beam"
+    ],
+    [
+     "1",
+     "homing; Seeker sets how it behaves"
+    ],
+    [
+     "2",
+     "listed as unused in the Bible (the porter treats it as homing)"
+    ],
+    [
+     "3",
+     "turreted beam"
+    ],
+    [
+     "4",
+     "turreted unguided shot"
+    ],
+    [
+     "5",
+     "free-fall bomb: dropped at 80% of the ship’s speed (in version 1.0.2), then turns to face its direction of travel"
+    ],
+    [
+     "6",
+     "free-flight rocket: fired straight ahead, speeds up to its top speed"
+    ],
+    [
+     "7",
+     "front-quadrant turret: fires up to 45° either side of the nose, straight ahead with no target"
+    ],
+    [
+     "8",
+     "rear-quadrant turret: fires up to 45° either side of the tail"
+    ],
+    [
+     "99",
+     "fighter bay: launches ships of the class in AmmoType"
+    ]
+   ],
+   "desc": "How the shots travel."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Speed",
+   "label": "Speed",
+   "desc": "Shot speed in hundredths of a pixel a frame: `100` is one pixel a frame. For a beam, its length in pixels (at most `32767`)."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Ammunition",
+   "label": "AmmoType",
+   "refs": [
+    [
+     0,
+     63,
+     "wëap",
+     128
+    ],
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "needs no ammunition"
+    ],
+    [
+     "0–63",
+     "uses up ammunition of the weapon in this place in the list (`wëap` value + 128)"
+    ],
+    [
+     "-999",
+     "firing it destroys the ship"
+    ],
+    [
+     "-1000 and below",
+     "burns (−value − 1000) units of fuel a shot"
+    ],
+    [
+     "128–191",
+     "with Guidance `99`: the [[shïp]] the bay launches"
+    ]
+   ],
+   "desc": "What the weapon uses up when it fires. Usually it points at itself: a weapon with ID 131 uses `3`. It can also draw from another weapon’s supply. For a fighter bay (Guidance `99`) it’s the ID of the ship class it carries instead."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Graphic",
+   "label": "Graphic",
+   "refs": [
+    [
+     0,
+     63,
+     "spïn",
+     200
+    ]
+   ],
+   "values": [
+    [
+     "0–63",
+     "the shots use [[spïn]] 200 + this"
+    ],
+    [
+     "-2",
+     "beam: red"
+    ],
+    [
+     "-3",
+     "beam: green"
+    ],
+    [
+     "-4",
+     "beam: blue"
+    ],
+    [
+     "-5",
+     "beam: cyan"
+    ],
+    [
+     "-6",
+     "beam: magenta"
+    ],
+    [
+     "-7",
+     "beam: yellow"
+    ],
+    [
+     "-8",
+     "beam 3 pixels wide or more: magenta and red"
+    ],
+    [
+     "-9",
+     "wide beam: yellow and green"
+    ],
+    [
+     "-10",
+     "wide beam: cyan and blue"
+    ]
+   ],
+   "desc": "Which sprite set the shots use, or a beam’s colour."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Inaccuracy",
+   "label": "Inaccuracy",
+   "desc": "Spread in degrees: each shot leaves up to this far off true. `0` fires straight."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Sound",
+   "label": "Sound",
+   "refs": [
+    [
+     0,
+     63,
+     "snd ",
+     200
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "silent"
+    ],
+    [
+     "0–63",
+     "plays `snd ` 200 + this"
+    ]
+   ],
+   "desc": "The sound played when the weapon fires."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Impact",
+   "label": "Impact",
+   "values": [
+    [
+     "0",
+     "no push"
+    ],
+    [
+     "1 and up",
+     "this much push (a missile is about `30`)"
+    ],
+    [
+     "negative (beams)",
+     "a tractor beam, pulling in proportion to the firing ship’s acceleration"
+    ]
+   ],
+   "desc": "How hard a hit knocks the target. Heavier ships are pushed less."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Explosion",
+   "label": "ExplodType",
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "0",
+     "small, sparkly"
+    ],
+    [
+     "1",
+     "larger"
+    ],
+    [
+     "2",
+     "very large, with small sparks"
+    ]
+   ],
+   "desc": "The explosion shown where a shot hits."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Proximity radius",
+   "label": "ProxRadius",
+   "values": [
+    [
+     "0",
+     "needs a direct hit"
+    ],
+    [
+     "1 and up",
+     "goes off within this many pixels of a target"
+    ]
+   ],
+   "desc": "A proximity fuse, useful for unguided missiles and bombs. For a beam, this is its width in pixels instead; keep it above `0`."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Blast radius",
+   "label": "BlastRadius",
+   "values": [
+    [
+     "0",
+     "no blast"
+    ],
+    [
+     "1 and up",
+     "damages everything within this many pixels"
+    ]
+   ],
+   "desc": "The radius of the blast when a shot goes off. Beams ignore it."
+  },
+  {
+   "at": 28,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "MiscFlags",
+   "desc": "Firing, animation, sound, smoke and turret options.",
+   "bits": [
+    [
+     "0x0001",
+     "Spin graphic",
+     "The shot’s sprite turns through its frames all the time instead of pointing where it flies."
+    ],
+    [
+     "0x0002",
+     "Secondary weapon",
+     "Fired with the second trigger, not the primary one."
+    ],
+    [
+     "0x0004",
+     "Start on first frame",
+     "For a cycling sprite, every shot starts on its first frame."
+    ],
+    [
+     "0x0008",
+     "Ignore fast targets",
+     "A guided weapon won’t fire at ships that turn faster than `3`."
+    ],
+    [
+     "0x0010",
+     "Loop sound",
+     "The sound loops while firing instead of playing once a shot."
+    ],
+    [
+     "0x0020",
+     "Missile decoy",
+     "The shots act as a decoy for missiles."
+    ],
+    [
+     "0x0040",
+     "Fire together",
+     "All the ship’s launchers of this weapon fire at once instead of in turn."
+    ],
+    [
+     "0x0080",
+     "No side offset",
+     "Shots leave from the centre line even when the ship uses ShotXOffset (its [[shïp]] flag `0x0080`)."
+    ],
+    [
+     "0x0100",
+     "Blast spares player",
+     "The blast doesn’t hurt the player."
+    ],
+    [
+     "0x0200",
+     "Small smoke",
+     "Shots leave a small smoke trail."
+    ],
+    [
+     "0x0400",
+     "Big smoke",
+     "Shots leave a big smoke trail."
+    ],
+    [
+     "0x0800",
+     "Lasting smoke",
+     "The smoke trail lasts longer."
+    ],
+    [
+     "0x1000",
+     "Turret front blind spot",
+     "A turreted weapon can’t fire straight ahead."
+    ],
+    [
+     "0x2000",
+     "Turret side blind spots",
+     "A turreted weapon can’t fire to the sides."
+    ],
+    [
+     "0x4000",
+     "Turret rear blind spot",
+     "A turreted weapon can’t fire straight behind."
+    ],
+    [
+     "0x8000",
+     "Explode at end of life",
+     "The shot goes off when its life runs out, like flak."
+    ]
+   ]
+  },
+  {
+   "at": 30,
+   "kind": "flags16",
+   "name": "Seeker flags",
+   "label": "Seeker",
+   "desc": "How a homing weapon (Guidance `1`) behaves; other weapons ignore it. With no bits set, it hits asteroids, ignores all jamming and turns at 30° a second.",
+   "bits": [
+    [
+     "0x0001",
+     "Passes over asteroids",
+     "Flies over asteroids instead of hitting them."
+    ],
+    [
+     "0x0002",
+     "Decoyed by asteroids",
+     "May go after an asteroid instead of its target."
+    ],
+    [
+     "0x0004",
+     "Decoyed by flares",
+     "Can be drawn off by flares. The Bible doesn’t say what counts as a flare; Flags bit `0x0020` makes a weapon’s shots a decoy."
+    ],
+    [
+     "0x0008",
+     "Confused by interference",
+     "The system’s sensor interference throws it off."
+    ],
+    [
+     "0x0010",
+     "Half jammed by type I",
+     "50% likely to be jammed by type I jamming."
+    ],
+    [
+     "0x0020",
+     "Half jammed by type II",
+     "50% likely to be jammed by type II jamming."
+    ],
+    [
+     "0x0040",
+     "Half jammed by type III",
+     "50% likely to be jammed by type III jamming."
+    ],
+    [
+     "0x0080",
+     "Half jammed by type IV",
+     "50% likely to be jammed by type IV jamming."
+    ],
+    [
+     "0x0100",
+     "Fully jammed by type I",
+     "Always jammed by type I jamming."
+    ],
+    [
+     "0x0200",
+     "Fully jammed by type II",
+     "Always jammed by type II jamming."
+    ],
+    [
+     "0x0400",
+     "Fully jammed by type III",
+     "Always jammed by type III jamming."
+    ],
+    [
+     "0x0800",
+     "Fully jammed by type IV",
+     "Always jammed by type IV jamming."
+    ],
+    [
+     "0x1000",
+     "Turn +30°",
+     "Turns 30° a second faster. Adds to `0x2000`."
+    ],
+    [
+     "0x2000",
+     "Turn +60°",
+     "Turns 60° a second faster. With `0x1000` too, 90° faster."
+    ],
+    [
+     "0x4000",
+     "Needs target ahead",
+     "Loses its lock if the target isn’t straight ahead of it."
+    ],
+    [
+     "0x8000",
+     "May turn on its owner",
+     "When jammed, it may go after the ship that fired it."
+    ]
+   ]
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Smoke set",
+   "label": "SmokeSet",
+   "values": [
+    [
+     "0",
+     "`cicn` 1000–1007"
+    ],
+    [
+     "1",
+     "`cicn` 1008–1015"
+    ],
+    [
+     "n",
+     "`cicn` 1000 + 8n to 1007 + 8n"
+    ]
+   ],
+   "desc": "Which set of eight colour icons draws the smoke trail, when flags `0x0200` or `0x0400` ask for one. The icons can be any size; making each only as big as it needs to be helps performance."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Decay",
+   "label": "Decay",
+   "values": [
+    [
+     "-1 or 0",
+     "no decay"
+    ],
+    [
+     "1 and up",
+     "lose one point of each damage every this many frames"
+    ]
+   ],
+   "desc": "Makes shots weaker the longer they fly. Beams ignore it."
+  },
+  {
+   "at": 36,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Making a weapon with no [[oütf]]. Even a weapon the player can never buy needs one, or the game removes it from the player’s ship on landing.",
+  "Pointing AmmoType at the weapon’s ID. AmmoType counts from 0: weapon 131 uses `3`.",
+  "Setting Graphic to a [[spïn]] ID. Graphic counts from 0 and the game adds 200; the same goes for Sound and `snd ` IDs.",
+  "Treating a beam like a projectile: for Guidance `0` and `3`, Speed is the length, ProxRadius the width, Graphic a negative colour code, and BlastRadius and Decay do nothing. A beam with width `0` is hard to see.",
+  "Setting Seeker bits on an unguided weapon, which ignores them.",
+  "Using the colour codes `-8` to `-10` on a beam narrower than 3 pixels.",
+  "Using the last weapon slot, which the game gives out as its easter-egg weapon."
+ ],
+ "notes": [
+  "Damage example: MassDmg `10` and EnergyDmg `20` do 22 points (2 + 20) against raised shields and 15 (10 + 5) against bare armor.",
+  "A fuel-burning weapon: AmmoType `-1005` uses 5 units of fuel a shot, and a jump uses 100."
+ ],
+ "port": [
+  "IDs stay the same; the sprites, `spïn` 200–263, become Nova’s `spïn` 3000–3063, which Nova’s Graphic field counts from, so Graphic keeps its value.",
+  "Reload and Count × 2/3 and Speed × 3/2 (rounded), except for beams, which keep them.",
+  "Damage, Inaccuracy, Sound and BlastRadius are copied. Guidance is copied, except `2`, which becomes homing (`1`).",
+  "AmmoType: a fighter bay’s ship ID is copied (191 becomes 895); fuel use becomes Nova’s tenths, so `-1005` (5 units) becomes `-1050`; anything else is copied.",
+  "Explosion `2` becomes `1002` (Nova’s explosion 130 with sparks); `-1`, `0` and `1` stay.",
+  "Flags are copied unchanged. Nova reads two bits differently: `0x0020` is “passes through shields” and `0x0080` is “can’t be hit by point defense”. A ported decoy or no-offset weapon gets Nova’s meaning.",
+  "Beams: Nova’s beam length becomes Speed ÷ 50 and its width ProxRadius ÷ 2; the colour code becomes Nova’s beam and corona colours; a negative (tractor) Impact is multiplied by 10. Speed, Graphic and ProxRadius are cleared.",
+  "Seeker, for homing weapons: `0x0001`, `0x0002`, `0x0008`, `0x4000` and `0x8000` are kept; any jamming bit also sets Nova’s `0x0010` (turns away when jammed); each jamming type becomes Nova’s jam vulnerability for that type, 100 for a full bit and 50 for a half bit. Flares (`0x0004`) and the turn bits (`0x1000`, `0x2000`) are left out. Other weapons get `0`.",
+  "SmokeSet and Decay are copied (Decay at least `0`).",
+  "Nova’s exit point is set from Guidance: gun positions for unguided shots (`-1`), beam positions for fixed beams (`0`), guided positions for homing weapons, turret positions for `4`, `7` and `8`, and the ship’s centre for the rest, turreted beams included."
+ ]
+}

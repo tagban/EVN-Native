@@ -1,0 +1,354 @@
+{
+ "type": "cölr",
+ "title": "Interface colors",
+ "about": "The game-wide interface settings: colors of buttons and lists, the menu and button fonts, and where the main menu’s pieces go.",
+ "summary": [
+  "Nova reads a single cölr. It sets the text colors of buttons, the colors of the shipyard and outfitter grids, of lists and of the loading bar, the border of the floating map and escort menu, the fonts of the main menu and of buttons, and where the main menu’s buttons, logo and animations are drawn. A total conversion replaces it to restyle the interface.",
+  "Colors are four bytes, `00RRGGBB`, the way HTML writes them: `00FF0000` is red. Positions are pixels, X then Y.",
+  "The buttons themselves are built from pictures at fixed IDs: `PICT` 7500–7502 are the left, middle and right pieces of a normal button, 7503–7505 of a pressed one, 7506–7508 of a disabled one, and 7600–7608 their masks. The labels come from `STR#` 150."
+ ],
+ "size": 244,
+ "ids": {
+  "first": 128,
+  "last": 128,
+  "count": 1,
+  "text": "The Bible says only the first cölr is loaded. Nova’s is cölr 128; a plug-in or total conversion should replace that ID rather than add another."
+ },
+ "linked": [
+  {
+   "type": "PICT",
+   "id": "7500–7508",
+   "what": "the button pieces: left, middle and right for normal, pressed and disabled"
+  },
+  {
+   "type": "PICT",
+   "id": "7600–7608",
+   "what": "the button pieces’ masks"
+  },
+  {
+   "type": "STR#",
+   "id": "150",
+   "what": "the buttons’ labels"
+  },
+  {
+   "type": "spïn",
+   "id": "600–610",
+   "what": "the main menu’s buttons (600–605), logo (606), rollover (607) and sliding buttons (608–610), drawn where this record places them"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "color",
+   "name": "Button text",
+   "label": "ButtonUp",
+   "desc": "The text color of a button in its normal state (Nova: white)."
+  },
+  {
+   "at": 4,
+   "kind": "color",
+   "name": "Pressed button text",
+   "label": "ButtonDown",
+   "desc": "The text color of a button while it’s pressed (Nova: grey)."
+  },
+  {
+   "at": 8,
+   "kind": "color",
+   "name": "Disabled button text",
+   "label": "ButtonGrey",
+   "desc": "The text color of a button that can’t be used (Nova: dark grey)."
+  },
+  {
+   "at": 12,
+   "kind": "text",
+   "name": "Menu font",
+   "size": 64,
+   "label": "MenuFont",
+   "desc": "The main menu’s font, by name, up to 63 characters (Nova: Geneva)."
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Menu font size",
+   "label": "MenuFontSize",
+   "desc": "The main menu font’s size, in points (Nova: 9)."
+  },
+  {
+   "at": 78,
+   "kind": "color",
+   "name": "Menu bright color",
+   "label": "MenuColor1",
+   "desc": "The main menu’s bright color (Nova: red)."
+  },
+  {
+   "at": 82,
+   "kind": "color",
+   "name": "Menu dim color",
+   "label": "MenuColor2",
+   "desc": "The main menu’s dim color (Nova: dark red)."
+  },
+  {
+   "at": 86,
+   "kind": "color",
+   "name": "Grid selection color",
+   "label": "GridBright",
+   "desc": "The color of the selection square in the shipyard’s and outfitter’s grids (Nova: red). The Bible names this pair GridDim then GridBright, but ResForge’s template, and Nova’s own values (a bright red, then a dark grey), put the bright one first."
+  },
+  {
+   "at": 90,
+   "kind": "color",
+   "name": "Grid color",
+   "label": "GridDim",
+   "desc": "The color of the grid lines in the shipyard and outfitter (Nova: dark grey)."
+  },
+  {
+   "at": 94,
+   "kind": "rect",
+   "name": "Progress bar",
+   "label": "ProgressBar",
+   "desc": "Where the loading bar is drawn and its shape, as top, left, bottom, right in pixels from the center of the window. Nova’s is `280, -100, 290, 100`: 200 pixels wide, 10 tall, 280 below the center."
+  },
+  {
+   "at": 102,
+   "kind": "color",
+   "name": "Progress bar bright",
+   "label": "ProgBright",
+   "desc": "The progress bar’s bright color (Nova: red)."
+  },
+  {
+   "at": 106,
+   "kind": "color",
+   "name": "Progress bar dim",
+   "label": "ProgDim",
+   "desc": "The progress bar’s dim color (Nova: dark red)."
+  },
+  {
+   "at": 110,
+   "kind": "color",
+   "name": "Progress bar outline",
+   "label": "ProgOutline",
+   "desc": "The color of the progress bar’s outline (Nova: dark grey)."
+  },
+  {
+   "at": 114,
+   "kind": "int16",
+   "name": "Menu button 1 X",
+   "label": "Button1X",
+   "desc": "Where the first main menu button is drawn, in pixels from the top-left corner of a 1024 × 768 main menu background. The six buttons are sprites, [[spïn]] 600–605. Nova puts them in two columns of three, the left one at X 345–349 and the right at 555–581."
+  },
+  {
+   "at": 116,
+   "kind": "int16",
+   "name": "Menu button 1 Y",
+   "label": "Button1Y",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 118,
+   "kind": "int16",
+   "name": "Menu button 2 X",
+   "label": "Button2X",
+   "desc": "Where main menu button 2 is drawn, as Menu button 1."
+  },
+  {
+   "at": 120,
+   "kind": "int16",
+   "name": "Menu button 2 Y",
+   "label": "Button2Y",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 122,
+   "kind": "int16",
+   "name": "Menu button 3 X",
+   "label": "Button3X",
+   "desc": "Where main menu button 3 is drawn, as Menu button 1."
+  },
+  {
+   "at": 124,
+   "kind": "int16",
+   "name": "Menu button 3 Y",
+   "label": "Button3Y",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 126,
+   "kind": "int16",
+   "name": "Menu button 4 X",
+   "label": "Button4X",
+   "desc": "Where main menu button 4 is drawn, as Menu button 1."
+  },
+  {
+   "at": 128,
+   "kind": "int16",
+   "name": "Menu button 4 Y",
+   "label": "Button4Y",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 130,
+   "kind": "int16",
+   "name": "Menu button 5 X",
+   "label": "Button5X",
+   "desc": "Where main menu button 5 is drawn, as Menu button 1."
+  },
+  {
+   "at": 132,
+   "kind": "int16",
+   "name": "Menu button 5 Y",
+   "label": "Button5Y",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 134,
+   "kind": "int16",
+   "name": "Menu button 6 X",
+   "label": "Button6X",
+   "desc": "Where main menu button 6 is drawn, as Menu button 1."
+  },
+  {
+   "at": 136,
+   "kind": "int16",
+   "name": "Menu button 6 Y",
+   "label": "Button6Y",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 138,
+   "kind": "color",
+   "name": "Floating map border",
+   "label": "FloatingMap",
+   "desc": "The border color of the floating hyperspace map and of the escort menu (Nova: almost black)."
+  },
+  {
+   "at": 142,
+   "kind": "color",
+   "name": "List text",
+   "label": "ListText",
+   "desc": "The text color in lists (Nova: white)."
+  },
+  {
+   "at": 146,
+   "kind": "color",
+   "name": "List background",
+   "label": "ListBkgnd",
+   "desc": "The background color of lists (Nova: black)."
+  },
+  {
+   "at": 150,
+   "kind": "color",
+   "name": "List highlight",
+   "label": "ListHilite",
+   "desc": "The color that marks the selected line in a list (Nova: dark red)."
+  },
+  {
+   "at": 154,
+   "kind": "color",
+   "name": "Escort highlight",
+   "label": "EscortHilite",
+   "desc": "The color that marks the selected item in the escort menu (Nova: dark red)."
+  },
+  {
+   "at": 158,
+   "kind": "text",
+   "name": "Button font",
+   "size": 64,
+   "label": "ButtonFont",
+   "desc": "The buttons’ font, by name, up to 63 characters (Nova: Charcoal)."
+  },
+  {
+   "at": 222,
+   "kind": "int16",
+   "name": "Button font size",
+   "label": "ButtonFontSz",
+   "desc": "The button font’s size, in points (Nova: 12)."
+  },
+  {
+   "at": 224,
+   "kind": "int16",
+   "name": "Logo X",
+   "label": "LogoX",
+   "desc": "Where the main menu’s logo animation, [[spïn]] 606, is drawn. The Bible doesn’t say what it’s measured from; Nova’s values fit the same 1024 × 768 background as the buttons."
+  },
+  {
+   "at": 226,
+   "kind": "int16",
+   "name": "Logo Y",
+   "label": "LogoY",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 228,
+   "kind": "int16",
+   "name": "Rollover X",
+   "label": "RolloverX",
+   "desc": "Where the main menu’s rollover animation, [[spïn]] 607, is drawn, measured as the logo."
+  },
+  {
+   "at": 230,
+   "kind": "int16",
+   "name": "Rollover Y",
+   "label": "RolloverY",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 232,
+   "kind": "int16",
+   "name": "Slide 1 X",
+   "label": "Slide1X",
+   "desc": "Where the first of the main menu’s three sliding buttons, [[spïn]] 608, is drawn, measured as the logo."
+  },
+  {
+   "at": 234,
+   "kind": "int16",
+   "name": "Slide 1 Y",
+   "label": "Slide1Y",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 236,
+   "kind": "int16",
+   "name": "Slide 2 X",
+   "label": "Slide2X",
+   "desc": "Where the second sliding button, [[spïn]] 609, is drawn."
+  },
+  {
+   "at": 238,
+   "kind": "int16",
+   "name": "Slide 2 Y",
+   "label": "Slide2Y",
+   "desc": "The Y position, measured the same way as X."
+  },
+  {
+   "at": 240,
+   "kind": "int16",
+   "name": "Slide 3 X",
+   "label": "Slide3X",
+   "desc": "Where the third sliding button, [[spïn]] 610, is drawn."
+  },
+  {
+   "at": 242,
+   "kind": "int16",
+   "name": "Slide 3 Y",
+   "label": "Slide3Y",
+   "desc": "The Y position, measured the same way as X."
+  }
+ ],
+ "show": [
+  12,
+  76,
+  158,
+  222
+ ],
+ "mistakes": [
+  "Adding a cölr with a new ID. Only one is read; replace cölr 128.",
+  "Writing a color as three bytes, or as a 16-bit color. Each is four bytes, `00RRGGBB`.",
+  "Naming a font the player doesn’t have. On Windows, Nova falls back to Arial. EVN-Native looks for a font file in Nova Files and Nova Plug-ins first, so ship the font with the plug-in.",
+  "Measuring the menu buttons from the window’s corner. They’re placed on the 1024 × 768 main menu background.",
+  "Placing the progress bar from the top-left. Its rectangle is measured from the center of the window."
+ ],
+ "notes": [
+  "Font names can be a list to try in turn, such as `Geneva,Arial,Verdana,Helvetica`. EVN-Native takes each name in order: first a font file of that family anywhere in Nova Plug-ins or Nova Files, then for the classic Mac and Windows names (Geneva, Charcoal, Times, Courier and others) an open font built into the engine, then a font installed on the computer. With none of them, it uses DejaVu Sans.",
+  "EVN-Native draws its own additions, such as the Settings and Controls buttons, in the game’s style, taking their colors, fonts and the menu’s button positions from this record, so a total conversion’s cölr restyles them too."
+ ]
+}

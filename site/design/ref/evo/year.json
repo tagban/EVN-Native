@@ -1,0 +1,40 @@
+{
+ "type": "yëä®",
+ "title": "Starting year",
+ "about": "How far ahead of today’s calendar year a new pilot’s game starts.",
+ "summary": [
+  "When the player makes a new pilot, the game takes the computer’s current year and adds this record’s offset to get the game’s starting year. It’s the only way to change the year the game starts in."
+ ],
+ "size": 18,
+ "ids": {
+  "first": 128,
+  "last": 128,
+  "count": 1,
+  "text": "Only ID 128 is read."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Year offset",
+   "label": "Year Offset",
+   "desc": "Years added to the current calendar year to get the new pilot’s starting year. For example, if the computer says 2026 and this is `1174`, the game starts in 3200."
+  },
+  {
+   "at": 2,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Giving the record an ID other than 128, which the game ignores.",
+  "Expecting a fixed starting year. The year still moves with the computer’s clock; only the gap is fixed.",
+  "Expecting existing pilots to change. The offset is applied once, when a pilot is made."
+ ],
+ "port": [
+  "Left out. Nova sets the starting date in its own records (the start character, `chär`), so the TC’s starting date stays."
+ ]
+}

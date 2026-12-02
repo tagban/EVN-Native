@@ -1,0 +1,347 @@
+{
+ "type": "oütf",
+ "title": "Outfit",
+ "about": "An item the player can buy at an outfitter: a weapon, ammunition, an upgrade or a gadget.",
+ "summary": [
+  "Every outfit has one function: a weapon, its ammunition, more cargo, shields, armour, speed, a map, a cloak, and so on. Its tech level and an optional mission bit decide where and when it’s sold; its mass uses up the ship’s free mass, and fixed guns and turrets also count against the ship’s slots.",
+  "Weapons need an outfit even when the player can never buy them. The Bible warns that when the player lands, EV drops any weapon from his ship that has no matching outfit; EV’s own AI-only weapons get outfits with tech level 9999 for that reason.",
+  "The outfit’s names in the outfitter and in messages come from string lists, not from the record: see the linked lists below. The resource’s own name is for editors."
+ ],
+ "size": 18,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "EV allows 128 outfits (`MaxOutfitItemTypes`), IDs 128 to 255. EV 1.0.5 uses 128–181. Each outfit’s index (ID − 128) picks its names, menu picture and description."
+ },
+ "linked": [
+  {
+   "type": "dësc",
+   "id": "ID + 2872",
+   "what": "its description in the outfitter (3000 for outfit 128)"
+  },
+  {
+   "type": "PICT",
+   "id": "6101 + (ID − 128)",
+   "what": "its item in the outfitter menu, replacing that part of menu picture 6100"
+  },
+  {
+   "type": "PICT",
+   "id": "6000 + (ID − 128)",
+   "what": "a 100 × 100 picture per outfit that EV’s own graphics file holds; the Bible doesn’t describe it"
+  },
+  {
+   "type": "STR#",
+   "id": "5000, entry ID − 127",
+   "what": "its name in the outfitter; patch with `STR ` 3000 + (ID − 128)"
+  },
+  {
+   "type": "STR#",
+   "id": "5004, entry ID − 127",
+   "what": "its lowercase name; patch with `STR ` 3200 + (ID − 128)"
+  },
+  {
+   "type": "STR#",
+   "id": "5005, entry ID − 127",
+   "what": "its lowercase plural; patch with `STR ` 3400 + (ID − 128)"
+  },
+  {
+   "type": "wëap",
+   "id": "ModVal, for functions 1 and 3",
+   "what": "the weapon it adds or reloads"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "no bit needed"
+    ],
+    [
+     "0–255",
+     "sold only while this bit is set"
+    ]
+   ],
+   "desc": "Sells the outfit only while this mission bit is set, or `-1` to ignore bits. The Bible prints the range as 0–1255, which looks like a slip: EV has 256 bits, 0–255, and only [[mïsn]] fields use 1000 + n to mean a cleared bit. EV’s own outfits use bits 61 and 66."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Mass",
+   "label": "Mass",
+   "desc": "Tons of the ship’s free mass the outfit takes up. `0` means it weighs nothing worth counting. A negative mass gives space back: EV’s Mass Expansion is `-10` tons, paired with `-15` tons of cargo."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Tech level",
+   "label": "TechLevel",
+   "desc": "Sold at every outfitter whose [[spöb]] tech level is this or higher, and at any stellar with a special tech level exactly equal to it. EV’s own outfits use 1 to 5 for normal items, numbers like 200, 500, 597, 5000 and 5001 for items sold only at matching special-tech stellars, `9999` for weapons only AI ships carry, and `32767` for the hidden forklift."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Function",
+   "label": "ModType",
+   "values": [
+    [
+     "1",
+     "weapon: ModVal is the [[wëap]] ID"
+    ],
+    [
+     "2",
+     "cargo space: tons to add"
+    ],
+    [
+     "3",
+     "ammunition: ModVal is the [[wëap]] ID it feeds"
+    ],
+    [
+     "4",
+     "shield capacity: points to add"
+    ],
+    [
+     "5",
+     "shield recharge: negative speeds it up"
+    ],
+    [
+     "6",
+     "armour: points to add"
+    ],
+    [
+     "7",
+     "acceleration: amount to add, in [[shïp]] units"
+    ],
+    [
+     "8",
+     "top speed: amount to add, in [[shïp]] units"
+    ],
+    [
+     "9",
+     "turn rate: amount to add, `1` ≈ 30° a second"
+    ],
+    [
+     "10",
+     "ECM, jams homing missiles: ModVal ignored"
+    ],
+    [
+     "11",
+     "escape pod: ModVal ignored"
+    ],
+    [
+     "12",
+     "fuel capacity: `100` = one jump"
+    ],
+    [
+     "13",
+     "density scanner: ModVal ignored"
+    ],
+    [
+     "14",
+     "IFF, colours the radar: ModVal ignored"
+    ],
+    [
+     "15",
+     "afterburner: ModVal ignored"
+    ],
+    [
+     "16",
+     "map: explores systems this many jumps away"
+    ],
+    [
+     "17",
+     "cloaking device: ModVal is the screen tint, `1` red, `2` green, `3` blue, `4` cyan, `5` magenta, `6` yellow"
+    ],
+    [
+     "18",
+     "fuel scoop: frames per unit of fuel made"
+    ],
+    [
+     "19",
+     "auto-refueller: ModVal ignored"
+    ],
+    [
+     "20",
+     "auto-eject (needs an escape pod): ModVal ignored"
+    ],
+    [
+     "21",
+     "clean legal record: [[gövt]] ID, or `-1` for every government"
+    ],
+    [
+     "22",
+     "hyperspace speed: days to add to or take off each jump (never below one day)"
+    ],
+    [
+     "23",
+     "no-jump distance: pixels to add to or take off the radius, normally 1000"
+    ]
+   ],
+   "desc": "What the outfit does; `ModVal` gives the amount or the record it points at. EV has 23 functions."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Function value",
+   "label": "ModVal",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0,
+     {
+      "if": 6,
+      "in": [
+       1,
+       3
+      ]
+     }
+    ],
+    [
+     128,
+     255,
+     "gövt",
+     0,
+     {
+      "if": 6,
+      "in": [
+       21
+      ]
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "with function 21: every government"
+    ]
+   ],
+   "desc": "The amount or ID that goes with `ModType`. For a weapon or its ammunition it’s the [[wëap]] ID itself, 128 and up, not an index. For a clean record it’s a [[gövt]] ID or `-1`. Several functions ignore it; EV’s own data leaves those at `0`, except its auto-eject, which has `-1`. For recharge the Bible’s example is `-30` for one more shield point a second, but EV’s own Shield Booster uses `-2`, and the Bible doesn’t say how the value meets the ship’s `ShieldRe`."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Maximum",
+   "label": "Max",
+   "desc": "The most of this outfit a ship can carry, before the ship’s own gun, turret and mass limits. EV’s own ammunition uses `999`."
+  },
+  {
+   "at": 12,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "bits": [
+    [
+     "0x0001",
+     "Fixed gun",
+     "Counts against the ship’s `MaxGun`."
+    ],
+    [
+     "0x0002",
+     "Turret",
+     "Counts against the ship’s `MaxTur`."
+    ],
+    [
+     "0x0004",
+     "Persistent",
+     "Stays with the player when he trades in his ship."
+    ],
+    [
+     "0x0008",
+     "Not listed",
+     "Not in the Bible and unused in EV’s own data."
+    ],
+    [
+     "0x0010",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0020",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0040",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0080",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0100",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0200",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0400",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0800",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x1000",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x2000",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x4000",
+     "Not listed",
+     "Unused. The porter sets it, as Nova reads it differently (see below)."
+    ],
+    [
+     "0x8000",
+     "Not listed",
+     "Unused."
+    ]
+   ],
+   "desc": "What kind of item it is. Only three bits are listed; leave the rest clear."
+  },
+  {
+   "at": 14,
+   "kind": "int32",
+   "name": "Price",
+   "label": "Cost",
+   "desc": "What the outfit costs, in credits. EV’s own outfits run from 175 for a rocket to 2,500,000 for fake ID papers; items never sold cost `0`."
+  }
+ ],
+ "mistakes": [
+  "Making a [[wëap]] without an oütf. EV removes that weapon from the player’s ship when he lands; give AI-only weapons an outfit with an unreachable tech level such as 9999.",
+  "Putting a weapon’s index in `ModVal`. Functions 1 and 3 take the [[wëap]] ID, 128 and up.",
+  "Forgetting the gun or turret flag on a weapon, so it ignores the ship’s `MaxGun` and `MaxTur`; or setting it on the ammunition.",
+  "Leaving out the names. Without entries in `STR#` 5000, 5004 and 5005, or patches 3000, 3200 and 3400 + (ID − 128), the outfit has no name in the outfitter or in messages.",
+  "Expecting the cloak’s or ECM’s strength to come from `ModVal`. ECM ignores it, and the cloak only reads a tint colour.",
+  "Setting the mission bit to a 1000 + n value. That form means “cleared” only in [[mïsn]] fields.",
+  "Using a special tech level that plain tech levels reach. An item with tech 5 is sold at every stellar of tech 5 and up, not only at the one with special tech 5."
+ ],
+ "port": [
+  "Mass, tech level, maximum and price keep their offsets in Nova’s oütf. Tech 32767 becomes 32766, and an outfit with tech 9999 or more gets Nova’s `Available Random` of 0, so it’s never offered. The mission bit becomes Nova’s `Availability` test: `bN`.",
+  "Flags are copied with `0x4000` added, which in Nova hides an item whose availability test fails. EV’s turrets are not also marked as guns, matching *EV Classic for Nova*.",
+  "The function becomes Nova’s first mod. Most carry over as they are; some are rescaled to Nova’s units: recharge × −6, acceleration × 9/4, speed × 3/2, turn rate × 150, fuel scoop × 2/3. An afterburner with no value gets 37, and a cloak becomes Nova’s cloak value 108 whatever its tint. ECM becomes Nova’s jamming types only from bits in `ModVal`, which EV’s own ECM leaves at `0`, so a ported ECM of that kind does nothing.",
+  "Names go into the record: the outfitter name, lowercase name and plural from `STR ` 3000, 3200 and 3400 + (ID − 128), else from the plug-in’s lists 5000, 5004 and 5005. A new outfit with neither uses its resource name, lowercased, with an `s` for the plural.",
+  "Outfitter menu pictures (`PICT` 6100–6299) are left out; Nova has no use for them."
+ ]
+}

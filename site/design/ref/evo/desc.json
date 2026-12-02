@@ -1,0 +1,32 @@
+{
+ "type": "dësc",
+ "title": "Description",
+ "about": "A piece of text the game shows: a stellar’s landing text, a ship’s or outfit’s description, a mission’s offer or briefing.",
+ "summary": [
+  "A `dësc` is text and nothing else: one zero-terminated string. Some IDs are reserved and read automatically, by the ID of the thing described (a [[spöb]], [[shïp]], [[oütf]] or [[mïsn]]). Others are free, and missions name them in their text fields.",
+  "Mission texts can contain codes such as `<DST>` that the game fills in (see [[mïsn]]). A [[dëqt]] with the same ID can play a movie with the text."
+ ],
+ "size": null,
+ "ids": {
+  "text": "Reserved: 128–1627 stellar landing texts (the [[spöb]]’s ID; the Bible says 128–1628), 1900 the message after the player ejects in an escape pod, 2000–2063 ship descriptions in the shipyard and requisition-escort dialog (ship ID + 1872), 2100–2163 pilot descriptions in the hire-escort dialog (ship ID + 1972), 3000–3127 outfit descriptions (outfit ID + 2872), 4000–4511 mission offers (mission ID + 3872). Other IDs are free for mission briefings and the like; the Bible suggests 5000 and up. It also promises a maximum length for each kind but doesn’t give them."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "cstr",
+   "name": "Text",
+   "label": "Description",
+   "desc": "The text, in Mac Roman characters, ending with a zero byte."
+  }
+ ],
+ "mistakes": [
+  "Putting a mission briefing at a reserved ID, where it also becomes some stellar’s, ship’s or outfit’s description. Use 5000 and up.",
+  "Numbering a ship description by the ship’s ID. Ship 128’s is 2000, not 128 (which is stellar 128’s landing text).",
+  "Using `<SN>` in a mission’s offer text, before the special ships have names.",
+  "Writing very long texts. The Bible says each kind has a maximum length but doesn’t list them, so keep texts to what fits the dialog."
+ ],
+ "port": [
+  "Ship descriptions 2000–2063 become Nova’s 13000–13063 and pilot descriptions 2100–2163 become 14000–14063, where Nova reads them (ship ID + 12872 and + 13872). Other IDs stay.",
+  "The text is kept, and Nova’s fields after it are added: no picture (`-1`), no movie and no flags. Movies from a [[dëqt]] aren’t carried over."
+ ]
+}

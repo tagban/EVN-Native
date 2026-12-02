@@ -1,0 +1,1576 @@
+{
+ "type": "sÿst",
+ "title": "System",
+ "about": "A star system: its place on the map, its hyperspace links, the stellar objects in it, and the ships that fly there.",
+ "summary": [
+  "All flying in Nova happens inside a system. A sÿst record puts the system on the galaxy map, lists up to 16 systems the player can jump to, names the [[spöb]] records in it, and says who owns it and what ships show up. The resource’s name is the system’s name on the map.",
+  "Traffic comes from eight slots, each a [[düde]] (or a whole [[flët]]) with a chance, and an average ship count. Eight more slots add [[përs]] characters, and a reinforcement fleet can jump in when the owner’s ships are losing a fight.",
+  "The rest sets the scene: asteroids, sensor interference, murk and the colour of space. The Visibility expression can hide a system until the story needs it, or swap it for a changed copy at the same map position."
+ ],
+ "size": 428,
+ "ids": {
+  "first": 128,
+  "last": 2175,
+  "count": 2048,
+  "text": "Nova has room for 2,048 systems, IDs 128 to 2175. Its own galaxy uses 545 IDs between 128 and 1127, with gaps: IDs don’t have to be consecutive. The player’s starting system comes from the [[chär]]; if it names none, the game starts the player in system 128. Some fields elsewhere name a system by its index (ID − 128) plus an offset: [[mïsn]] uses 5000–7047 for “this system or one next to it”."
+ },
+ "linked": [
+  {
+   "type": "spöb",
+   "id": "the IDs in Stellar 1–16",
+   "what": "the planets, stations and other stellars in the system"
+  },
+  {
+   "type": "STR#",
+   "id": "1000",
+   "what": "the message buoy texts; the Message buoy field picks one by entry number"
+  },
+  {
+   "type": "STR ",
+   "id": "999 + Message buoy",
+   "what": "replaces a single buoy message without changing the whole list (the Bible’s Appendix III gives 1000–2500; ResForge’s template counts from 999 + the entry number)"
+  },
+  {
+   "type": "nëbu",
+   "id": "by position",
+   "what": "a nebula picture drawn behind the systems inside its rectangle on the map"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "X position",
+   "label": "xPos",
+   "desc": "Where the system sits on the galaxy map, left to right, in map units. `0` is the middle of the map and negative values are to the left. Nova’s own systems run from about `-360` to `590`. A [[nëbu]] uses the same units, so a nebula’s position and size line up with the systems it covers."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Y position",
+   "label": "yPos",
+   "desc": "Where the system sits from top to bottom, in the same units. Negative values are above the middle. The game matches a system with its replacement by position, so two systems at exactly the same spot can stand in for each other (see Visibility)."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Link 1",
+   "label": "Con1",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "A system you can jump to from here: a [[sÿst]] ID, or `-1` for no link. The Bible gives the range as 128–1127, but its own table of limits allows 2,048 systems, IDs 128 to 2175, and [[mïsn]] fields reach that far. Each system keeps its own list. To make a route that works both ways, put each system in the other’s list; the Bible doesn’t say that the game adds the return link for you. A link to a system that is hidden by its Visibility expression leads to whichever system is visible at the same map position."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Link 2",
+   "label": "Con2",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Link 3",
+   "label": "Con3",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Link 4",
+   "label": "Con4",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Link 5",
+   "label": "Con5",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Link 6",
+   "label": "Con6",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Link 7",
+   "label": "Con7",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Link 8",
+   "label": "Con8",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Link 9",
+   "label": "Con9",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Link 10",
+   "label": "Con10",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Link 11",
+   "label": "Con11",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Link 12",
+   "label": "Con12",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Link 13",
+   "label": "Con13",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Link 14",
+   "label": "Con14",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Link 15",
+   "label": "Con15",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Link 16",
+   "label": "Con16",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no link"
+    ]
+   ],
+   "desc": "Another hyperspace link, like Link 1. `-1` for none. The order of the links doesn’t matter."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Stellar 1",
+   "label": "NavDef1",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "A stellar object in this system: a [[spöb]] ID, or `-1` for none. A spöb has no system field of its own, so this list is what puts it in a system; a stellar no system lists never appears. Listing it also lets the AI find it, shows it on the radar and lets the player select it. The first four slots are the stellars the F1–F4 keys pick. The Bible gives the range as 128–548, but its own table of limits allows 2,048 stellars, IDs 128 to 2175, the same range it keeps for stellar [[dësc]] texts."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Stellar 2",
+   "label": "NavDef2",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. Slot 2 is the one the F2 key selects. `-1` for none."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Stellar 3",
+   "label": "NavDef3",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. Slot 3 is the one the F3 key selects. `-1` for none."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Stellar 4",
+   "label": "NavDef4",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. Slot 4 is the one the F4 key selects. `-1` for none."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Stellar 5",
+   "label": "NavDef5",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Stellar 6",
+   "label": "NavDef6",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Stellar 7",
+   "label": "NavDef7",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Stellar 8",
+   "label": "NavDef8",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Stellar 9",
+   "label": "NavDef9",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Stellar 10",
+   "label": "NavDef10",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Stellar 11",
+   "label": "NavDef11",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Stellar 12",
+   "label": "NavDef12",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Stellar 13",
+   "label": "NavDef13",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Stellar 14",
+   "label": "NavDef14",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Stellar 15",
+   "label": "NavDef15",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Stellar 16",
+   "label": "NavDef16",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another stellar object, like Stellar 1. `-1` for none."
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Dude 1",
+   "label": "DudeTypes1",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ],
+    [
+     -383,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 to 639",
+     "a [[düde]] ID"
+    ],
+    [
+     "-128 to -383",
+     "a [[flët]], by its ID with a minus sign"
+    ]
+   ],
+   "desc": "Where the system’s AI traffic comes from. A [[düde]] ID (128–639) makes single ships from that dude: their type, AI and government all come from it. A negative [[flët]] ID (`-128` to `-383`) brings in that whole fleet instead: `-139` means fleet 139. The Bible lists only dudes; the fleet form comes from ResForge’s template, and Nova’s own systems use it. `-1` for none. The Bible warns against values outside these ranges."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Dude 2",
+   "label": "DudeTypes2",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ],
+    [
+     -383,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 to 639",
+     "a [[düde]] ID"
+    ],
+    [
+     "-128 to -383",
+     "a [[flët]], by its ID with a minus sign"
+    ]
+   ],
+   "desc": "Another source of traffic, like Dude 1, with its own chance in Chance 2. `-1` for none."
+  },
+  {
+   "at": 72,
+   "kind": "int16",
+   "name": "Dude 3",
+   "label": "DudeTypes3",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ],
+    [
+     -383,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 to 639",
+     "a [[düde]] ID"
+    ],
+    [
+     "-128 to -383",
+     "a [[flët]], by its ID with a minus sign"
+    ]
+   ],
+   "desc": "Another source of traffic, like Dude 1, with its own chance in Chance 3. `-1` for none."
+  },
+  {
+   "at": 74,
+   "kind": "int16",
+   "name": "Dude 4",
+   "label": "DudeTypes4",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ],
+    [
+     -383,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 to 639",
+     "a [[düde]] ID"
+    ],
+    [
+     "-128 to -383",
+     "a [[flët]], by its ID with a minus sign"
+    ]
+   ],
+   "desc": "Another source of traffic, like Dude 1, with its own chance in Chance 4. `-1` for none."
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Dude 5",
+   "label": "DudeTypes5",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ],
+    [
+     -383,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 to 639",
+     "a [[düde]] ID"
+    ],
+    [
+     "-128 to -383",
+     "a [[flët]], by its ID with a minus sign"
+    ]
+   ],
+   "desc": "Another source of traffic, like Dude 1, with its own chance in Chance 5. `-1` for none."
+  },
+  {
+   "at": 78,
+   "kind": "int16",
+   "name": "Dude 6",
+   "label": "DudeTypes6",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ],
+    [
+     -383,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 to 639",
+     "a [[düde]] ID"
+    ],
+    [
+     "-128 to -383",
+     "a [[flët]], by its ID with a minus sign"
+    ]
+   ],
+   "desc": "Another source of traffic, like Dude 1, with its own chance in Chance 6. `-1` for none."
+  },
+  {
+   "at": 80,
+   "kind": "int16",
+   "name": "Dude 7",
+   "label": "DudeTypes7",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ],
+    [
+     -383,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 to 639",
+     "a [[düde]] ID"
+    ],
+    [
+     "-128 to -383",
+     "a [[flët]], by its ID with a minus sign"
+    ]
+   ],
+   "desc": "Another source of traffic, like Dude 1, with its own chance in Chance 7. `-1` for none."
+  },
+  {
+   "at": 82,
+   "kind": "int16",
+   "name": "Dude 8",
+   "label": "DudeTypes8",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ],
+    [
+     -383,
+     -128,
+     "flët",
+     0,
+     {
+      "times": -1
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 to 639",
+     "a [[düde]] ID"
+    ],
+    [
+     "-128 to -383",
+     "a [[flët]], by its ID with a minus sign"
+    ]
+   ],
+   "desc": "Another source of traffic, like Dude 1, with its own chance in Chance 8. `-1` for none."
+  },
+  {
+   "at": 84,
+   "kind": "int16",
+   "name": "Chance 1",
+   "label": "Prob1",
+   "desc": "The chance, in percent, that a ship the game places here comes from Dude 1. The Bible gives 1 to 99 for each. Make the chances of the slots you use add up to 100, as nearly all of Nova’s own systems do; the Bible doesn’t say what the game does when they don’t. Leave it `0` for an empty slot."
+  },
+  {
+   "at": 86,
+   "kind": "int16",
+   "name": "Chance 2",
+   "label": "Prob2",
+   "desc": "The chance, in percent, for Dude 2. `0` for an empty slot."
+  },
+  {
+   "at": 88,
+   "kind": "int16",
+   "name": "Chance 3",
+   "label": "Prob3",
+   "desc": "The chance, in percent, for Dude 3. `0` for an empty slot."
+  },
+  {
+   "at": 90,
+   "kind": "int16",
+   "name": "Chance 4",
+   "label": "Prob4",
+   "desc": "The chance, in percent, for Dude 4. `0` for an empty slot."
+  },
+  {
+   "at": 92,
+   "kind": "int16",
+   "name": "Chance 5",
+   "label": "Prob5",
+   "desc": "The chance, in percent, for Dude 5. `0` for an empty slot."
+  },
+  {
+   "at": 94,
+   "kind": "int16",
+   "name": "Chance 6",
+   "label": "Prob6",
+   "desc": "The chance, in percent, for Dude 6. `0` for an empty slot."
+  },
+  {
+   "at": 96,
+   "kind": "int16",
+   "name": "Chance 7",
+   "label": "Prob7",
+   "desc": "The chance, in percent, for Dude 7. `0` for an empty slot."
+  },
+  {
+   "at": 98,
+   "kind": "int16",
+   "name": "Chance 8",
+   "label": "Prob8",
+   "desc": "The chance, in percent, for Dude 8. `0` for an empty slot."
+  },
+  {
+   "at": 100,
+   "kind": "int16",
+   "name": "Average ship count",
+   "label": "AvgShips",
+   "values": [
+    [
+     "0",
+     "no traffic"
+    ],
+    [
+     "1 and up",
+     "this many ships, give or take half"
+    ]
+   ],
+   "desc": "About how many AI ships fly in the system. The game varies the number by up to half either way, so `4` gives from 2 to 6. `0` makes an empty system with no traffic from the dude slots."
+  },
+  {
+   "at": 102,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ]
+   ],
+   "desc": "The [[gövt]] that owns the system, or `-1` for independent. The player has a legal record in each system, and its standing (Citizen, Criminal and so on) is measured against the owner’s crime tolerance. In an independent system the Bible says the game uses the crime tolerance of government 128."
+  },
+  {
+   "at": 104,
+   "kind": "int16",
+   "name": "Message buoy",
+   "label": "Message",
+   "values": [
+    [
+     "-1",
+     "no message"
+    ],
+    [
+     "1 and up",
+     "entry N of `STR#` 1000"
+    ]
+   ],
+   "desc": "The message shown when the player arrives. It’s an entry number in `STR#` 1000, counted from 1, not a resource ID: `3` shows the third string. `-1` for no message."
+  },
+  {
+   "at": 106,
+   "kind": "int16",
+   "name": "Asteroids",
+   "label": "Asteroids",
+   "desc": "How many asteroids float in the system, from `0` to `16` (Nova’s limit). Which kinds they are comes from the two Asteroid types bytes."
+  },
+  {
+   "at": 108,
+   "kind": "int16",
+   "name": "Interference",
+   "label": "Interference",
+   "desc": "How much static clouds the player’s sensors, in percent: `0` is none and `100` blinds them completely."
+  },
+  {
+   "at": 110,
+   "kind": "int16",
+   "name": "Person 1",
+   "label": "Person1",
+   "refs": [
+    [
+     128,
+     1151,
+     "përs",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "A [[përs]] who can be met here, or `-1` for none. People normally turn up at random wherever their LinkSyst allows; a slot here ties one to this system. The Bible says this makes the person always appear, but each slot also has a chance (Person chance 1) that the Bible doesn’t explain."
+  },
+  {
+   "at": 112,
+   "kind": "int16",
+   "name": "Person 2",
+   "label": "Person2",
+   "refs": [
+    [
+     128,
+     1151,
+     "përs",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another person, like Person 1, with Person chance 2. `-1` for none."
+  },
+  {
+   "at": 114,
+   "kind": "int16",
+   "name": "Person 3",
+   "label": "Person3",
+   "refs": [
+    [
+     128,
+     1151,
+     "përs",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another person, like Person 1, with Person chance 3. `-1` for none."
+  },
+  {
+   "at": 116,
+   "kind": "int16",
+   "name": "Person 4",
+   "label": "Person4",
+   "refs": [
+    [
+     128,
+     1151,
+     "përs",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another person, like Person 1, with Person chance 4. `-1` for none."
+  },
+  {
+   "at": 118,
+   "kind": "int16",
+   "name": "Person 5",
+   "label": "Person5",
+   "refs": [
+    [
+     128,
+     1151,
+     "përs",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another person, like Person 1, with Person chance 5. `-1` for none."
+  },
+  {
+   "at": 120,
+   "kind": "int16",
+   "name": "Person 6",
+   "label": "Person6",
+   "refs": [
+    [
+     128,
+     1151,
+     "përs",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another person, like Person 1, with Person chance 6. `-1` for none."
+  },
+  {
+   "at": 122,
+   "kind": "int16",
+   "name": "Person 7",
+   "label": "Person7",
+   "refs": [
+    [
+     128,
+     1151,
+     "përs",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another person, like Person 1, with Person chance 7. `-1` for none."
+  },
+  {
+   "at": 124,
+   "kind": "int16",
+   "name": "Person 8",
+   "label": "Person8",
+   "refs": [
+    [
+     128,
+     1151,
+     "përs",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "Another person, like Person 1, with Person chance 8. `-1` for none."
+  },
+  {
+   "at": 126,
+   "kind": "int16",
+   "name": "Person chance 1",
+   "label": "PersonProb1",
+   "desc": "A chance in percent that goes with Person 1. The Bible doesn’t describe these eight fields; going by ResForge’s template it’s that person’s probability. Nova’s own systems use values from 1 to 100, most often 5. Leave it `0` for an empty slot."
+  },
+  {
+   "at": 128,
+   "kind": "int16",
+   "name": "Person chance 2",
+   "label": "PersonProb2",
+   "desc": "The chance that goes with Person 2. `0` for an empty slot."
+  },
+  {
+   "at": 130,
+   "kind": "int16",
+   "name": "Person chance 3",
+   "label": "PersonProb3",
+   "desc": "The chance that goes with Person 3. `0` for an empty slot."
+  },
+  {
+   "at": 132,
+   "kind": "int16",
+   "name": "Person chance 4",
+   "label": "PersonProb4",
+   "desc": "The chance that goes with Person 4. `0` for an empty slot."
+  },
+  {
+   "at": 134,
+   "kind": "int16",
+   "name": "Person chance 5",
+   "label": "PersonProb5",
+   "desc": "The chance that goes with Person 5. `0` for an empty slot."
+  },
+  {
+   "at": 136,
+   "kind": "int16",
+   "name": "Person chance 6",
+   "label": "PersonProb6",
+   "desc": "The chance that goes with Person 6. `0` for an empty slot."
+  },
+  {
+   "at": 138,
+   "kind": "int16",
+   "name": "Person chance 7",
+   "label": "PersonProb7",
+   "desc": "The chance that goes with Person 7. `0` for an empty slot."
+  },
+  {
+   "at": 140,
+   "kind": "int16",
+   "name": "Person chance 8",
+   "label": "PersonProb8",
+   "desc": "The chance that goes with Person 8. `0` for an empty slot."
+  },
+  {
+   "at": 142,
+   "kind": "color",
+   "name": "Background colour",
+   "label": "BkgndColor",
+   "desc": "The colour of space behind everything in the system, as `00RRGGBB` like an HTML colour. `0` is plain black, which most of Nova’s systems use; its tinted systems use very dark colours such as `0x000A07`."
+  },
+  {
+   "at": 146,
+   "kind": "int16",
+   "name": "Murk",
+   "label": "Murk",
+   "values": [
+    [
+     "0",
+     "clear"
+    ],
+    [
+     "1 to 100",
+     "this much haze"
+    ],
+    [
+     "below 0",
+     "no haze, and no stars"
+    ]
+   ],
+   "desc": "How hazy the system looks, from `0` (clear) to `100` (very hard to see). A negative value gives no murk and also hides the starfield."
+  },
+  {
+   "at": 148,
+   "kind": "flags8",
+   "name": "Asteroid types (high byte)",
+   "label": "AstTypes",
+   "bits": [
+    [
+     "0x01",
+     "röid 136",
+     "Small dust in Nova’s data (AstTypes `0x0100`)."
+    ],
+    [
+     "0x02",
+     "röid 137",
+     "Medium dust (`0x0200`)."
+    ],
+    [
+     "0x04",
+     "röid 138",
+     "Large dust (`0x0400`)."
+    ],
+    [
+     "0x08",
+     "röid 139",
+     "Huge dust (`0x0800`)."
+    ],
+    [
+     "0x10",
+     "röid 140",
+     "Small crystal (`0x1000`)."
+    ],
+    [
+     "0x20",
+     "röid 141",
+     "Medium crystal (`0x2000`)."
+    ],
+    [
+     "0x40",
+     "röid 142",
+     "Large crystal (`0x4000`)."
+    ],
+    [
+     "0x80",
+     "röid 143",
+     "Huge crystal (`0x8000`)."
+    ]
+   ],
+   "desc": "Which kinds of [[röid]] appear, with the next byte. The Bible treats the two bytes as one 16-bit field, AstTypes, where bit `0x0001` is röid 128 and `0x8000` is röid 143; this byte holds its upper half (`0x0100`–`0x8000`, röids 136–143). Set the bit for each kind that should appear. The names are Nova’s own asteroids; a plug-in that replaces a röid changes what its bit means."
+  },
+  {
+   "at": 149,
+   "kind": "flags8",
+   "name": "Asteroid types (low byte)",
+   "label": "AstTypes",
+   "bits": [
+    [
+     "0x01",
+     "röid 128",
+     "Small metal in Nova’s data (AstTypes `0x0001`)."
+    ],
+    [
+     "0x02",
+     "röid 129",
+     "Medium metal (`0x0002`)."
+    ],
+    [
+     "0x04",
+     "röid 130",
+     "Large metal (`0x0004`)."
+    ],
+    [
+     "0x08",
+     "röid 131",
+     "Huge metal (`0x0008`)."
+    ],
+    [
+     "0x10",
+     "röid 132",
+     "Small ice (`0x0010`)."
+    ],
+    [
+     "0x20",
+     "röid 133",
+     "Medium ice (`0x0020`)."
+    ],
+    [
+     "0x40",
+     "röid 134",
+     "Large ice (`0x0040`)."
+    ],
+    [
+     "0x80",
+     "röid 135",
+     "Huge ice (`0x0080`)."
+    ]
+   ],
+   "desc": "The lower half of AstTypes (`0x0001`–`0x0080`, röids 128–135)."
+  },
+  {
+   "at": 150,
+   "kind": "ncb",
+   "size": 256,
+   "name": "Visibility",
+   "label": "Visibility",
+   "desc": "A test expression. While it’s false the system is gone from the map and can’t be reached. Leave it empty for a system that’s always there. To make a system change, give it a copy at exactly the same position and make the two Visibility expressions opposites (for example `b300` and `!b300`): the game matches systems by position, so links into the old one lead to the new one. If both can be visible at once, the Bible says the result is undefined."
+  },
+  {
+   "at": 406,
+   "kind": "int16",
+   "name": "Reinforcement fleet",
+   "label": "ReinfFleet",
+   "refs": [
+    [
+     128,
+     383,
+     "flët",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0 or -1",
+     "none"
+    ]
+   ],
+   "desc": "A [[flët]] that jumps in to help. When ships friendly to the fleet’s government are being attacked here and the odds against them are worse than that government’s MaxOdds, the game calls the fleet. `0` or `-1` for none."
+  },
+  {
+   "at": 408,
+   "kind": "int16",
+   "name": "Reinforcement delay",
+   "label": "ReinfTime",
+   "desc": "How long after the call the fleet arrives, in frames: 30 is one second, so `300` is ten seconds."
+  },
+  {
+   "at": 410,
+   "kind": "int16",
+   "name": "Reinforcement interval",
+   "label": "ReinfIntrval",
+   "desc": "How many days the fleet needs before it can come again. `0` means a fresh fleet is ready every day."
+  },
+  {
+   "at": 412,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  0,
+  2,
+  102,
+  100
+ ],
+ "mistakes": [
+  "A stellar that isn’t in any system’s Stellar slots. It never appears, AI ships ignore it and the player can’t select it. Every [[spöb]] needs a slot here.",
+  "Adding a link in only one of the two systems. Each record lists its own links, so put the route in both.",
+  "Dude chances that don’t add up to 100, or a chance left on a slot whose dude is `-1`.",
+  "Writing the `STR#` ID in Message buoy. It takes the entry number within `STR#` 1000, from 1 up.",
+  "Swapping systems with Visibility but moving the copy, or letting both copies be visible at once. The two must share exact coordinates, and their expressions must never both be true.",
+  "Giving a fleet in a dude slot as a positive number. Positive numbers are dudes; a fleet is its ID with a minus sign.",
+  "Setting Murk below zero for a dark system and losing the stars. Any negative value turns the starfield off.",
+  "Reading Reinforcement delay as seconds. It counts frames, 30 to a second."
+ ],
+ "notes": [
+  "A worked example: Dude 1 = `130` with chance `60`, Dude 2 = `131` with chance `40`, and Average ship count `4`. The system gets from 2 to 6 AI ships, and each comes from dude 130 with a 60% chance and from dude 131 otherwise.",
+  "Hidden routes and changing systems use Visibility. Nova’s own galaxy has 128 map positions with more than one system on them, each version shown at a different stage of the story."
+ ]
+}

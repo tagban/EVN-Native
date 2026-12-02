@@ -1,0 +1,465 @@
+{
+ "type": "shïp",
+ "title": "Ship",
+ "about": "A class of spaceship: its performance, stock weapons, price and how it dies.",
+ "summary": [
+  "Every ship in EV, the player’s and the AI’s alike, is an instance of a ship class. The record gives its cargo space, shields, armour, engines, fuel, free mass for outfits, stock weapons and slot limits, price, tech level and size. The resource’s name appears in the target display.",
+  "The ship’s sprite is the [[spïn]] with the same ID. Its descriptions, menu picture and the names used in the shipyard and the comm dialog are found by the ship’s index (ID − 128): see the linked resources.",
+  "AI ships come from a [[düde]], [[flët]], [[përs]] or [[mïsn]]; the player buys them at a shipyard whose tech level reaches the ship’s, and hires escorts by their pilot description."
+ ],
+ "size": 74,
+ "ids": {
+  "first": 128,
+  "last": 191,
+  "count": 64,
+  "text": "EV allows 64 ship classes (`MaxShipClasses`), IDs 128 to 191. EV 1.0.5 uses 128–153 and 191, its escape pod. Most fields name a ship by ID; the menu pictures, descriptions and names go by index."
+ },
+ "linked": [
+  {
+   "type": "spïn",
+   "id": "same ID",
+   "what": "its sprite"
+  },
+  {
+   "type": "dësc",
+   "id": "ID + 1872",
+   "what": "its description in the shipyard (2000 for ship 128)"
+  },
+  {
+   "type": "dësc",
+   "id": "ID + 1972",
+   "what": "its pilot’s description when hired as an escort (2100 for ship 128)"
+  },
+  {
+   "type": "PICT",
+   "id": "5101 + (ID − 128)",
+   "what": "its item in the shipyard menu, replacing that part of menu picture 5100"
+  },
+  {
+   "type": "STR#",
+   "id": "5001, entry ID − 127",
+   "what": "its short name in the shipyard; patch with `STR ` 3600 + (ID − 128)"
+  },
+  {
+   "type": "STR#",
+   "id": "5002, entry ID − 127",
+   "what": "its long name in the shipyard; patch with `STR ` 3700 + (ID − 128)"
+  },
+  {
+   "type": "STR#",
+   "id": "5006, entry ID − 127",
+   "what": "its short name in the comm dialog; patch with `STR ` 3800 + (ID − 128)"
+  },
+  {
+   "type": "STR#",
+   "id": "6002, entry ID − 127",
+   "what": "its comm name when flown by independents, going by EV 1.0.5’s data; the Bible doesn’t describe this list"
+  },
+  {
+   "type": "PICT",
+   "id": "3000 + (ID − 128), 5000 + and 5300 +",
+   "what": "pictures EV’s own graphics file holds per ship (128 × 64 and 100 × 100); the Bible doesn’t describe them"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Cargo space",
+   "label": "Holds",
+   "desc": "Tons of cargo the ship carries. Make it negative to forbid mass expansions on this ship while keeping the same space: `-100` is 100 tons with no expansions allowed. (EV’s Mass Expansion is an [[oütf]] that trades cargo space for free mass.)"
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Shields",
+   "label": "Shield",
+   "desc": "Shield strength in points. The Bible says the player’s ship gets a little more than this. EV’s own Alien Cruiser has `-3000`; the Bible doesn’t say what a negative value does."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Acceleration",
+   "label": "Accel",
+   "desc": "How hard the engines push. The Bible treats `300` as average; EV’s own ships range from 125 for the bulk freighter to 900."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Top speed",
+   "label": "Speed",
+   "desc": "The ship’s top speed. `300` is average again; EV’s own ships run from 80 to 500."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Turn rate",
+   "label": "Maneuver",
+   "desc": "How fast the ship turns: `1` is about 30° a second. EV’s own ships use 1 to 6."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Fuel",
+   "label": "Fuel",
+   "desc": "Fuel capacity: `100` is one jump."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Free mass",
+   "label": "FreeMass",
+   "desc": "Tons free for outfits and upgrades, on top of whatever the stock weapons take. A ship with 20 here and 10 tons of stock weapons has 30 tons of space, 20 of them free when bought."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Armour",
+   "label": "Armor",
+   "desc": "Armour points. Damage reaches armour once the shields are down, and the ship is disabled when two thirds of its armour is gone."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Shield recharge",
+   "label": "ShieldRe",
+   "desc": "Frames to regenerate one percent of the shields, so bigger is slower: `30` is about 1% a second. EV’s own ships use 5 to 360; its escape pod has `0`."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Weapon 1",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1, 0",
+     "none"
+    ]
+   ],
+   "desc": "A stock weapon fitted when the ship is bought, by [[wëap]] ID. `-1` or `0` for none. These are the ID, not an index, unlike a weapon’s own `AmmoType`."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Weapon 2",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1, 0",
+     "none"
+    ]
+   ],
+   "desc": "Stock weapon 2, by [[wëap]] ID; `-1` or `0` for none."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Weapon 3",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1, 0",
+     "none"
+    ]
+   ],
+   "desc": "Stock weapon 3, by [[wëap]] ID; `-1` or `0` for none."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Weapon 4",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1, 0",
+     "none"
+    ]
+   ],
+   "desc": "Stock weapon 4, by [[wëap]] ID; `-1` or `0` for none."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Weapon 1 count",
+   "label": "WeapCount",
+   "values": [
+    [
+     "-1, 0",
+     "none"
+    ]
+   ],
+   "desc": "How many of weapon 1 to fit; `-1` or `0` for none."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Weapon 2 count",
+   "label": "WeapCount",
+   "desc": "How many of weapon 2 to fit."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Weapon 3 count",
+   "label": "WeapCount",
+   "desc": "How many of weapon 3 to fit."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Weapon 4 count",
+   "label": "WeapCount",
+   "desc": "How many of weapon 4 to fit."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Weapon 1 ammunition",
+   "label": "AmmoLoad",
+   "values": [
+    [
+     "-1, 0",
+     "none"
+    ]
+   ],
+   "desc": "Rounds of ammunition for weapon 1, if it uses any; ignored otherwise. `-1` or `0` for none. For a fighter bay this is the number of craft."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Weapon 2 ammunition",
+   "label": "AmmoLoad",
+   "desc": "Rounds for weapon 2."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Weapon 3 ammunition",
+   "label": "AmmoLoad",
+   "desc": "Rounds for weapon 3."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Weapon 4 ammunition",
+   "label": "AmmoLoad",
+   "desc": "Rounds for weapon 4."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Gun slots",
+   "label": "MaxGun",
+   "desc": "The most fixed guns the ship can carry: outfits with the gun flag."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Turret slots",
+   "label": "MaxTur",
+   "desc": "The most turrets the ship can carry: outfits with the turret flag. This is how a roomy freighter is kept to one turret."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Tech level",
+   "label": "TechLevel",
+   "desc": "Sold at every shipyard whose [[spöb]] tech level is this or higher, and wherever a special tech level matches it exactly. EV’s own ships use 1 to 5 for normal sale, 250, 5000 and 5001 for special-tech shipyards, and 9999 or 32000 for ships the player can’t buy."
+  },
+  {
+   "at": 48,
+   "kind": "int32",
+   "name": "Price",
+   "label": "Cost",
+   "desc": "The ship’s price in credits. Buying a ship always trades in the current one: the player pays this minus a quarter of what he paid for his ship and its upgrades. EV’s own ships that are never sold cost `0`."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Break-up time",
+   "label": "DeathDelay",
+   "values": [
+    [
+     "0–59",
+     "ends in a single fireball"
+    ],
+    [
+     "60 and up",
+     "ends in a big explosion, sized by mass"
+    ]
+   ],
+   "desc": "Frames the ship spends breaking up before it vanishes. Under 60 it ends in one fireball; at 60 or more it ends in a big explosion whose size follows the ship’s mass."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Turret position 1",
+   "label": "TurretYDisp",
+   "desc": "Where turret shots leave the ship along its length, in pixels from the centre of the sprite: positive is towards the nose, negative towards the tail, `0` the centre. EV uses the four positions in turn as turrets fire."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Turret position 2",
+   "label": "TurretYDisp",
+   "desc": "Turret position 2, in pixels forward of centre."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Turret position 3",
+   "label": "TurretYDisp",
+   "desc": "Turret position 3, in pixels forward of centre."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Turret position 4",
+   "label": "TurretYDisp",
+   "desc": "Turret position 4, in pixels forward of centre."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Mass",
+   "label": "Mass",
+   "values": [
+    [
+     "1–99",
+     "1 day a jump, small blip"
+    ],
+    [
+     "100–199",
+     "2 days a jump, large blip"
+    ],
+    [
+     "200 and up",
+     "3 days a jump, large blip"
+    ]
+   ],
+   "desc": "The ship’s mass in tons. It doesn’t change speed or acceleration, but sets days per jump, the density scanner blip, and how big the final explosion is and how hard it pushes."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Length",
+   "label": "Length",
+   "desc": "The ship’s length in metres, shown in the ship’s details. Nothing else uses it."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Escort AI",
+   "label": "InherentAI",
+   "values": [
+    [
+     "1",
+     "wimpy trader"
+    ],
+    [
+     "2",
+     "brave trader"
+    ],
+    [
+     "3",
+     "warship"
+    ]
+   ],
+   "desc": "The AI the ship uses when it flies as the player’s escort, `1` to `3` as in [[düde]] AI types. Ships created from a dude take the dude’s AI instead, so this only matters for escorts."
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Crew",
+   "label": "Crew",
+   "desc": "How many people crew the ship. Destroying it adds this many kills to the player’s combat rating."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "no bit needed"
+    ],
+    [
+     "0–255",
+     "sold only while this bit is set"
+    ]
+   ],
+   "desc": "Sells the ship only while this mission bit is set, or `-1` to ignore bits."
+  },
+  {
+   "at": 72,
+   "kind": "int16",
+   "name": "Government",
+   "label": "InherentGovt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "A [[gövt]] linked with this ship class, or `-1` for none. The Bible doesn’t say what the link does. EV sets it on its Confederate, Rebel and alien warships."
+  }
+ ],
+ "mistakes": [
+  "Giving `WeapType` an index. Ships name stock weapons by [[wëap]] ID, 128 and up.",
+  "Leaving out the names and descriptions. A new ship needs entries in `STR#` 5001, 5002 and 5006 (or patches 3600, 3700 and 3800 + index) and dësc 2000 + index; otherwise the shipyard shows nothing useful.",
+  "Forgetting that stock weapons sit outside `FreeMass`. Free mass is what’s left after them.",
+  "Writing a mission bit as 1000 + n. Ships only test that a bit is set; the cleared form exists only in [[mïsn]] fields.",
+  "A `ShieldRe` of `0`, or expecting bigger numbers to recharge faster. It’s frames per percent: bigger is slower.",
+  "Expecting `InherentAI` to change AI ships. It only applies to the player’s escorts.",
+  "Selling a ship without a [[spïn]] 128–191 of the same ID. It has no sprite."
+ ],
+ "port": [
+  "Cargo, shields, fuel, free mass, slot limits, tech level, mass, length, escort AI, crew, government, stock weapons and price keep their offsets in Nova’s shïp. Stock weapons of `-1` become `0`.",
+  "Units are rescaled: acceleration × 9/4, speed × 3/2, turn rate × 15, and break-up time × 2/3. Armour is at least 1. Shield recharge becomes Nova’s rate, 15 × shields ÷ `ShieldRe` (0 when `ShieldRe` is 0).",
+  "Nova’s final explosion is set to 1004 for ships of mass 100 or more, else 4. Nova’s strength is crew × 10, and Nova’s flags are set to 0, since EV has none.",
+  "The mission bit becomes Nova’s `Availability` test: `bN`. A ship with tech 9999 or more gets a buy chance of 0. The hire chance is 100 only for a ship with no mission bit and a tech level under 9999, else 0.",
+  "Names go into the record: the short, comm and long names from `STR ` 3600, 3800 and 3700 + index, else from the plug-in’s lists 5001, 5006 and 5002. A new ship with no comm name takes its independent comm name (patch 3900 + index or list 6002), then its short name; with no short name it uses the resource name.",
+  "Ship 191, EV’s escape pod, becomes Nova’s 895, as in the TCs. The ship’s [[spïn]] becomes its `shän`, with gun points at the nose and turret points from `TurretYDisp`. Descriptions move from 2000 + index to 13000 + index and from 2100 + index to 14000 + index. Shipyard menu pictures (`PICT` 5100–5299) are left out."
+ ]
+}

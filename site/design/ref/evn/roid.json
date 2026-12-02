@@ -1,0 +1,217 @@
+{
+ "type": "röid",
+ "title": "Asteroid",
+ "about": "One of the 16 asteroid types: how tough it is, what it drops, and what it breaks into.",
+ "summary": [
+  "A star system’s asteroids come from 16 types, röid 128 to 143. Each [[sÿst]] sets how many asteroids it has (0 to 16) and which types, as bits in its AstTypes field: `0x0001` is röid 128, `0x0002` is röid 129, and so on to `0x8000` for röid 143.",
+  "An asteroid takes damage until its Strength is gone, then bursts into particles and an explosion, and can leave smaller asteroids and boxes of cargo behind. A ship with a mining scoop collects the boxes by flying over them; AI ships do it with the [[shïp]] Flags3 bits for shooting asteroids and collecting debris. Weapons can be set to pass over asteroids, be fooled by them, or do ten times their mass damage to them (see [[wëap]]).",
+  "The record has no sprite field: each type is drawn from its own [[spïn]], 800 to 815 in order."
+ ],
+ "size": 40,
+ "ids": {
+  "first": 128,
+  "last": 143,
+  "count": 16,
+  "text": "Nova reads 16 asteroid types, röid 128 to 143, and uses all of them. A röid past 143 is never read."
+ },
+ "linked": [
+  {
+   "type": "spïn",
+   "id": "ID + 672 (800–815)",
+   "what": "its sprite; the Bible reserves spïn 800–815 for asteroids, and Nova’s data pairs them with the 16 types in order"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Strength",
+   "label": "Strength",
+   "desc": "How much damage the asteroid takes before it’s destroyed, as armor is for a ship."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Spin rate",
+   "label": "SpinRate",
+   "desc": "How fast it turns through its frames. `100` is 30 frames a second, which is fast; lower is slower."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Yield type",
+   "label": "YieldType",
+   "desc": "What the cargo boxes it throws out contain: one of the six standard cargoes, or a [[jünk]] at 1000 + its index (jünk ID − 128).",
+   "refs": [
+    [
+     1000,
+     1127,
+     "jünk",
+     -872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nothing (ResForge’s template; the Bible doesn’t list it, and Nova’s dust asteroids use it)"
+    ],
+    [
+     "0–5",
+     "standard cargo: 0 food, 1 industrial goods, 2 medical supplies, 3 luxury goods, 4 metal, 5 equipment"
+    ],
+    [
+     "1000–1127",
+     "the jünk with ID value − 872 (1000 is jünk 128)"
+    ]
+   ]
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Yield quantity",
+   "label": "YieldQty",
+   "desc": "About how many cargo boxes it throws out when destroyed, give or take half. `0` for none. Each box holds one ton of the Yield type, which a ship with a scoop collects by flying over it.",
+   "values": [
+    [
+     "0",
+     "no boxes"
+    ]
+   ]
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Particle count",
+   "label": "PartCount",
+   "desc": "How many particles fly off when it’s destroyed."
+  },
+  {
+   "at": 10,
+   "kind": "color",
+   "name": "Particle color",
+   "label": "PartColor",
+   "desc": "The particles’ color, `00RRGGBB` as in HTML."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Fragment type 1",
+   "label": "FragType1",
+   "desc": "A smaller asteroid type it breaks into. With both fragment types set, each piece is one or the other at random; with one, every piece is that type.",
+   "refs": [
+    [
+     128,
+     143,
+     "röid",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ]
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Fragment type 2",
+   "label": "FragType2",
+   "desc": "The second type it can break into, as Fragment type 1.",
+   "refs": [
+    [
+     128,
+     143,
+     "röid",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ]
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Fragment count",
+   "label": "FragCount",
+   "desc": "About how many pieces it breaks into, give or take half. `0` for none.",
+   "values": [
+    [
+     "0",
+     "no pieces"
+    ]
+   ]
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Explosion",
+   "label": "ExplodeType",
+   "desc": "The explosion when it’s destroyed: `0`–`63` for [[bööm]] 128–191, or `1000`–`1063` for that explosion with a scatter of type-0 explosions around it. `-1` for none.",
+   "refs": [
+    [
+     0,
+     63,
+     "bööm",
+     128
+    ],
+    [
+     1000,
+     1063,
+     "bööm",
+     -872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no explosion"
+    ],
+    [
+     "0–63",
+     "this explosion type (bööm 128–191)"
+    ],
+    [
+     "1000–1063",
+     "explosion type (value − 1000), plus a scatter of type-0 explosions"
+    ]
+   ]
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Mass",
+   "label": "Mass",
+   "desc": "The asteroid’s mass, used when weapons hit it. Nova’s run from 100 (small dust) to 1500 (huge ice)."
+  },
+  {
+   "at": 24,
+   "kind": "unused",
+   "name": "Unused",
+   "size": 16,
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  0,
+  4,
+  6,
+  14,
+  20
+ ],
+ "mistakes": [
+  "Giving a [[jünk]] by its ID in Yield type. It’s 1000 + the jünk’s index: jünk 130 is `1002`, not `130`.",
+  "Making a type break into itself or into a bigger type. Every piece then breaks again the same way; Nova breaks each size into smaller ones and gives the smallest no fragments.",
+  "Expecting a sprite field. An asteroid’s look comes from [[spïn]] 800 + (ID − 128), so a new look means a new spïn or sprite there.",
+  "Turning asteroid types on in a [[sÿst]] by ID. AstTypes is a set of bits, one per type.",
+  "Giving an asteroid a Yield quantity and expecting every ship to collect it. Only ships with a mining scoop, or AI ships told to by their Flags3, pick boxes up."
+ ],
+ "notes": [
+  "Nova’s own 16 are four materials in four sizes, small to huge: metal (128–131), which yields metal; ice (132–135), which yields Water (jünk 134, `1006`); dust (136–139), which yields nothing; and crystal (140–143), which yields Opals (jünk 146, `1018`). Each size breaks into smaller pieces of its own material, some into dust as well, and the smallest don’t break up."
+ ]
+}

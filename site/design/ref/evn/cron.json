@@ -1,0 +1,416 @@
+{
+ "type": "crön",
+ "title": "Timed event",
+ "about": "An event on the game’s calendar that changes control bits, posts news and can open items or missions while it lasts.",
+ "summary": [
+  "A crön is an event the player never sees directly, only through what it changes. It can happen on a fixed date as part of the story, come round again and again, or follow something the player did after a delay. It acts through its set expressions, the news it posts and the Contribute bits it adds while it lasts.",
+  "Each event goes through a cycle. While the date is in its range, its EnableOn expression is true and the player’s ship and outfits meet its Require bits, it’s eligible, and the game activates it with the chance in Random. It then waits PreHoldoff days and starts: OnStart runs, and the event lasts Duration days. Then it ends: OnEnd runs, and after PostHoldoff more days it’s deactivated and can be activated again if it’s still eligible. While it’s active it shows its news and adds its Contribute bits; the Bible doesn’t say whether that includes the two waits."
+ ],
+ "size": 822,
+ "ids": {
+  "first": 128,
+  "last": 639,
+  "count": 512,
+  "text": "The game reads up to 512 events, IDs 128 to 639, and ignores any other ID (from the game’s code; the Bible gives no limit). Nova’s own data has 125, between 128 and 385."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "First day",
+   "label": "FirstDay",
+   "values": [
+    [
+     "0 or -1",
+     "ignored: any"
+    ]
+   ],
+   "desc": "The first day of the month (1–31) on which the event can be activated. With `0` or `-1` the day is ignored and only the first month and year count."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "First month",
+   "label": "FirstMonth",
+   "values": [
+    [
+     "0 or -1",
+     "ignored: any"
+    ]
+   ],
+   "desc": "The first month (1–12) in which the event can be activated, or `0`/`-1` to ignore it."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "First year",
+   "label": "FirstYear",
+   "values": [
+    [
+     "0 or -1",
+     "ignored: any"
+    ]
+   ],
+   "desc": "The first year in which the event can be activated, or `0`/`-1` to ignore it."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Last day",
+   "label": "LastDay",
+   "values": [
+    [
+     "0 or -1",
+     "ignored: any"
+    ]
+   ],
+   "desc": "The last day of the month (1–31) on which the event can be activated, or `0`/`-1` to ignore it."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Last month",
+   "label": "LastMonth",
+   "values": [
+    [
+     "0 or -1",
+     "ignored: any"
+    ]
+   ],
+   "desc": "The last month (1–12) in which the event can be activated, or `0`/`-1` to ignore it."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Last year",
+   "label": "LastYear",
+   "values": [
+    [
+     "0 or -1",
+     "ignored: any"
+    ]
+   ],
+   "desc": "The last year in which the event can be activated, or `0`/`-1` to ignore it. Each of the six date fields is a wildcard when it’s `0` or `-1`; set all six that way for an event that can happen on any date, as most of Nova’s do."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Chance",
+   "label": "Random",
+   "values": [
+    [
+     "100",
+     "activated as soon as it can be"
+    ],
+    [
+     "1–99",
+     "this percent chance"
+    ]
+   ],
+   "desc": "The percent chance that the event is activated while it’s eligible (inside its dates, `EnableOn` true and `Require` met). The Bible doesn’t say how often the chance is tried."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Duration",
+   "label": "Duration",
+   "values": [
+    [
+     "0",
+     "starts and ends on the same day"
+    ]
+   ],
+   "desc": "How long the event lasts from OnStart to OnEnd, in days. With `0`, OnStart and OnEnd run at the same time."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Wait before",
+   "label": "PreHoldoff",
+   "values": [
+    [
+     "0",
+     "starts as soon as it’s activated"
+    ]
+   ],
+   "desc": "Days the event waits after being activated before it starts and runs OnStart. Use it for something that happens a while after the player triggers it."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Wait after",
+   "label": "PostHoldoff",
+   "values": [
+    [
+     "0",
+     "deactivated as soon as it ends"
+    ]
+   ],
+   "desc": "Days the event waits after it ends before it’s deactivated and can be activated again. It keeps a repeating event from coming straight back."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Independent news",
+   "label": "IndNewsStr",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "A `STR#` list. While the event is in progress, a random string from it is shown in the news on stellars that have no local news from this event (see the government news fields below). Nova’s own events use IDs from 15000 up, and `0` or `-1` for none."
+  },
+  {
+   "at": 22,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "Two bits are defined; leave the others clear.",
+   "bits": [
+    [
+     "0x0001",
+     "Repeat OnStart",
+     "Keep running OnStart until EnableOn is false or Require is no longer met. If OnStart never makes one of them fail, the loop never ends."
+    ],
+    [
+     "0x0002",
+     "Repeat OnEnd",
+     "Keep running OnEnd until EnableOn is false or Require is no longer met, with the same danger. (The Bible calls the field OnExit here.)"
+    ]
+   ]
+  },
+  {
+   "at": 24,
+   "kind": "ncb",
+   "size": 255,
+   "name": "Enable on",
+   "label": "EnableOn",
+   "desc": "A test expression: the event can be activated only while it’s true. Leave it empty if the event depends on no control bits. Up to 254 characters."
+  },
+  {
+   "at": 279,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On start",
+   "label": "OnStart",
+   "desc": "A set expression run when the event starts, after any PreHoldoff wait. Up to 254 characters."
+  },
+  {
+   "at": 534,
+   "kind": "ncb",
+   "size": 256,
+   "name": "On end",
+   "label": "OnEnd",
+   "desc": "A set expression run when the event ends, after Duration. To make an event happen only once, set a bit here (or in OnStart) that EnableOn tests. Up to 255 characters."
+  },
+  {
+   "at": 790,
+   "kind": "bits64",
+   "name": "Contribute",
+   "label": "Contribute",
+   "desc": "64 bits that count as the player’s while the event is active (the Bible doesn’t say whether that includes the PreHoldoff and PostHoldoff waits). They’re combined with the Contribute bits of the player’s ship and outfits, and the Require fields of [[oütf]] and [[mïsn]] records test the result: an item or mission whose Require has a bit set is available only if some contributor has that bit. Use it to open a shop or a mission only during the event. `0` for none."
+  },
+  {
+   "at": 798,
+   "kind": "bits64",
+   "name": "Require",
+   "label": "Require",
+   "desc": "64 bits the player’s ship and outfits must contribute for the event to be activated. Each bit set here must be set in the Contribute bits of the ship or at least one outfit; bits left clear don’t matter. `0` for none."
+  },
+  {
+   "at": 806,
+   "kind": "int16",
+   "name": "News government 1",
+   "label": "NewsGovt1",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "A government with its own news for this event, by ID. On stellars allied with it, the news comes from Government news 1 instead of the independent news. Up to four governments can each have their own."
+  },
+  {
+   "at": 808,
+   "kind": "int16",
+   "name": "News government 2",
+   "label": "NewsGovt2",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another government with local news, from Government news 2, or `-1`."
+  },
+  {
+   "at": 810,
+   "kind": "int16",
+   "name": "News government 3",
+   "label": "NewsGovt3",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another government with local news, from Government news 3, or `-1`."
+  },
+  {
+   "at": 812,
+   "kind": "int16",
+   "name": "News government 4",
+   "label": "NewsGovt4",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "Another government with local news, from Government news 4, or `-1`."
+  },
+  {
+   "at": 814,
+   "kind": "int16",
+   "name": "Government news 1",
+   "label": "GovtNewsStr1",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "The `STR#` that local news for News government 1 is drawn from, one random string at a time. Local news always wins over the independent news, even when the list doesn’t exist, as long as the ID is above 0. So pointing it at an ID with no `STR#` silences the event on that government’s stellars while everyone else reports it."
+  },
+  {
+   "at": 816,
+   "kind": "int16",
+   "name": "Government news 2",
+   "label": "GovtNewsStr2",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "The `STR#` for News government 2, or `-1`."
+  },
+  {
+   "at": 818,
+   "kind": "int16",
+   "name": "Government news 3",
+   "label": "GovtNewsStr3",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "The `STR#` for News government 3, or `-1`."
+  },
+  {
+   "at": 820,
+   "kind": "int16",
+   "name": "Government news 4",
+   "label": "GovtNewsStr4",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unused"
+    ]
+   ],
+   "desc": "The `STR#` for News government 4, or `-1`."
+  }
+ ],
+ "show": [
+  12,
+  14,
+  24,
+  279,
+  534
+ ],
+ "mistakes": [
+  "An event meant to happen once that never stops itself. If neither OnStart nor OnEnd sets a bit that EnableOn tests, it runs again each time it becomes eligible.",
+  "A repeat flag (`0x0001` or `0x0002`) with an expression that never makes EnableOn false or Require fail. The loop never ends and the game is stuck in it.",
+  "Moving the player with `M` or `N` from an event. Events fire at times the player can’t foresee, so the jump looks like a bug.",
+  "Trying to keep a government quiet by setting its news list to `-1`. A list ID of `-1` or `0` is ignored and the independent news shows there; use an ID above 0 that has no `STR#`.",
+  "Using an ID above 639, which the game never reads."
+ ],
+ "notes": [
+  "A delayed reaction: a mission’s OnSuccess sets `b500`; an event with EnableOn `b500 & !b501`, Random 100, PreHoldoff 30 and OnStart `b501 S700` starts mission 700 a month after the player finishes the first one, once only.",
+  "A recurring event: EnableOn empty, Random 25, Duration 14, PostHoldoff 60, a news list for the length of it. It comes round at unpredictable times, but never sooner than 60 days after the last one ended."
+ ]
+}

@@ -1,0 +1,439 @@
+{
+ "type": "jünk",
+ "title": "Special commodity",
+ "about": "A trade good sold and bought only at a few stellar objects, on top of the six standard commodities.",
+ "summary": [
+  "Nova’s six standard commodities (food, industrial goods, medical supplies, luxury goods, metal and equipment) are traded wherever a [[spöb]] says so. A special commodity is listed by hand instead: up to eight stellar objects sell it and up to eight others buy it, so it makes a fixed trade route the player can learn.",
+  "Each one has a base price, two control-bit tests for when it can be bought and sold, and optionally a scan mask that makes it contraband. Two flags make it breed or rot in the cargo hold. Asteroids can drop it too: a [[röid]] with YieldType 1000 + (ID − 128) spills this commodity."
+ ],
+ "size": 676,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "Nova reads 128 special commodities, IDs 128 to 255. Nova’s own run from 128 to 150. A [[röid]] names one as YieldType `1000` to `1127` (commodity 128 is `1000`)."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Sold at 1",
+   "label": "SoldAt1",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "The ID of a stellar object that sells this commodity to the player. ResForge’s template calls this list the low-price places. Entries don’t have to be filled in order."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Sold at 2",
+   "label": "SoldAt2",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that sells it."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Sold at 3",
+   "label": "SoldAt3",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that sells it."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Sold at 4",
+   "label": "SoldAt4",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that sells it."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Sold at 5",
+   "label": "SoldAt5",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that sells it."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Sold at 6",
+   "label": "SoldAt6",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that sells it."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Sold at 7",
+   "label": "SoldAt7",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that sells it."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Sold at 8",
+   "label": "SoldAt8",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that sells it."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Bought at 1",
+   "label": "BoughtAt1",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "The ID of a stellar object that buys this commodity from the player. ResForge’s template calls this list the high-price places."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Bought at 2",
+   "label": "BoughtAt2",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that buys it."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Bought at 3",
+   "label": "BoughtAt3",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that buys it."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Bought at 4",
+   "label": "BoughtAt4",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that buys it."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Bought at 5",
+   "label": "BoughtAt5",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that buys it."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Bought at 6",
+   "label": "BoughtAt6",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that buys it."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Bought at 7",
+   "label": "BoughtAt7",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that buys it."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Bought at 8",
+   "label": "BoughtAt8",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "Unused."
+    ]
+   ],
+   "desc": "Another stellar object that buys it."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Base price",
+   "label": "BasePrice",
+   "desc": "The commodity’s average price, which works like the base prices of the six standard commodities. Nova’s own range from `50` to `3000` credits."
+  },
+  {
+   "at": 34,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "How the cargo behaves in the hold. Other bits aren’t described.",
+   "bits": [
+    [
+     "0x0001",
+     "Multiplies",
+     "The amount in the player’s hold grows over time, as if it were breeding."
+    ],
+    [
+     "0x0002",
+     "Perishable",
+     "The amount in the player’s hold slowly shrinks away."
+    ]
+   ]
+  },
+  {
+   "at": 36,
+   "kind": "hex16",
+   "name": "Scan mask",
+   "label": "ScanMask",
+   "values": [
+    [
+     "0",
+     "Legal everywhere."
+    ]
+   ],
+   "desc": "Makes the commodity contraband. If any bit set here is also set in a [[gövt]]’s ScanMask, that government’s ships treat it as illegal when they scan the player. Each scenario decides what its bits stand for."
+  },
+  {
+   "at": 38,
+   "kind": "text",
+   "size": 64,
+   "name": "Lower-case name",
+   "label": "LCName",
+   "desc": "The name in lower case, used in the player-info window and elsewhere, such as Nova’s “bio-compounds”. The Bible adds here that items with the same non-empty name are listed together as one, but that note talks about outfits and may belong to the [[oütf]] section."
+  },
+  {
+   "at": 102,
+   "kind": "text",
+   "size": 64,
+   "name": "Abbreviation",
+   "label": "Abbrev",
+   "desc": "The short name shown in the status bar’s cargo list while the player carries some, such as Nova’s “Bio-Comp.”. The field holds 63 characters, but the status bar has room for far fewer; Nova’s own are 13 characters at most."
+  },
+  {
+   "at": 166,
+   "kind": "ncb",
+   "size": 255,
+   "name": "Buy on",
+   "label": "BuyOn",
+   "desc": "A test expression: the player can buy the commodity only while it’s true. Leave it empty to allow it always."
+  },
+  {
+   "at": 421,
+   "kind": "ncb",
+   "size": 255,
+   "name": "Sell on",
+   "label": "SellOn",
+   "desc": "A test expression: the player can sell the commodity only while it’s true. Leave it empty to allow it always."
+  }
+ ],
+ "show": [
+  32,
+  0,
+  16,
+  34,
+  102
+ ],
+ "mistakes": [
+  "Using a stellar object’s index (ID − 128) instead of its ID. These fields take the ID itself: the first stellar object is `128`.",
+  "Leaving one of the lists empty by accident. With no Sold at entries the player can’t buy it anywhere, and with no Bought at entries it can’t be sold. That’s right for cargo that only comes from missions or asteroids, but not for a trade good.",
+  "Setting a scan mask bit that no [[gövt]] has in its own ScanMask. The cargo is then legal everywhere.",
+  "Putting the full name in Abbreviation. It’s drawn in the narrow status bar; keep it to a word or two.",
+  "Using a commodity ID past 255, which Nova never reads, or pointing a [[röid]] at the ID instead of `1000` + (ID − 128)."
+ ]
+}

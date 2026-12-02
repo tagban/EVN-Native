@@ -1,0 +1,123 @@
+{
+ "type": "spïn",
+ "title": "Sprite",
+ "about": "Where to find an object’s sprite sheet and mask, and how the sheet is cut into frames.",
+ "summary": [
+  "Every moving or spinning thing EV draws in space, from ships and shots to planets, explosions and cargo boxes, is a sprite. Its frames sit in a grid on one `PICT`, with a second `PICT` as the mask that says which pixels show. The spïn record names both pictures and gives the frame size and the grid’s shape.",
+  "The spïn’s own ID says which object it belongs to: 128–191 for ships, 200–263 for weapons, 300–363 for planets and stations, and a few fixed IDs for explosions and cargo boxes. The pictures’ IDs don’t matter, because EV always finds them through the spïn.",
+  "EV ships spïn records in the EV Graphics file. A plug-in, or a scenario’s EV Data, can replace any of them by ID."
+ ],
+ "size": 12,
+ "ids": {
+  "first": 128,
+  "last": 500,
+  "count": 196,
+  "text": "Only reserved IDs mean anything, 196 of them in all. 128–191: ships, one per [[shïp]] with the same ID. 200–263: weapon graphics, chosen by a [[wëap]]’s `Graphic` (0–63, added to 200). 300–363: planets and stations, chosen by a [[spöb]]’s `Type` (0–63, added to 300). 400–402: explosions. 500: cargo boxes. EV 1.0.5’s graphics file also has spïn 700, 800, 801 and 900, which the Bible doesn’t list; what they draw isn’t documented."
+ },
+ "linked": [
+  {
+   "type": "PICT",
+   "id": "the SpritesID field",
+   "what": "the sheet of frames"
+  },
+  {
+   "type": "PICT",
+   "id": "the MasksID field",
+   "what": "the mask sheet, laid out the same way"
+  },
+  {
+   "type": "shïp",
+   "id": "same ID (128–191)",
+   "what": "the ship this sprite draws"
+  },
+  {
+   "type": "wëap",
+   "id": "any weapon whose Graphic is ID − 200",
+   "what": "the weapons that use it as their shot"
+  },
+  {
+   "type": "spöb",
+   "id": "any stellar whose Type is ID − 300",
+   "what": "the planets and stations that use it"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Sprite sheet",
+   "label": "SpritesID",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "desc": "The `PICT` that holds the frames, laid out in a grid. Any ID works: EV goes by this field, not by the picture’s number. EV’s own ships use `PICT` 1000 and up, weapons 200 and up, and planets 2000 and up."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Mask sheet",
+   "label": "MasksID",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "desc": "The `PICT` with the masks, in the same grid as the sheet. Black marks the pixels that show; white is see-through. EV’s own small planets share one mask between several sheets, which works when the frames have the same shape."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Frame width",
+   "label": "xSize",
+   "desc": "The width of one frame, in pixels. The Bible says it should be a multiple of 8."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Frame height",
+   "label": "ySize",
+   "desc": "The height of one frame, in pixels. No rule about multiples is given for the height."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Frames across",
+   "label": "xTiles",
+   "desc": "How many frames each row of the grid holds. The grid can be any shape. EV’s own ships and shots use 6 across, planets 1 and explosions 8."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Frames down",
+   "label": "yTiles",
+   "desc": "How many rows the grid has. EV’s own ships and shots use 6 rows, so 36 frames in all; planets and explosions use 1."
+  }
+ ],
+ "mistakes": [
+  "Renumbering the `PICT`s and expecting EV to follow. It finds sheets only through `SpritesID` and `MasksID`, so update the spïn too.",
+  "A frame width that isn’t a multiple of 8, which the Bible warns against.",
+  "A size or grid that doesn’t match the sheet: the frames come out sliced in the wrong places. Width × across should equal the sheet’s width, and height × down its height.",
+  "A mask drawn the wrong way round. Black is where the sprite shows.",
+  "Giving a new ship a spïn outside 128–191, or a planet graphic outside 300–363. The ID is how EV ties a sprite to its owner.",
+  "Leaving the mask out of a plug-in that replaces a sheet. EV pairs the new sheet with whatever `PICT` the `MasksID` names, which may be the old ship’s mask."
+ ],
+ "notes": [
+  "Frame size and the sheet: a ship drawn at 48 × 48 in a 6 × 6 grid needs a 288 × 288 sheet and a mask of the same size. EV’s own sheets follow this exactly.",
+  "EV Data or a plug-in can carry its own sprites; resources there replace the same-numbered ones in EV Graphics."
+ ],
+ "port": [
+  "A ship’s spïn (128–191) becomes the ship’s `shän`, with the ship’s ID (191, the escape pod, becomes 895). It gets one set of frames at the spïn’s size and count, and exit points made from the [[shïp]]: guns, guided weapons and beams fire from the nose, turrets from its `TurretYDisp` offsets.",
+  "A weapon’s spïn 200–263 becomes Nova’s spïn 3000–3063, and a planet’s 300–363 becomes 1000–1063, where Nova looks for them. The [[wëap]] `Graphic` and [[spöb]] `Type` values stay as they are, because Nova adds 3000 and 1000 to the same numbers.",
+  "Other spïn IDs keep their numbers. Nova reads 400–463 as explosions, 500 as cargo boxes, 700 as the starfield and 800–815 as asteroids, which is where *EV Classic for Nova* keeps EV’s own 400–402, 500, 700, 800 and 801.",
+  "Each sheet and its mask become one `rlëD` with the sheet’s ID, cut into the spïn’s frames, and the spïn keeps pointing at that ID. The porter accepts masks drawn either way round. Without a mask of the plug-in’s own it takes the TC’s sprite’s see-through parts when the frames match, else black counts as see-through.",
+  "When a spïn’s size or count doesn’t fit its sheet (0, 1000 or an old size are common), the porter cuts the sheet by the declared count, else the declared size, else EV’s 6 × 6 for a ship or weapon, else one frame, writes the corrected numbers into the ported spïn or `shän`, and notes it."
+ ]
+}

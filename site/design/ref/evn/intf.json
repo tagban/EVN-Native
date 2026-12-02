@@ -1,0 +1,192 @@
+{
+ "type": "ïntf",
+ "title": "Status bar",
+ "about": "A look for the status bar: its background picture, where each display goes, and its colors and font.",
+ "summary": [
+  "In flight, the status bar is drawn from an ïntf: a background `PICT`, rectangles for the radar, the shield, armor and fuel bars and the navigation, weapon, target and cargo displays, and the colors and font they’re drawn in. ïntf 128 is the default.",
+  "Each [[gövt]] can name an ïntf in its Interface field. While the player flies a ship whose inherent government, for attributes or for combat (the [[shïp]]’s Inherent government), is that government, the status bar takes its look. Nova gives its main governments their own colors this way, with ïntf 128–134.",
+  "Colors are `00RRGGBB`, as in HTML. Rectangles are four int16s, top, left, bottom, right, measured from the status bar’s top-left corner. The game draws a bar vertically when its rectangle is taller than it is wide, and leaves out any display whose rectangle has no area (left = right, or top = bottom)."
+ ],
+ "size": 166,
+ "ids": {
+  "first": 128,
+  "last": null,
+  "count": null,
+  "text": "ïntf 128 is the status bar whenever no government picks another. A [[gövt]]’s Interface field can name any ïntf, and a value under 128 means 128. The Bible sets no upper limit; Nova’s own are 128–134."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "color",
+   "name": "Bright text",
+   "label": "BrightText",
+   "desc": "The status bar’s bright text color."
+  },
+  {
+   "at": 4,
+   "kind": "color",
+   "name": "Dim text",
+   "label": "DimText",
+   "desc": "The status bar’s dim text color."
+  },
+  {
+   "at": 8,
+   "kind": "rect",
+   "name": "Radar area",
+   "label": "RadarArea",
+   "desc": "Where the radar is drawn. Top, left, bottom, right, in pixels from the status bar’s top-left corner. Nova’s is `8, 8, 184, 184`."
+  },
+  {
+   "at": 16,
+   "kind": "color",
+   "name": "Bright radar",
+   "label": "BrightRadar",
+   "desc": "The radar’s bright dot color. An IFF outfit (an [[oütf]] of mod type 14, which colors the radar) overrides it."
+  },
+  {
+   "at": 20,
+   "kind": "color",
+   "name": "Dim radar",
+   "label": "DimRadar",
+   "desc": "The radar’s dim dot color. An IFF outfit overrides it too."
+  },
+  {
+   "at": 24,
+   "kind": "rect",
+   "name": "Shield area",
+   "label": "ShieldArea",
+   "desc": "Where the shield bar is drawn. Top, left, bottom, right, in pixels from the status bar’s top-left corner. Make it taller than it is wide for a vertical bar."
+  },
+  {
+   "at": 32,
+   "kind": "color",
+   "name": "Shield color",
+   "label": "ShieldColor",
+   "desc": "The shield bar’s color."
+  },
+  {
+   "at": 36,
+   "kind": "rect",
+   "name": "Armor area",
+   "label": "ArmorArea",
+   "desc": "Where the armor bar is drawn, as the shield bar."
+  },
+  {
+   "at": 44,
+   "kind": "color",
+   "name": "Armor color",
+   "label": "ArmorColor",
+   "desc": "The armor bar’s color."
+  },
+  {
+   "at": 48,
+   "kind": "rect",
+   "name": "Fuel area",
+   "label": "FuelArea",
+   "desc": "Where the fuel bar is drawn, as the shield bar."
+  },
+  {
+   "at": 56,
+   "kind": "color",
+   "name": "Fuel full",
+   "label": "FuelFull",
+   "desc": "The color of the part of the fuel bar that holds whole jumps."
+  },
+  {
+   "at": 60,
+   "kind": "color",
+   "name": "Fuel partial",
+   "label": "FuelPartial",
+   "desc": "The color of the part that holds fuel short of another full jump."
+  },
+  {
+   "at": 64,
+   "kind": "rect",
+   "name": "Navigation area",
+   "label": "NavArea",
+   "desc": "Where the navigation display is drawn. Top, left, bottom, right, in pixels from the status bar’s top-left corner."
+  },
+  {
+   "at": 72,
+   "kind": "rect",
+   "name": "Weapon area",
+   "label": "WeapArea",
+   "desc": "Where the weapon display is drawn. Top, left, bottom, right, in pixels from the status bar’s top-left corner."
+  },
+  {
+   "at": 80,
+   "kind": "rect",
+   "name": "Target area",
+   "label": "TargArea",
+   "desc": "Where the target display is drawn. Top, left, bottom, right, in pixels from the status bar’s top-left corner."
+  },
+  {
+   "at": 88,
+   "kind": "rect",
+   "name": "Cargo area",
+   "label": "CargoArea",
+   "desc": "Where the cargo display is drawn. Top, left, bottom, right, in pixels from the status bar’s top-left corner."
+  },
+  {
+   "at": 96,
+   "kind": "text",
+   "name": "Status font",
+   "size": 64,
+   "label": "StatusFont",
+   "desc": "The status bar’s font, by name, up to 63 characters (Nova: Geneva)."
+  },
+  {
+   "at": 160,
+   "kind": "int16",
+   "name": "Status font size",
+   "label": "StatFontSize",
+   "desc": "The usual size of the status bar’s text, in points (Nova: 12)."
+  },
+  {
+   "at": 162,
+   "kind": "int16",
+   "name": "Subtitle size",
+   "label": "SubtitleSize",
+   "desc": "The size of a ship’s subtitle line in the target display, in points (Nova: 10)."
+  },
+  {
+   "at": 164,
+   "kind": "int16",
+   "name": "Background",
+   "label": "StatusBkgnd",
+   "desc": "The `PICT` drawn behind the whole status bar. Values under 128 count as 128. Nova’s are `PICT` 700–706, 194 pixels wide and 767 tall.",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "below 128",
+     "same as 128"
+    ]
+   ]
+  }
+ ],
+ "show": [
+  164,
+  96,
+  0,
+  32,
+  44
+ ],
+ "mistakes": [
+  "Writing a rectangle as x, y, width, height. It’s top, left, bottom, right.",
+  "Changing the background without moving the rectangles to match, or the other way round, so the bars sit off the art.",
+  "Expecting the status bar to change with the system or the planet. It follows the inherent government of the ship the player flies.",
+  "Choosing radar colors and not seeing them: an IFF outfit replaces them with its own.",
+  "Leaving a rectangle at zeros by accident, which hides that display.",
+  "Naming a font the player doesn’t have. EVN-Native looks for a font file in Nova Files and Nova Plug-ins first, so ship it with the plug-in (see [[cölr]])."
+ ],
+ "notes": [
+  "On wide screens EVN-Native can add a side panel on the left at the status bar’s width. It draws ïntf 128’s background there, mirrored, repeating its bottom on screens taller than the picture, so a total conversion’s or plug-in’s status bar art carries over to the panel."
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "type": "spït",
+ "title": "Sprite count",
+ "about": "The number of sprites in the graphics file, used for the loading bar.",
+ "summary": [
+  "While EV Override starts up it loads its sprites, and it shows a progress bar as it does. The total for that bar comes from `spït` 128 in the game’s graphics file. The Bible gives the bar as its only use."
+ ],
+ "size": 2,
+ "ids": {
+  "first": 128,
+  "last": 128,
+  "count": 1,
+  "text": "Only ID 128, in the graphics file."
+ },
+ "linked": [
+  {
+   "type": "spïn",
+   "id": "every one",
+   "what": "the sprite sets being counted"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Total sprites",
+   "label": "TotalSprites",
+   "desc": "How many sprites the game loads. The Bible doesn’t say what happens if it’s wrong beyond the progress bar."
+  }
+ ],
+ "mistakes": [
+  "Changing it in a plug-in and expecting anything other than the loading bar to change.",
+  "Giving it an ID other than 128."
+ ],
+ "port": [
+  "Left out, as Nova has no use for it."
+ ]
+}

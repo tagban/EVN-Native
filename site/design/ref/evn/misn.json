@@ -1,0 +1,1636 @@
+{
+ "type": "mïsn",
+ "title": "Mission",
+ "about": "A job the player can take: where and when it’s offered, where to go, what to carry, which ships to meet, the pay and what it changes in the story.",
+ "summary": [
+  "A mission is the largest record in the game and the way a scenario tells its story. The record’s name is the mission’s title in the lists the player sees; the game cuts it at the last semicolon (from the game’s code; the Bible doesn’t mention it), so Nova’s own titles carry notes for the designer after one: “Talk to Moash Elders; Vellos15” shows as “Talk to Moash Elders”. Nova’s own titles also use tags, as in “Ferry Passengers to <DST>”.",
+  "The first fields decide where and when it’s offered: on which stellars (AvailStel), where on them (AvailLoc), and to whom (legal record, combat rating, ship, a random chance, the control bits in AvailBits and the Contribute bits in Require). The rest say what the player has to do: travel to a stellar and return, carry cargo, deal with special ships, beat a time limit. Then come the results: pay, a change in legal record, texts at each step and set expressions that move the story on.",
+  "A mission’s offer text is the [[dësc]] with its ID + 3872. Its other texts are [[dësc]] records named by its fields, and all of them have tags such as `<DST>` and `<PAY>` filled in (listed below). Missions often start one another with the `S` operator, link to a [[përs]] who offers them in space, and are timed by [[crön]] events. The player can have 16 missions at once."
+ ],
+ "size": 1970,
+ "ids": {
+  "first": 128,
+  "last": 1127,
+  "count": 1000,
+  "text": "The game has room for 1000 missions, IDs 128 to 1127. Mission N’s offer text is [[dësc]] N + 3872 (4000–4999). Nova’s own data has 791, between 128 and 918. Several codes in the fields name a government or system by its index (its ID − 128) plus a base, such as 10000 + index; the values list for each field says how to read them."
+ },
+ "linked": [
+  {
+   "type": "dësc",
+   "id": "ID + 3872",
+   "what": "the offer text shown in the mission computer, the bar or wherever it’s offered"
+  },
+  {
+   "type": "STR#",
+   "id": "4000, 4001 and 4002 (shared)",
+   "what": "the cargo types’ names (4000), lower-case names (4001) and short names (4002); type N is entry N + 1"
+  },
+  {
+   "type": "STR#",
+   "id": "150 (shared)",
+   "what": "the default labels for the accept and refuse buttons"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Offered at",
+   "label": "AvailStel",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ],
+    [
+     5000,
+     7047,
+     "sÿst",
+     -4872
+    ],
+    [
+     10000,
+     10255,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15255,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20255,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25255,
+     "gövt",
+     -24872
+    ],
+    [
+     30000,
+     30255,
+     "gövt",
+     -29872
+    ],
+    [
+     31000,
+     31255,
+     "gövt",
+     -30872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "any inhabited stellar"
+    ],
+    [
+     "128–2175",
+     "that stellar, by [[spöb]] ID"
+    ],
+    [
+     "5000–7047",
+     "a stellar in a system next to system ID value − 4872 (`5000` is system 128)"
+    ],
+    [
+     "9999",
+     "an independent stellar (one with no government)"
+    ],
+    [
+     "10000–10255",
+     "a stellar of government ID value − 9872 (`10000` is government 128)"
+    ],
+    [
+     "15000–15255",
+     "a stellar of an ally of government ID value − 14872"
+    ],
+    [
+     "20000–20255",
+     "a stellar of any government but ID value − 19872"
+    ],
+    [
+     "25000–25255",
+     "a stellar of an enemy of government ID value − 24872"
+    ],
+    [
+     "30000–30255",
+     "a stellar of government ID value − 29872 or of a government that shares a class with it"
+    ],
+    [
+     "31000–31255",
+     "a stellar of neither government ID value − 30872 nor any government that shares a class with it"
+    ]
+   ],
+   "desc": "Which stellars offer the mission. Each code names a set of stellars by place or government; the mission can be offered on any of them that also passes the other tests. The government codes count from the government’s index, so subtract the base and add 128 for its ID. Nova’s own missions that start only through an `S` operator have `-1` here with AvailRandom `0`, or `127`, which names no stellar."
+  },
+  {
+   "at": 2,
+   "kind": "unused",
+   "size": 2,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Offered from",
+   "label": "AvailLoc",
+   "values": [
+    [
+     "0",
+     "the mission computer (the spaceport’s list of missions)"
+    ],
+    [
+     "1",
+     "the bar"
+    ],
+    [
+     "2",
+     "a passing ship: a [[përs]] whose LinkMission names this mission offers it when hailed or boarded"
+    ],
+    [
+     "3",
+     "the main spaceport dialog"
+    ],
+    [
+     "4",
+     "the trade center"
+    ],
+    [
+     "5",
+     "the shipyard"
+    ],
+    [
+     "6",
+     "the outfitter"
+    ]
+   ],
+   "desc": "Where on the stellar the mission is offered. For `2`, set up the [[përs]] as well."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Legal record needed",
+   "label": "AvailRecord",
+   "values": [
+    [
+     "0",
+     "no test"
+    ],
+    [
+     "1 and up",
+     "the record must be at least this"
+    ],
+    [
+     "-1 and down",
+     "the record must be this or lower, for criminals"
+    ],
+    [
+     "-32000",
+     "only once the player has dominated this stellar"
+    ],
+    [
+     "-32001",
+     "only once the player has dominated at least one stellar"
+    ]
+   ],
+   "desc": "The player’s legal record in the system, compared with this value. It’s the same record that CompReward adds to: positive for good standing, negative for a criminal one."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Combat rating needed",
+   "label": "AvailRating",
+   "values": [
+    [
+     "-1",
+     "no test"
+    ],
+    [
+     "0 and up",
+     "the rating must be at least this"
+    ]
+   ],
+   "desc": "The lowest combat rating, in the points the game counts kills in, that the player needs (see [[chär]]’s Kills: 100, 200, 400 and so on up the scale). Nova’s own missions use `0` and `-1` alike for no test."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Chance offered",
+   "label": "AvailRandom",
+   "values": [
+    [
+     "100",
+     "always offered when the rest allows it"
+    ],
+    [
+     "1–99",
+     "offered this percent of the time"
+    ],
+    [
+     "0",
+     "not described in the Bible; Nova’s own missions that start only by an `S` operator use it"
+    ]
+   ],
+   "desc": "A percent chance, rolled again each time the player arrives in a system, so missions come and go."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Travel to",
+   "label": "TravelStel",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ],
+    [
+     10000,
+     10255,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15255,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20255,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25255,
+     "gövt",
+     -24872
+    ],
+    [
+     30000,
+     30255,
+     "gövt",
+     -29872
+    ],
+    [
+     31000,
+     31255,
+     "gövt",
+     -30872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nowhere in particular"
+    ],
+    [
+     "-2",
+     "a random inhabited stellar"
+    ],
+    [
+     "-3",
+     "a random uninhabited planet"
+    ],
+    [
+     "128–2175",
+     "that stellar, by [[spöb]] ID"
+    ],
+    [
+     "9999",
+     "a random independent stellar (one with no government)"
+    ],
+    [
+     "10000–10255",
+     "a random stellar of government ID value − 9872 (`10000` is government 128)"
+    ],
+    [
+     "15000–15255",
+     "a random stellar of an ally of government ID value − 14872"
+    ],
+    [
+     "20000–20255",
+     "a random stellar of any government but ID value − 19872"
+    ],
+    [
+     "25000–25255",
+     "a random stellar of an enemy of government ID value − 24872"
+    ],
+    [
+     "30000–30255",
+     "a random stellar of government ID value − 29872 or of a government that shares a class with it"
+    ],
+    [
+     "31000–31255",
+     "a random stellar of neither government ID value − 30872 nor any government that shares a class with it"
+    ]
+   ],
+   "desc": "The stellar the player has to land on during the mission (the destination, `<DST>` and `<DSY>` in texts). Landing on a copy of a specific stellar, with the same name and position, counts too. A random pick is more than two jumps from where the mission is offered, and is a stellar that exists for the whole game whatever systems swap in and out; if none qualifies the mission isn’t offered at all, and the debug log says why."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Return to",
+   "label": "ReturnStel",
+   "refs": [
+    [
+     128,
+     2175,
+     "spöb",
+     0
+    ],
+    [
+     10000,
+     10255,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15255,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20255,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25255,
+     "gövt",
+     -24872
+    ],
+    [
+     30000,
+     30255,
+     "gövt",
+     -29872
+    ],
+    [
+     31000,
+     31255,
+     "gövt",
+     -30872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "nowhere in particular"
+    ],
+    [
+     "-2",
+     "a random inhabited stellar"
+    ],
+    [
+     "-3",
+     "a random uninhabited stellar"
+    ],
+    [
+     "-4",
+     "the stellar where the mission was accepted"
+    ],
+    [
+     "128–2175",
+     "that stellar, by [[spöb]] ID"
+    ],
+    [
+     "9999",
+     "a random independent stellar (one with no government)"
+    ],
+    [
+     "10000–10255",
+     "a random stellar of government ID value − 9872 (`10000` is government 128)"
+    ],
+    [
+     "15000–15255",
+     "a random stellar of an ally of government ID value − 14872"
+    ],
+    [
+     "20000–20255",
+     "a random stellar of any government but ID value − 19872"
+    ],
+    [
+     "25000–25255",
+     "a random stellar of an enemy of government ID value − 24872"
+    ],
+    [
+     "30000–30255",
+     "a random stellar of government ID value − 29872 or of a government that shares a class with it"
+    ],
+    [
+     "31000–31255",
+     "a random stellar of neither government ID value − 30872 nor any government that shares a class with it"
+    ]
+   ],
+   "desc": "Where the player has to land to finish the mission and be paid (`<RST>` and `<RSY>` in texts). Copies of a specific stellar count, and random picks follow the same rules as TravelStel."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Cargo type",
+   "label": "CargoType",
+   "values": [
+    [
+     "-1",
+     "no mission cargo"
+    ],
+    [
+     "0–5",
+     "a standard commodity: food, industrial goods, medical supplies, luxury goods, metal, equipment"
+    ],
+    [
+     "6–255",
+     "a mission cargo type"
+    ],
+    [
+     "1000",
+     "one of the six standard commodities, at random"
+    ]
+   ],
+   "desc": "What the player carries (`<CT>` in texts). Cargo types aren’t records: Nova’s own data names them in the string lists `STR#` 4000 (names), 4001 (lower-case names) and 4002 (short names), with type N at entry N + 1, and ResForge’s template points this field at 4001. A name that starts with `*` counts as having no quantity: the player info dialog leaves out the tons, and the message when it’s taken from a ship leaves out “the”. Use it for people and named things (Nova’s `*Polaris Ambassador`)."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Cargo amount",
+   "label": "CargoQty",
+   "values": [
+    [
+     "-1",
+     "no cargo"
+    ],
+    [
+     "0 and up",
+     "this many tons"
+    ],
+    [
+     "-2 and down",
+     "about the value without its sign, give or take half: `-10` is 5 to 15 tons"
+    ]
+   ],
+   "desc": "How much cargo, in tons (`<CQ>` in texts). Flags 2 `0x0001` keeps the mission from being offered to a player without room for it."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Cargo pickup",
+   "label": "PickupMode",
+   "values": [
+    [
+     "-1",
+     "no pickup"
+    ],
+    [
+     "0",
+     "loaded when the mission is accepted"
+    ],
+    [
+     "1",
+     "loaded at TravelStel"
+    ],
+    [
+     "2",
+     "taken from the special ship when the player boards it"
+    ]
+   ],
+   "desc": "When the cargo comes aboard. LoadCargText is shown when it’s loaded from a stellar."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Cargo dropoff",
+   "label": "DropOffMode",
+   "values": [
+    [
+     "-1",
+     "no dropoff"
+    ],
+    [
+     "0",
+     "unloaded at TravelStel"
+    ],
+    [
+     "1",
+     "unloaded at ReturnStel when the mission ends"
+    ]
+   ],
+   "desc": "When the cargo leaves the ship; DumpCargoText is shown then. With `1`, the cargo is unloaded only if it was picked up earlier, and only once the special ships’ goal is done (or there is none). Don’t pick up and drop off at the same place: the Bible warns the game can behave strangely."
+  },
+  {
+   "at": 24,
+   "kind": "hex16",
+   "name": "Scan mask",
+   "label": "ScanMask",
+   "desc": "Makes the cargo illegal to some governments. A government whose own ScanMask shares a 1 bit with this one counts the cargo as contraband: being caught with it by that government’s ships costs legal record (the [[gövt]]’s SmugPenalty). `0` for legal cargo. Flag `0x0020` makes the mission fail outright if the player is scanned."
+  },
+  {
+   "at": 26,
+   "kind": "unused",
+   "size": 2,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  },
+  {
+   "at": 28,
+   "kind": "int32",
+   "name": "Pay",
+   "label": "PayVal",
+   "values": [
+    [
+     "-1 or 0",
+     "no pay"
+    ],
+    [
+     "1 and up",
+     "this many credits"
+    ],
+    [
+     "-10128 to -10383",
+     "the player’s legal record with government ID −value − 10000 is wiped clean (`-10130` is government 130)"
+    ],
+    [
+     "-20128 to -20383",
+     "the record is wiped clean with government ID −value − 20000 and its allies"
+    ],
+    [
+     "-30128 to -30383",
+     "the record is wiped clean with government ID −value − 30000 and every government that shares a class with it"
+    ],
+    [
+     "-40001 to -40099",
+     "the player loses this percent of their money: −value − 40000 (`-40005` is 5%)"
+    ],
+    [
+     "-50000 and down",
+     "the player pays credits when the mission starts: −value − 50000 (`-50000` is 0, `-50250` is 250)"
+    ]
+   ],
+   "desc": "What the player gets for succeeding, given on landing at ReturnStel (`<PAY>` in texts shows a money amount). The negative codes hold a government’s ID with a minus sign and a base; they can’t be shown as links, so they’re only listed here. Flags 2 `0x0002` also pays it when the mission auto-aborts.",
+   "refs": [
+    [
+     -10383,
+     -10128,
+     "gövt",
+     -10000,
+     {
+      "times": -1
+     }
+    ],
+    [
+     -20383,
+     -20128,
+     "gövt",
+     -20000,
+     {
+      "times": -1
+     }
+    ],
+    [
+     -30383,
+     -30128,
+     "gövt",
+     -30000,
+     {
+      "times": -1
+     }
+    ]
+   ]
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Special ship count",
+   "label": "ShipCount",
+   "values": [
+    [
+     "-1",
+     "no special ships"
+    ],
+    [
+     "0–31",
+     "this many"
+    ]
+   ],
+   "desc": "How many special ships the mission creates. They’re the ones its goal is about; Nova’s own missions use `0` as well as `-1` for none."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Special ship system",
+   "label": "ShipSyst",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ],
+    [
+     10000,
+     10255,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15255,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20255,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25255,
+     "gövt",
+     -24872
+    ],
+    [
+     30000,
+     30255,
+     "gövt",
+     -29872
+    ],
+    [
+     31000,
+     31255,
+     "gövt",
+     -30872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "the system where the mission was accepted"
+    ],
+    [
+     "-2",
+     "a random system"
+    ],
+    [
+     "-3",
+     "TravelStel’s system"
+    ],
+    [
+     "-4",
+     "ReturnStel’s system"
+    ],
+    [
+     "-5",
+     "a system next to the one where it was accepted"
+    ],
+    [
+     "-6",
+     "whatever system the player is in: the ships follow the player"
+    ],
+    [
+     "128–2175",
+     "that system, by [[sÿst]] ID"
+    ],
+    [
+     "9999",
+     "an independent system (one with no government)"
+    ],
+    [
+     "10000–10255",
+     "a system of government ID value − 9872 (`10000` is government 128)"
+    ],
+    [
+     "15000–15255",
+     "a system of an ally of government ID value − 14872"
+    ],
+    [
+     "20000–20255",
+     "a system of any government but ID value − 19872"
+    ],
+    [
+     "25000–25255",
+     "a system of an enemy of government ID value − 24872"
+    ],
+    [
+     "30000–30255",
+     "a system of government ID value − 29872 or of a government that shares a class with it"
+    ],
+    [
+     "31000–31255",
+     "a system of neither government ID value − 30872 nor any government that shares a class with it"
+    ]
+   ],
+   "desc": "Where the special ships appear. Flag `0x0200` puts an extra arrow on the map for this system."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Special ship dude",
+   "label": "ShipDude",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The [[düde]] that decides the special ships’ types, government and AI. Each ship is picked from its mix, freshly each time they’re created, unless flag `0x0800` fixes the type when the mission starts. If the düde includes the ship type of a [[përs]] the special ship replaces (përs flag `0x0040`), that type is used."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Special ship goal",
+   "label": "ShipGoal",
+   "values": [
+    [
+     "-1",
+     "no goal"
+    ],
+    [
+     "0",
+     "destroy them all"
+    ],
+    [
+     "1",
+     "disable them without destroying them"
+    ],
+    [
+     "2",
+     "board them"
+    ],
+    [
+     "3",
+     "escort them: keep them alive"
+    ],
+    [
+     "4",
+     "observe them: being in their system counts, unless they can cloak, when one of them must be on screen"
+    ],
+    [
+     "5",
+     "rescue them: they start disabled and stay that way until boarded"
+    ],
+    [
+     "6",
+     "chase them off: destroy them or scare them into jumping out"
+    ]
+   ],
+   "desc": "What the player has to do to the special ships. When it’s done, ShipDoneText is shown and OnShipDone runs. For a rescue where the ship stays disabled after boarding, give the düde a [[gövt]] whose ships start disabled (its flag `0x0800`)."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Special ship behaviour",
+   "label": "ShipBehav",
+   "values": [
+    [
+     "-1",
+     "their usual AI"
+    ],
+    [
+     "0",
+     "always attack the player"
+    ],
+    [
+     "1",
+     "protect the player"
+    ],
+    [
+     "2",
+     "try to destroy enemy stellars"
+    ]
+   ],
+   "desc": "Overrides the special ships’ AI."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Special ship names",
+   "label": "ShipNameID",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "their usual names"
+    ],
+    [
+     "128 and up",
+     "a random name from this `STR#`"
+    ]
+   ],
+   "desc": "Names for the special ships (`<SN>` in texts). The names are picked only when the mission is accepted, so `<SN>` can’t be used in the offer text. Nova’s own missions use lists from 25000 up, and `0` for none."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Special ship start",
+   "label": "ShipStart",
+   "values": [
+    [
+     "-4 to -1",
+     "on top of the stellar that’s nav default 4 to 1 (`-1` is the first)"
+    ],
+    [
+     "0",
+     "anywhere in the system, as ships usually appear"
+    ],
+    [
+     "1",
+     "jumping in from hyperspace after a short wait"
+    ],
+    [
+     "2",
+     "anywhere, cloaked"
+    ]
+   ],
+   "desc": "Where in the system the special ships begin. Use `0` when a [[përs]] ship with flag `0x0040` becomes the special ship. The Bible lists nav defaults down to `-4`; ResForge’s template allows down to `-16`, one for each stellar a system can have, and the Bible doesn’t say whether those work."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Reward government",
+   "label": "CompGovt",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The [[gövt]] whose legal record with the player changes because of this mission. Nova’s own missions use `0` as well as `-1` for none."
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Reward",
+   "label": "CompReward",
+   "desc": "How much the player’s record with CompGovt goes up on success; a negative value lowers it. If the mission fails, that government lowers the record by half this amount, so use it for missions that matter to them. With flag `0x0040`, aborting costs five times the amount."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Special ship subtitles",
+   "label": "ShipSubtitle",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "their usual subtitles"
+    ],
+    [
+     "128 and up",
+     "a random subtitle from this `STR#`"
+    ]
+   ],
+   "desc": "The subtitle shown under the special ships’ names on the target display."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Briefing text",
+   "label": "BriefText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 and up",
+     "the [[dësc]] with this ID"
+    ]
+   ],
+   "desc": "The [[dësc]] shown in the dialog that comes up when the player accepts the mission. Mission tags such as `<DST>` are filled in. The Bible suggests IDs of 5000 and up for this and the other texts, clear of the ranges the game ties to other records. `-1` for none; Nova’s own missions also use `0`."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Quick briefing",
+   "label": "QuickBrief",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 and up",
+     "the [[dësc]] with this ID"
+    ]
+   ],
+   "desc": "The [[dësc]] shown when the player presses the mission briefing key, `I`, during the mission. Mission tags such as `<DST>` are filled in. `-1` for none; Nova’s own missions also use `0`."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Cargo loaded text",
+   "label": "LoadCargText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 and up",
+     "the [[dësc]] with this ID"
+    ]
+   ],
+   "desc": "The [[dësc]] shown when the mission cargo is loaded at a stellar. Mission tags such as `<DST>` are filled in. `-1` for none; Nova’s own missions also use `0`."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Cargo unloaded text",
+   "label": "DumpCargoText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 and up",
+     "the [[dësc]] with this ID"
+    ]
+   ],
+   "desc": "The [[dësc]] shown when the mission cargo is unloaded at a stellar. Mission tags such as `<DST>` are filled in. `-1` for none; Nova’s own missions also use `0`."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Completion text",
+   "label": "CompText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 and up",
+     "the [[dësc]] with this ID"
+    ]
+   ],
+   "desc": "The [[dësc]] shown when the player lands at ReturnStel with the mission done. Mission tags such as `<DST>` are filled in. `-1` for none; Nova’s own missions also use `0`."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Failure text",
+   "label": "FailText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 and up",
+     "the [[dësc]] with this ID"
+    ]
+   ],
+   "desc": "The [[dësc]] shown when the player lands at ReturnStel after the mission has failed. Mission tags such as `<DST>` are filled in. `-1` for none; Nova’s own missions also use `0`."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Time limit",
+   "label": "TimeLimit",
+   "values": [
+    [
+     "-1 or 0",
+     "no time limit"
+    ],
+    [
+     "1 and up",
+     "this many days"
+    ]
+   ],
+   "desc": "Days the player has to finish (`<DL>` in texts gives the deadline’s date). Running out of time fails the mission."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Can abort",
+   "label": "CanAbort",
+   "values": [
+    [
+     "0",
+     "the player can’t abort it"
+    ],
+    [
+     "1",
+     "the player can abort it"
+    ]
+   ],
+   "desc": "Whether the player may abort the mission. Aborting runs OnAbort. ResForge’s template adds that an abortable mission doesn’t show its failure text; the Bible doesn’t say so."
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Ship goal text",
+   "label": "ShipDoneText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 and up",
+     "the [[dësc]] with this ID"
+    ]
+   ],
+   "desc": "The [[dësc]] shown when the player completes the special ships’ goal. Mission tags such as `<DST>` are filled in. `-1` for none; Nova’s own missions also use `0`."
+  },
+  {
+   "at": 70,
+   "kind": "unused",
+   "size": 2,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  },
+  {
+   "at": 72,
+   "kind": "int16",
+   "name": "Extra ship count",
+   "label": "AuxShipCount",
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "1–31",
+     "this many"
+    ]
+   ],
+   "desc": "How many auxiliary ships to add for atmosphere: ordinary ships with no orders and no goal attached, such as a war fleet the mission talks about. Flag `0x0010` makes them regenerate, so there’s no end to them. Nova’s own missions also use `0` for none."
+  },
+  {
+   "at": 74,
+   "kind": "int16",
+   "name": "Extra ship dude",
+   "label": "AuxShipDude",
+   "refs": [
+    [
+     128,
+     639,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ]
+   ],
+   "desc": "The [[düde]] the auxiliary ships are drawn from."
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Extra ship system",
+   "label": "AuxShipSyst",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ],
+    [
+     5000,
+     7047,
+     "sÿst",
+     -4872
+    ],
+    [
+     10000,
+     10255,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15255,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20255,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25255,
+     "gövt",
+     -24872
+    ],
+    [
+     30000,
+     30255,
+     "gövt",
+     -29872
+    ],
+    [
+     31000,
+     31255,
+     "gövt",
+     -30872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "whatever system the player is in"
+    ],
+    [
+     "-2",
+     "TravelStel’s system"
+    ],
+    [
+     "-3",
+     "ReturnStel’s system"
+    ],
+    [
+     "128–2175",
+     "that system, by [[sÿst]] ID"
+    ],
+    [
+     "5000–7047",
+     "system ID value − 4872 or any system next to it"
+    ],
+    [
+     "9999",
+     "an independent system (one with no government)"
+    ],
+    [
+     "10000–10255",
+     "a system of government ID value − 9872 (`10000` is government 128)"
+    ],
+    [
+     "15000–15255",
+     "a system of government ID value − 14872 or of one of its allies"
+    ],
+    [
+     "20000–20255",
+     "a system of any government but ID value − 19872"
+    ],
+    [
+     "25000–25255",
+     "a system of an enemy of government ID value − 24872"
+    ],
+    [
+     "30000–30255",
+     "a system of government ID value − 29872 or of a government that shares a class with it"
+    ],
+    [
+     "31000–31255",
+     "a system of neither government ID value − 30872 nor any government that shares a class with it"
+    ]
+   ],
+   "desc": "Which systems the auxiliary ships appear in. The codes differ from the special ships’ ShipSyst: here `-1` follows the player and `-2` is the travel system."
+  },
+  {
+   "at": 78,
+   "kind": "unused",
+   "size": 2,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  },
+  {
+   "at": 80,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "Sixteen switches. One, `0x1000`, has no meaning in the Bible.",
+   "bits": [
+    [
+     "0x0001",
+     "Auto-abort",
+     "The mission aborts itself right after it’s accepted, which is a way to put special ships into play. The Bible says it needs special ships to trigger, and that it sets the mission’s completion bits when it aborts; it uses EV Override’s name for those (CompBitSet) and doesn’t say which of Nova’s expressions runs. Nova’s own auto-abort missions often repeat the same expression in OnAccept, OnSuccess and OnAbort. When a special ship replaces a [[përs]] at the start and the goal is board or rescue (`2` or `5`), the mission aborts once the ship is boarded instead."
+    ],
+    [
+     "0x0002",
+     "No red arrows",
+     "Don’t mark the destinations with red arrows on the map."
+    ],
+    [
+     "0x0004",
+     "Can’t refuse",
+     "The offer has no refuse button; the player has to take it."
+    ],
+    [
+     "0x0008",
+     "Costs fuel",
+     "Takes 100 units of fuel (one jump) when the mission auto-aborts, and isn’t offered to a player with less than that."
+    ],
+    [
+     "0x0010",
+     "Extra ships return",
+     "The auxiliary ships regenerate: there’s no end to them."
+    ],
+    [
+     "0x0020",
+     "Fails if scanned",
+     "The mission fails if the player is scanned."
+    ],
+    [
+     "0x0040",
+     "Abort penalty",
+     "Aborting the mission changes the record with CompGovt by −5 × CompReward."
+    ],
+    [
+     "0x0080",
+     "Jettison penalty",
+     "Meant to punish dumping mission cargo in space everywhere; the Bible says the game ignores it."
+    ],
+    [
+     "0x0100",
+     "Green arrow",
+     "Show a green arrow on the map while the briefing is up, before the player accepts."
+    ],
+    [
+     "0x0200",
+     "Ship system arrow",
+     "Add an arrow on the map for ShipSyst, where the special ships are."
+    ],
+    [
+     "0x0400",
+     "Invisible",
+     "Leave the mission out of the mission info dialog. The player has no way to see that it’s running, so use it with care."
+    ],
+    [
+     "0x0800",
+     "Fixed ship type",
+     "Pick the special ships’ type once, when the mission starts, and keep it whenever they’re created again until the mission ends. Without it the düde is rolled again each time the player lands or comes back to the system."
+    ],
+    [
+     "0x1000",
+     "Not in the Bible",
+     "No meaning in Nova’s Bible or ResForge’s template. In EV Override it made a mission “critical”, offered before the others in the bar. Nova’s own data still sets it on 340 of its 791 missions; what Nova does with it isn’t documented."
+    ],
+    [
+     "0x2000",
+     "Not for freighters",
+     "Not offered while the player flies a ship whose InherentAI is 1 or 2 (a cargo ship; see [[shïp]])."
+    ],
+    [
+     "0x4000",
+     "Not for warships",
+     "Not offered while the player flies a ship whose InherentAI is 3 or 4 (a warship)."
+    ],
+    [
+     "0x8000",
+     "Fails if boarded",
+     "The mission fails if pirates board the player."
+    ]
+   ]
+  },
+  {
+   "at": 82,
+   "kind": "flags16",
+   "name": "Flags 2",
+   "label": "Flags2",
+   "desc": "Three more switches; leave the other bits clear.",
+   "bits": [
+    [
+     "0x0001",
+     "Needs cargo space",
+     "Don’t offer the mission unless the player has room for its cargo, even if the cargo is loaded later."
+    ],
+    [
+     "0x0002",
+     "Pay on auto-abort",
+     "Give the mission’s pay when it auto-aborts (flag `0x0001`)."
+    ],
+    [
+     "0x0004",
+     "Fails if player lost",
+     "The mission fails if the player’s ship is disabled or destroyed."
+    ]
+   ]
+  },
+  {
+   "at": 84,
+   "kind": "unused",
+   "size": 2,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  },
+  {
+   "at": 86,
+   "kind": "unused",
+   "size": 2,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  },
+  {
+   "at": 88,
+   "kind": "int16",
+   "name": "Refusal text",
+   "label": "RefuseText",
+   "refs": [
+    [
+     128,
+     32767,
+     "dësc",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128 and up",
+     "the [[dësc]] with this ID"
+    ]
+   ],
+   "desc": "The [[dësc]] shown when the player turns down the mission in the bar or from a passing ship. Mission tags such as `<DST>` are filled in. `-1` for none; Nova’s own missions also use `0`."
+  },
+  {
+   "at": 90,
+   "kind": "int16",
+   "name": "Ship needed",
+   "label": "AvailShipType",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ],
+    [
+     1128,
+     1895,
+     "shïp",
+     -1000
+    ],
+    [
+     2128,
+     2383,
+     "gövt",
+     -2000
+    ],
+    [
+     3128,
+     3383,
+     "gövt",
+     -3000
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "any ship"
+    ],
+    [
+     "128–895",
+     "only while the player flies this ship type, by [[shïp]] ID"
+    ],
+    [
+     "1128–1895",
+     "not while the player flies ship ID value − 1000"
+    ],
+    [
+     "2128–2383",
+     "only while the player’s ship has inherent government ID value − 2000"
+    ],
+    [
+     "3128–3383",
+     "not while the player’s ship has inherent government ID value − 3000"
+    ]
+   ],
+   "desc": "Limits the mission by the player’s ship. The Bible gives shorter ranges (128–255, 1128–1255, 2128–2255, 3128–3255); the ranges here, from ResForge’s template, cover all 768 ship types and 256 governments. Nova’s own missions hold `127` here in all but 87 cases: it falls in no range and they’re offered whatever the player flies."
+  },
+  {
+   "at": 92,
+   "kind": "ncb",
+   "size": 255,
+   "name": "Available on",
+   "label": "AvailBits",
+   "desc": "A test expression. The mission is offered only while it’s true; leave it empty for no test. ResForge calls it AvailableOn. Up to 254 characters."
+  },
+  {
+   "at": 347,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On accept",
+   "label": "OnAccept",
+   "desc": "A set expression run when the player accepts the mission. Setting a bit here that AvailBits tests stops the mission being offered again while it’s under way."
+  },
+  {
+   "at": 602,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On refuse",
+   "label": "OnRefuse",
+   "desc": "A set expression run when the player refuses the mission."
+  },
+  {
+   "at": 857,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On success",
+   "label": "OnSuccess",
+   "desc": "A set expression run when the mission is completed. This is where a mission string moves on: set the bit the next mission’s AvailBits waits for."
+  },
+  {
+   "at": 1112,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On failure",
+   "label": "OnFailure",
+   "desc": "A set expression run when the mission fails."
+  },
+  {
+   "at": 1367,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On abort",
+   "label": "OnAbort",
+   "desc": "A set expression run when the player aborts the mission."
+  },
+  {
+   "at": 1622,
+   "kind": "bits64",
+   "name": "Require",
+   "label": "Require",
+   "desc": "64 bits the player has to have for the mission to be offered. The Contribute bits of the player’s ship, outfits, active ranks ([[ränk]]) and events in progress ([[crön]]) are combined, and each bit set here has to be set in at least one of them; bits left clear don’t matter. `0` for none."
+  },
+  {
+   "at": 1630,
+   "kind": "int16",
+   "name": "Days passed",
+   "label": "DatePostInc",
+   "values": [
+    [
+     "0",
+     "none"
+    ]
+   ],
+   "desc": "If above 0, the game’s date moves on by this many days after the mission succeeds or auto-aborts, as for a long voyage."
+  },
+  {
+   "at": 1632,
+   "kind": "ncb",
+   "size": 255,
+   "name": "On ship goal",
+   "label": "OnShipDone",
+   "desc": "A set expression run when the special ships’ goal is met."
+  },
+  {
+   "at": 1887,
+   "kind": "text",
+   "size": 32,
+   "name": "Accept button",
+   "label": "AcceptButton",
+   "desc": "The label for the accept button in the offer dialog, up to 31 characters. Empty uses `STR#` 150’s “Yes” if the mission can be refused, or “Okay” if it can’t."
+  },
+  {
+   "at": 1919,
+   "kind": "text",
+   "size": 33,
+   "name": "Refuse button",
+   "label": "RefuseButton",
+   "desc": "The label for the refuse button, up to 32 characters. Empty uses `STR#` 150’s “No”. Missions that can’t be refused have no such button."
+  },
+  {
+   "at": 1952,
+   "kind": "int16",
+   "name": "Display weight",
+   "label": "DispWeight",
+   "desc": "Orders missions in the bar and the mission computer: higher values come first. Nova’s own missions use 0 to 100."
+  },
+  {
+   "at": 1954,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  0,
+  4,
+  12,
+  14,
+  28,
+  92
+ ],
+ "mistakes": [
+  "A mission that keeps being offered after it’s done. AvailBits has to test a bit that OnAccept or OnSuccess sets, as in `!b100` with `b100` set on success; otherwise the player can take it again and again.",
+  "A random destination that can’t be found. A random TravelStel or ReturnStel must be more than two jumps away and must exist all game long; if no stellar qualifies, the mission is never offered and only the debug log (`debuglog.txt` in the game’s folder) says why.",
+  "Mixing up the special and auxiliary ship codes: in ShipSyst `-1` is the system where the mission was accepted and `-6` follows the player, while in AuxShipSyst `-1` follows the player.",
+  "Reading the coded values as IDs. In AvailStel, TravelStel, ReturnStel, ShipSyst and AuxShipSyst, `10000` is government 128 and `5000` is system 128; in PayVal, `-10128` is government 128.",
+  "Picking up and dropping off cargo at the same place, which the Bible warns can make the game misbehave.",
+  "Using `<SN>` in the offer text, before the special ships have names, or `<RRK>` anywhere but right after a rank is given: it isn’t saved between sessions.",
+  "Putting briefing or completion texts at [[dësc]] IDs the game ties to other records, such as 4000–4999, which are the missions’ own offer texts. Use 5000 and up."
+ ],
+ "notes": [
+  "Texts shown for a mission (its offer, its fields’ texts) have these tags replaced: `<DSY>` and `<DST>` the destination system and stellar; `<RSY>` and `<RST>` the return system and stellar; `<CT>` the cargo type and `<CQ>` its amount; `<DL>` the deadline’s date; `<PAY>` the pay without its sign, for money only; `<PN>` the player’s name and `<PNN>` their nickname (the name if there’s none); `<PSN>` the player’s ship’s name and `<PST>` its type, from the [[shïp]] record’s name; `<OSN>` the name of the ship offering the mission; `<SN>` the special ships’ name; `<REG>` who the game is registered to.",
+  "Rank tags: `<PRK>` is the conversational name of the player’s highest-weighted active [[ränk]], and `<SRK>` its short name; both fall back to “captain”. `<PRK128>` and `<SRK128>` do the same for ranks of government 128 only, and the Bible warns to use them once per text. `<RRK>` is the full name of the rank most recently given; the game doesn’t keep it between sessions, so use it only in a briefing right after giving one. The Bible’s ränk section calls the short-name tag `<PSR>`, its mïsn section `<SRK>`; Nova’s own texts use `<SRK>`.",
+  "A typical chain: mission 128 has AvailBits `!b100`, OnSuccess `b100`. Mission 129 has AvailBits `b100 & !b101`, OnSuccess `b101`, and so on. For a branch, OnSuccess can hold `b100 R(b102 b103)`, so one of two follow-ups opens at random.",
+  "Missions the player never sees offered, such as one that only puts ships into play, are usually started from another expression with `S`. Nova’s own give them AvailRandom `0`, so they’re never offered on their own."
+ ]
+}

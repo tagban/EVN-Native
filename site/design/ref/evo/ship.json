@@ -1,0 +1,799 @@
+{
+ "type": "shïp",
+ "title": "Ship",
+ "about": "A class of ship: its performance, stock weapons, price and where it’s sold.",
+ "summary": [
+  "Every ship in EV Override, the player’s or an AI’s, belongs to a ship class defined by a `shïp` record. The record’s resource name is the class name shown on the target display. The names in the shipyard and the comm dialog come from string lists instead (see the strings topic).",
+  "AI ships are made through a [[düde]], which picks a class, an AI and a government. [[flët]] records name classes directly, and a [[përs]] flies one with extra weapons. The ship’s sprites are the [[spïn]] with the same ID, its shipyard text is a [[dësc]], and its stock weapons and default items point at [[wëap]] and [[oütf]] records by ID.",
+  "EV Override uses 30 frames a second, so times given in frames divide by 30 to get seconds."
+ ],
+ "size": 114,
+ "ids": {
+  "first": 128,
+  "last": 191,
+  "count": 64,
+  "text": "EV Override has room for 64 ship classes, IDs 128 to 191. Other records name a ship by its ID, not by an index. A plug-in’s `shïp` with the ID of one of the game’s replaces it; a free ID adds a class."
+ },
+ "linked": [
+  {
+   "type": "spïn",
+   "id": "same ID",
+   "what": "its sprites (128–191 are the ships’ sprite slots)"
+  },
+  {
+   "type": "dësc",
+   "id": "ID + 1872 (2000–2063)",
+   "what": "its description in the shipyard and the requisition-escort dialog"
+  },
+  {
+   "type": "dësc",
+   "id": "ID + 1972 (2100–2163)",
+   "what": "the description of its pilot in the hire-escort dialog"
+  },
+  {
+   "type": "PICT",
+   "id": "ID + 2872 (3000–3063)",
+   "what": "its picture on the target display, as EV Override’s plug-ins and *EV Override for Nova* number them (the Bible doesn’t list it)"
+  },
+  {
+   "type": "PICT",
+   "id": "ID + 4872 (5000–5063)",
+   "what": "its large picture in the shipyard, numbered the same way"
+  },
+  {
+   "type": "PICT",
+   "id": "ID + 4973 (5101–5164)",
+   "what": "its entry in the shipyard’s menu, which replaces that line of the whole menu picture, `PICT` 5100"
+  },
+  {
+   "type": "STR#",
+   "id": "5001, 5002, 5006, 6002",
+   "what": "its short shipyard name, long shipyard name, comm dialog name, and comm name when it flies for no government: entry ID − 127 of each list"
+  },
+  {
+   "type": "STR ",
+   "id": "3600, 3700, 3800, 3900 + (ID − 128)",
+   "what": "single-string patches for those four names, which win over the lists"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Cargo space",
+   "label": "Holds",
+   "values": [
+    [
+     "0 and up",
+     "this many tons of cargo space"
+    ],
+    [
+     "negative",
+     "the same space without the sign, and the player can’t buy mass expansions for this ship"
+    ]
+   ],
+   "desc": "Cargo space in tons. A negative number gives the same hold (`-100` is 100 tons) and also stops the player buying mass expansions for the ship."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Shield",
+   "label": "Shield",
+   "desc": "Shield points. The Bible says the player’s own ship ends up with a little more than this."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Acceleration",
+   "label": "Accel",
+   "desc": "How hard the engines push. `300` is about average. Mass has no effect on it."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Top speed",
+   "label": "Speed",
+   "desc": "The fastest the ship can go. `300` is about average."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Turn rate",
+   "label": "Maneuver",
+   "desc": "How fast the ship turns: each `1` is about 30° a second."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Fuel",
+   "label": "Fuel",
+   "desc": "Fuel capacity. A jump uses `100`, so `300` is three jumps."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Free mass",
+   "label": "FreeMass",
+   "desc": "Tons of room left for weapons and outfits the player adds. It doesn’t count what the stock weapons take: a ship with `20` here and 10 tons of stock weapons has 30 tons of room, 20 of them free."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Armor",
+   "label": "Armor",
+   "desc": "Armor points. Armor takes damage once the shields are down. The ship is disabled when a third of its armor is left (two thirds gone), or at 10% with flag `0x0010`."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Shield recharge",
+   "label": "ShieldRe",
+   "desc": "How slowly the shields come back: the number of frames to regain one percent of the shield. A bigger number is slower; `30` is about 1% a second. The Bible doesn’t say what `0` does."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Weapon 1",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "no weapon"
+    ],
+    [
+     "128–191",
+     "this [[wëap]]"
+    ]
+   ],
+   "desc": "A stock weapon, by [[wëap]] ID. Ships of the class carry it from the start, including the one the player buys. Give every weapon an [[oütf]] too, or the game drops it when the player lands."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Weapon 2",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "no weapon"
+    ],
+    [
+     "128–191",
+     "this [[wëap]]"
+    ]
+   ],
+   "desc": "The second stock weapon, as for Weapon 1."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Weapon 3",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "no weapon"
+    ],
+    [
+     "128–191",
+     "this [[wëap]]"
+    ]
+   ],
+   "desc": "The third stock weapon."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Weapon 4",
+   "label": "WeapType",
+   "refs": [
+    [
+     128,
+     191,
+     "wëap",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "no weapon"
+    ],
+    [
+     "128–191",
+     "this [[wëap]]"
+    ]
+   ],
+   "desc": "The fourth stock weapon."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Weapon 1 count",
+   "label": "WeapCount",
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ],
+   "desc": "How many of Weapon 1 the ship carries."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Weapon 2 count",
+   "label": "WeapCount",
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ],
+   "desc": "How many of Weapon 2."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Weapon 3 count",
+   "label": "WeapCount",
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ],
+   "desc": "How many of Weapon 3."
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Weapon 4 count",
+   "label": "WeapCount",
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ],
+   "desc": "How many of Weapon 4."
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Weapon 1 ammo",
+   "label": "AmmoLoad",
+   "values": [
+    [
+     "-1 or 0",
+     "no ammunition"
+    ]
+   ],
+   "desc": "Rounds of ammunition loaded for Weapon 1, if it uses any. Ignored for weapons that don’t."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Weapon 2 ammo",
+   "label": "AmmoLoad",
+   "values": [
+    [
+     "-1 or 0",
+     "no ammunition"
+    ]
+   ],
+   "desc": "Rounds for Weapon 2."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Weapon 3 ammo",
+   "label": "AmmoLoad",
+   "values": [
+    [
+     "-1 or 0",
+     "no ammunition"
+    ]
+   ],
+   "desc": "Rounds for Weapon 3."
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Weapon 4 ammo",
+   "label": "AmmoLoad",
+   "values": [
+    [
+     "-1 or 0",
+     "no ammunition"
+    ]
+   ],
+   "desc": "Rounds for Weapon 4."
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Most guns",
+   "label": "MaxGun",
+   "desc": "The most fixed guns the ship can mount: outfits with flag `0x0001` in their [[oütf]] record. It keeps big ships from carrying absurd firepower."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Most turrets",
+   "label": "MaxTur",
+   "desc": "The most turrets: outfits with flag `0x0002`. A freighter can have lots of room and still only one turret."
+  },
+  {
+   "at": 46,
+   "kind": "int16",
+   "name": "Tech level",
+   "label": "TechLevel",
+   "desc": "Where the ship is sold: at every shipyard whose [[spöb]] tech level is this or higher, and at any shipyard with this exact number in a SpecialTech field. A very high number (say `15000`) that only one stellar lists in SpecialTech makes the ship unique to that place."
+  },
+  {
+   "at": 48,
+   "kind": "int32",
+   "name": "Cost",
+   "label": "Cost",
+   "desc": "The price in credits. The player always trades in: a new ship costs its price minus a quarter of what the current ship and its upgrades cost new."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Death delay",
+   "label": "DeathDelay",
+   "values": [
+    [
+     "0–59",
+     "breaks up for this many frames, then one fireball"
+    ],
+    [
+     "60 and up",
+     "breaks up for this many frames, then a large explosion sized by Mass"
+    ]
+   ],
+   "desc": "How many frames a destroyed ship spends breaking up before it explodes."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Turret position 1",
+   "label": "TurretYDisp",
+   "values": [
+    [
+     "0",
+     "the centre of the sprite"
+    ],
+    [
+     "positive",
+     "this many pixels toward the nose"
+    ],
+    [
+     "negative",
+     "this many pixels toward the tail"
+    ]
+   ],
+   "desc": "Where turret shots leave the ship, along its length. The game uses the four positions in turn, one per shot."
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Turret position 2",
+   "label": "TurretYDisp",
+   "desc": "The second turret position, as above."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Turret position 3",
+   "label": "TurretYDisp",
+   "desc": "The third turret position."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Turret position 4",
+   "label": "TurretYDisp",
+   "desc": "The fourth turret position."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Mass",
+   "label": "Mass",
+   "values": [
+    [
+     "1–99",
+     "1 day a jump, small blip on the density scanner"
+    ],
+    [
+     "100–199",
+     "2 days a jump, large blip"
+    ],
+    [
+     "200 and up",
+     "3 days a jump, large blip"
+    ]
+   ],
+   "desc": "The ship’s mass in tons. It doesn’t change acceleration or speed. It sets how many days a jump takes, the blip on the density scanner, and how big and hard-hitting the explosion is when the ship dies."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Length",
+   "label": "Length",
+   "desc": "Length in metres. Shown in the ship’s detailed info and used for nothing else."
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Inherent AI",
+   "label": "InherentAI",
+   "values": [
+    [
+     "1",
+     "wimpy trader"
+    ],
+    [
+     "2",
+     "brave trader"
+    ],
+    [
+     "3",
+     "warship"
+    ]
+   ],
+   "desc": "The AI a ship of this class uses when it isn’t made from a [[düde]], which in practice means when it escorts the player. The Bible allows `1` to `3`. Missions and persons also test the AI type of the player’s ship: [[mïsn]] flags `0x2000` and `0x4000`, [[përs]] flags `0x1000` to `0x4000`."
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Crew",
+   "label": "Crew",
+   "desc": "How many crew the ship carries. Destroying it adds its crew to the player’s kills, which set the combat rating. Capture odds compare crews when boarding, and marines (outfit ModType 25) add to the player’s."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "always offered"
+    ],
+    [
+     "0–511",
+     "offered only while this mission bit is set"
+    ],
+    [
+     "1000–1511",
+     "offered only while bit (value − 1000) is clear"
+    ]
+   ],
+   "desc": "Ties the ship’s sale to a mission bit (see the mission bits topic)."
+  },
+  {
+   "at": 72,
+   "kind": "int16",
+   "name": "Inherent government",
+   "label": "InherentGovt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128–255",
+     "this [[gövt]]"
+    ]
+   ],
+   "desc": "A government tied to the ship class. A [[mïsn]] can require the player to fly, or not fly, a ship tied to a government (AvailShipType `2128` to `3255`). The Bible says nothing else about what it does."
+  },
+  {
+   "at": 74,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "Jump speed, afterburners, disabling, gun placement and turret blind spots. Add the bits you want. The Bible lists no meaning for `0x0200`, `0x0400`, `0x0800` and `0x8000`.",
+   "bits": [
+    [
+     "0x0001",
+     "Slow jump",
+     "Hyperspace jumps take place at 75% of the normal speed."
+    ],
+    [
+     "0x0002",
+     "Semi-fast jump",
+     "Jumps at 125% of the normal speed."
+    ],
+    [
+     "0x0004",
+     "Fast jump",
+     "Jumps at 150% of the normal speed."
+    ],
+    [
+     "0x0008",
+     "Player gets fuel regeneration",
+     "FuelRegen works on the player’s ship as well. Without it only AI ships of the class regenerate fuel."
+    ],
+    [
+     "0x0010",
+     "Disabled at 10%",
+     "The ship is disabled when 10% of its armor is left instead of a third."
+    ],
+    [
+     "0x0020",
+     "Afterburner for veterans",
+     "Ships of the class get an afterburner once the player has an advanced combat rating. The Bible doesn’t say which rating counts as advanced."
+    ],
+    [
+     "0x0040",
+     "Always afterburner",
+     "Ships of the class always have an afterburner."
+    ],
+    [
+     "0x0080",
+     "Guns to the side",
+     "Unguided shots and unguided beams leave from ShotXOffset to each side instead of the centre line."
+    ],
+    [
+     "0x0100",
+     "Show armor on target display",
+     "When the shields are down, the target display shows the armor left as a percentage instead of a shields-down message."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x1000",
+     "Turret front blind spot",
+     "The ship’s turrets can’t fire straight ahead."
+    ],
+    [
+     "0x2000",
+     "Turret side blind spots",
+     "The turrets can’t fire to the sides."
+    ],
+    [
+     "0x4000",
+     "Turret rear blind spot",
+     "The turrets can’t fire straight behind."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ]
+   ]
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Shot side offset",
+   "label": "ShotXOffset",
+   "desc": "How far from the centre line, in pixels, unguided shots and unguided beams leave the ship, alternating sides. It only works with flag `0x0080`, and a [[wëap]] with its own flag `0x0080` ignores it."
+  },
+  {
+   "at": 78,
+   "kind": "int16",
+   "name": "Default item 1",
+   "label": "DefaultItems",
+   "refs": [
+    [
+     128,
+     255,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128–255",
+     "this [[oütf]]"
+    ]
+   ],
+   "desc": "An outfit the player’s ship comes with when bought or captured. AI ships ignore it. Use physical items only, such as afterburners or shield boosters: no maps, permits or other fake items."
+  },
+  {
+   "at": 80,
+   "kind": "int16",
+   "name": "Default item 2",
+   "label": "DefaultItems",
+   "refs": [
+    [
+     128,
+     255,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128–255",
+     "this [[oütf]]"
+    ]
+   ],
+   "desc": "The second default item."
+  },
+  {
+   "at": 82,
+   "kind": "int16",
+   "name": "Default item 3",
+   "label": "DefaultItems",
+   "refs": [
+    [
+     128,
+     255,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128–255",
+     "this [[oütf]]"
+    ]
+   ],
+   "desc": "The third default item."
+  },
+  {
+   "at": 84,
+   "kind": "int16",
+   "name": "Default item 4",
+   "label": "DefaultItems",
+   "refs": [
+    [
+     128,
+     255,
+     "oütf",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128–255",
+     "this [[oütf]]"
+    ]
+   ],
+   "desc": "The fourth default item."
+  },
+  {
+   "at": 86,
+   "kind": "int16",
+   "name": "Item 1 count",
+   "label": "ItemCount",
+   "desc": "How many of default item 1 the player gets."
+  },
+  {
+   "at": 88,
+   "kind": "int16",
+   "name": "Item 2 count",
+   "label": "ItemCount",
+   "desc": "How many of default item 2."
+  },
+  {
+   "at": 90,
+   "kind": "int16",
+   "name": "Item 3 count",
+   "label": "ItemCount",
+   "desc": "How many of default item 3."
+  },
+  {
+   "at": 92,
+   "kind": "int16",
+   "name": "Item 4 count",
+   "label": "ItemCount",
+   "desc": "How many of default item 4."
+  },
+  {
+   "at": 94,
+   "kind": "int16",
+   "name": "Fuel regeneration",
+   "label": "FuelRegen",
+   "desc": "A built-in fuel scoop, read the same way as an [[oütf]] with ModType `18`: frames per unit of fuel made. AI ships of the class always use it; the player’s ship only with flag `0x0008`, so you can give enemies a scoop and still make the player buy one."
+  },
+  {
+   "at": 96,
+   "kind": "int16",
+   "name": "Pilot skill variance",
+   "label": "SkillVar",
+   "desc": "How much pilots of this class differ, in percent. Each ship’s acceleration and turn rate end up to this much above or below the stock values. The Bible gives `1` to `50` as valid."
+  },
+  {
+   "at": 98,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Giving a ship a stock weapon that has no [[oütf]]. When the player lands, the game removes any weapon it can’t find an outfit for.",
+  "Setting ShotXOffset without flag `0x0080`, or FuelRegen without flag `0x0008` and expecting the player’s ship to regenerate fuel.",
+  "Putting maps, permits or other non-physical items in DefaultItems. Only real equipment belongs there.",
+  "Adding a ship without its other parts: the [[spïn]] with the same ID and its sprite pictures, the shipyard [[dësc]] (ID + 1872), and its names. The shipyard and the comm dialog read names from string lists or patches, not from the resource name.",
+  "Expecting Mass to slow the ship down. Only Accel and Speed set how it moves; Mass sets jump days, the scanner blip and the size of its explosion.",
+  "Reading TechLevel backwards. A ship is sold where the stellar’s tech level is at least the ship’s, so a higher number makes the ship rarer, not more common.",
+  "Putting a weapon’s position in the list (`0`–`63`) into WeapType. Ships name weapons by ID, `128`–`191`."
+ ],
+ "notes": [
+  "Turret positions: with all four TurretYDisp values the same, every turret shot leaves from one point. Give them different values to spread shots along the hull, as on a long freighter.",
+  "Holds and FreeMass are separate: cargo space holds goods, free mass holds equipment."
+ ],
+ "port": [
+  "IDs stay the same, except ship 191, which becomes Nova’s 895, where *EV Override for Nova* keeps it. Fields that name ship 191 (or 1191) are moved with it.",
+  "Copied as they are: Holds, Shield, Fuel, FreeMass, MaxGun, MaxTur, TechLevel, Cost, Mass, Length, InherentAI, Crew and InherentGovt, plus the weapon counts and ammo.",
+  "Scaled to Nova’s units, rounded: Accel × 9/4, Speed × 3/2, Maneuver × 15, DeathDelay × 2/3 and FuelRegen × 2/3. Armor is at least `1`.",
+  "Shield recharge becomes Nova’s rate, 15 × Shield ÷ ShieldRe (`0` when ShieldRe is `0` or less).",
+  "A WeapType of `0` or less becomes `0`. DefaultItems and ItemCount go to Nova’s default items, and SkillVar to the AI speed variance.",
+  "Nova’s final explosion is picked by mass: `1004` (Nova’s explosion 132 with sparks) for ships of 60 tons and up, `4` (the same explosion alone) below. Nova’s relative strength is set to Crew × 10.",
+  "Flags are copied except `0x0080`. That bit and ShotXOffset become the gun exit points of the ship’s `shän` (the ship’s graphics record in Nova, made from its [[spïn]]); TurretYDisp becomes the turret exit points.",
+  "MissionBit becomes the Availability test expression: `b12` for `12`, `!b12` for `1012`.",
+  "A tech level of 9999 or more (EV Override’s 32767) means never sold: Nova’s buy chance is set to 0. The hire chance is 100 only when the ship has no availability test and isn’t hidden that way.",
+  "Names come from the plug-in’s strings: shipyard name from `STR#` 5001 or `STR ` 3600+, comm name from 5006 or 3800+, long name from 5002 or 3700+. A new ship with no comm name takes its independent comm name (6002 or 3900+); a new ship with no strings at all uses its resource name.",
+  "A record that replaces one of the TC’s starts from the TC’s, so it keeps Nova’s extra fields. A new one starts from the TC defaults: 100% buy and hire chance, breakup explosion `3`."
+ ]
+}

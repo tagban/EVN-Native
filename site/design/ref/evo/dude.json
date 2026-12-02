@@ -1,0 +1,409 @@
+{
+ "type": "düde",
+ "title": "Dude",
+ "about": "A kind of AI ship: up to four ship classes with their chances, plus a shared AI, government and loot.",
+ "summary": [
+  "A dude is a recipe for an AI ship. When the game needs a ship from a dude, it picks one of up to four [[shïp]] classes by the chances given, and gives it the dude’s AI type, government and boarding loot. Systems use dudes for traffic ([[sÿst]] DudeTypes), stellars for their defense fleets ([[spöb]] DefDude), and missions for special and auxiliary ships ([[mïsn]] ShipDude and AuxShipDude).",
+  "The InfoTypes field says what a ship of the dude tells the player when hailed, and each ship class can be tied to a mission bit, so a dude’s mix can change with the story."
+ ],
+ "size": 48,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "Room for 128 dudes, IDs 128 to 255. Other records name a dude by its ID."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "7500 + the last three digits of a 4xxx InfoTypes value",
+   "what": "advice its ships give when hailed"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "AI type",
+   "label": "AIType",
+   "values": [
+    [
+     "0",
+     "each ship uses its class’s own InherentAI"
+    ],
+    [
+     "1",
+     "wimpy trader: visits stellars, runs when attacked"
+    ],
+    [
+     "2",
+     "brave trader: visits stellars, fights back, runs when the attacker is out of range"
+    ],
+    [
+     "3",
+     "warship: hunts enemies, or jumps out if there are none"
+    ],
+    [
+     "4",
+     "interceptor: hunts enemies or waits in orbit, scans arriving ships for illegal cargo, and attacks anyone it sees firing on or boarding a ship that isn’t their enemy"
+    ],
+    [
+     "5",
+     "carried fighter: for the game’s own use, don’t set"
+    ],
+    [
+     "6",
+     "the player’s escort: for the game’s own use, don’t set"
+    ]
+   ],
+   "desc": "How ships of the dude behave."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Ship class 1",
+   "label": "ShipTypes",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "128–191",
+     "this [[shïp]]"
+    ]
+   ],
+   "desc": "A ship class the dude can produce, by ID. The game misbehaves if any of the four is out of range, so fill all four: to use one class, repeat it in every slot with `25` in each chance. (The Bible gives 128–159 as the range, which looks left over from EV; EV Override has 64 classes, up to 191.)"
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Ship class 2",
+   "label": "ShipTypes",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A second ship class."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Ship class 3",
+   "label": "ShipTypes",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A third ship class."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Ship class 4",
+   "label": "ShipTypes",
+   "refs": [
+    [
+     128,
+     191,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A fourth ship class."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Class 1 chance",
+   "label": "% Prob",
+   "desc": "The percent chance that a ship of this dude is ship class 1. Each chance must be between `1` and `100`; the Bible’s one-class example uses `25` in all four, so they’re meant to add up to 100."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Class 2 chance",
+   "label": "% Prob",
+   "desc": "The chance for ship class 2."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Class 3 chance",
+   "label": "% Prob",
+   "desc": "The chance for ship class 3."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Class 4 chance",
+   "label": "% Prob",
+   "desc": "The chance for ship class 4."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ],
+    [
+     "128–255",
+     "this [[gövt]]"
+    ]
+   ],
+   "desc": "The government the ships fly for."
+  },
+  {
+   "at": 20,
+   "kind": "flags16",
+   "name": "Loot",
+   "label": "Booty",
+   "desc": "What the player can take when boarding one of these ships. With no bits set, the boarding party is driven back and gets nothing. The Bible lists no meaning for bits above `0x0040`.",
+   "bits": [
+    [
+     "0x0001",
+     "Food",
+     "Carries food."
+    ],
+    [
+     "0x0002",
+     "Industrial goods",
+     "Carries industrial goods."
+    ],
+    [
+     "0x0004",
+     "Medical supplies",
+     "Carries medical supplies."
+    ],
+    [
+     "0x0008",
+     "Luxury goods",
+     "Carries luxury goods."
+    ],
+    [
+     "0x0010",
+     "Metal",
+     "Carries metal."
+    ],
+    [
+     "0x0020",
+     "Equipment",
+     "Carries equipment."
+    ],
+    [
+     "0x0040",
+     "Money",
+     "Carries credits; how many depends on the ship’s price."
+    ],
+    [
+     "0x0080",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0100",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ]
+   ]
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Hail info",
+   "label": "InfoTypes",
+   "refs": [
+    [
+     4000,
+     4999,
+     "STR#",
+     3500
+    ],
+    [
+     5000,
+     5999,
+     "STR#",
+     2500
+    ],
+    [
+     6000,
+     6999,
+     "STR#",
+     1500
+    ],
+    [
+     7000,
+     7999,
+     "STR#",
+     500
+    ]
+   ],
+   "values": [
+    [
+     "0",
+     "nothing special"
+    ],
+    [
+     "1000",
+     "good prices"
+    ],
+    [
+     "2000",
+     "disaster news"
+    ],
+    [
+     "4xxx",
+     "advice from `STR#` 7500 + xxx"
+    ],
+    [
+     "sums",
+     "add the codes to give several: `3000` is prices and disasters, `5003` is prices and advice from `STR#` 7503"
+    ]
+   ],
+   "desc": "What a ship of this dude tells the player when hailed and greeted. The codes are decimal and add together."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Class 1 mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "always"
+    ],
+    [
+     "0–511",
+     "class 1 appears only while this bit is set"
+    ],
+    [
+     "1000–1511",
+     "only while bit (value − 1000) is clear"
+    ]
+   ],
+   "desc": "Ties ship class 1’s appearance to a mission bit."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Class 2 mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "always"
+    ]
+   ],
+   "desc": "The same for ship class 2."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Class 3 mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "always"
+    ]
+   ],
+   "desc": "The same for ship class 3."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Class 4 mission bit",
+   "label": "MissionBit",
+   "values": [
+    [
+     "-1",
+     "always"
+    ]
+   ],
+   "desc": "The same for ship class 4."
+  },
+  {
+   "at": 32,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Leaving a ship class slot empty or at `-1`. All four must name a real ship; repeat the class instead.",
+  "Setting a chance to `0`. Each must be `1` to `100`.",
+  "Using AI type `5` or `6`, which the game keeps for fighters and escorts.",
+  "Using a dude that includes a fleet for a mission’s special ships. The Bible says missions should only use plain single-ship dudes.",
+  "Setting Booty to `0` and expecting the player to capture or loot the ship. With no bits, boarding fails.",
+  "Writing InfoTypes advice as the `STR#` ID. `4005` reads `STR#` 7505."
+ ],
+ "notes": [
+  "The Bible’s [[flët]] section says fleets can also be put in dudes, and that a fleet’s MissionBit is ignored when a dude points to it, but it doesn’t say which dude field does that. The trick it does explain, a negative fleet ID, is for a system’s DudeTypes."
+ ],
+ "port": [
+  "IDs stay the same. AIType, Govt and Booty (as Nova’s cargo flags, the same bits) are copied; the four classes and chances go to Nova’s first four slots, with ship 191 becoming 895.",
+  "InfoTypes isn’t carried over: a record that replaces the TC’s keeps the TC’s, and a new one gets the TC default.",
+  "The per-class mission bits are left out, as Nova’s dudes have none. The porter notes each dude that had any."
+ ]
+}

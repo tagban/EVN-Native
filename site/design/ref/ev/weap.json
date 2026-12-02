@@ -1,0 +1,439 @@
+{
+ "type": "wëap",
+ "title": "Weapon",
+ "about": "One kind of weapon: guns, turrets, missiles, beams, bombs and fighter bays, and the shots they fire.",
+ "summary": [
+  "A weapon record describes what a launcher fires and how: reload time, damage to shields and armour, how the shot flies and seeks, what it looks and sounds like, and what happens when it hits. Its name, the resource name, appears in the status display’s weapon list.",
+  "A weapon reaches a ship in two ways: as stock equipment in a [[shïp]] or a [[përs]], or bought as an [[oütf]] with function 1. Ammunition is a separate outfit with function 3 that fills the supply named by `AmmoType`. Fighter bays are weapons too: guidance `99` launches a whole ship.",
+  "Beams are weapons with guidance `0` or `3`. They have no sprite: `Graphic` picks a colour, `Speed` is the length and `ProxRadius` the width."
+ ],
+ "size": 30,
+ "ids": {
+  "first": 128,
+  "last": 191,
+  "count": 64,
+  "text": "EV allows 64 weapons (`MaxWeaponTypes`), IDs 128 to 191. Some fields elsewhere name a weapon by index (ID − 128), others by ID. The Bible says the last weapon is EV’s easter egg and gives its ID as 163; in EV 1.0.5 the easter egg is weapon 191, the Forklift, so keep both free."
+ },
+ "linked": [
+  {
+   "type": "oütf",
+   "id": "any outfit with function 1 and this ID",
+   "what": "the item that adds it; every weapon needs one (see the mistakes)"
+  },
+  {
+   "type": "oütf",
+   "id": "any outfit with function 3 and this ID",
+   "what": "its ammunition, if it uses any"
+  },
+  {
+   "type": "spïn",
+   "id": "200 + Graphic",
+   "what": "its shot’s sprite"
+  },
+  {
+   "type": "snd ",
+   "id": "200 + Sound",
+   "what": "its firing sound"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Reload",
+   "label": "Reload",
+   "desc": "Frames between shots. EV runs at 30 frames a second, so `30` fires once a second and smaller is faster."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Lifetime",
+   "label": "Count",
+   "desc": "How many frames a shot flies before it fizzles out; `30` is one second. For a beam (guidance `0` or `3`) it’s how long the beam stays on screen instead: EV’s own beams use `2`, and the Bible suggests `1`."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Mass damage",
+   "label": "MassDmg",
+   "desc": "Damage that tells against armour. Against a ship whose shields are down a hit does `MassDmg + EnergyDmg / 4`; against raised shields it does `MassDmg / 4 + EnergyDmg`. Every hit does at least 1 point. EV’s own fighter bays use `-1` here and in `EnergyDmg`."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Energy damage",
+   "label": "EnergyDmg",
+   "desc": "Damage that tells against shields; see `MassDmg` for how the two combine."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Guidance",
+   "label": "Guidance",
+   "values": [
+    [
+     "-1",
+     "unguided: flies straight from the ship’s nose"
+    ],
+    [
+     "0",
+     "beam, fired straight ahead"
+    ],
+    [
+     "1",
+     "dumb homing: follows its target, confused by sensor interference"
+    ],
+    [
+     "2",
+     "smart homing: follows its target, confused by ECM and asteroids"
+    ],
+    [
+     "3",
+     "turreted beam"
+    ],
+    [
+     "4",
+     "turreted, unguided: aims at the target from any angle"
+    ],
+    [
+     "5",
+     "freefall bomb: dropped at half the ship’s speed, turns to face its line of travel"
+    ],
+    [
+     "6",
+     "freeflight rocket: leaves straight ahead and speeds up to its top speed"
+    ],
+    [
+     "7",
+     "front-quadrant turret: aims up to 45° either side of the nose, straight ahead with no target"
+    ],
+    [
+     "8",
+     "rear-quadrant turret: aims up to 45° either side of the tail"
+    ],
+    [
+     "99",
+     "carried ship, a fighter bay: `AmmoType` names the [[shïp]] launched"
+    ]
+   ],
+   "desc": "How the shot moves. Beams (`0`, `3`) change the meaning of several fields: see `Count`, `Speed`, `Graphic`, `Impact`, `ProxRadius` and `BlastRadius`."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Speed",
+   "label": "Speed",
+   "desc": "The shot’s speed in hundredths of a pixel per frame: `875` is 8.75 pixels a frame. For a beam it’s the beam’s length instead, up to `32767`; EV’s own beams are 9000 to 16000. For a fighter bay it seems to be the launch speed; the Bible doesn’t say."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Ammunition",
+   "label": "AmmoType",
+   "refs": [
+    [
+     0,
+     63,
+     "wëap",
+     128,
+     {
+      "if": 8,
+      "in": [
+       -1,
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    ],
+    [
+     128,
+     191,
+     "shïp",
+     0,
+     {
+      "if": 8,
+      "in": [
+       99
+      ]
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "unlimited: needs no ammunition"
+    ],
+    [
+     "0–63",
+     "uses the ammunition of weapon ID 128 + this"
+    ],
+    [
+     "128–191",
+     "with guidance 99: the ship carried"
+    ],
+    [
+     "-1000 and below",
+     "burns `abs(AmmoType + 1000)` units of fuel a shot; `-1004` is 4 units, and 100 units is a jump"
+    ]
+   ],
+   "desc": "Where the shots come from. Normally it’s the index (`0`–`63`) of the weapon whose ammunition supply this one uses up, so a launcher with ID 131 whose ammo is weapon 132 has `4`. The ammo is an [[oütf]] with function 3 naming that weapon. A fighter bay (guidance `99`) names the [[shïp]] it launches by ID instead, 128 and up."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Graphic",
+   "label": "Graphic",
+   "refs": [
+    [
+     0,
+     63,
+     "spïn",
+     200,
+     {
+      "if": 8,
+      "in": [
+       -1,
+       1,
+       2,
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none (fighter bays)"
+    ],
+    [
+     "-2",
+     "beam: red"
+    ],
+    [
+     "-3",
+     "beam: green"
+    ],
+    [
+     "-4",
+     "beam: blue"
+    ],
+    [
+     "-5",
+     "beam: cyan"
+    ],
+    [
+     "-6",
+     "beam: magenta"
+    ],
+    [
+     "-7",
+     "beam: yellow"
+    ],
+    [
+     "-8",
+     "beam 3 or more pixels wide: magenta and red"
+    ],
+    [
+     "-9",
+     "beam 3 or more pixels wide: yellow and green"
+    ],
+    [
+     "-10",
+     "beam 3 or more pixels wide: cyan and blue"
+    ]
+   ],
+   "desc": "The shot’s sprite: [[spïn]] 200 + this, `0` to `63`. A beam takes a colour here instead. Fighter bays use `-1`, as the craft draws its own ship sprite."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Inaccuracy",
+   "label": "Inaccuracy",
+   "desc": "How far off line a shot can leave the ship, in degrees either way. `0` always fires true. EV’s own fighter bays use up to `45`."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Sound",
+   "label": "Sound",
+   "refs": [
+    [
+     0,
+     63,
+     "snd ",
+     200
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "silent"
+    ]
+   ],
+   "desc": "The sound played on firing: `snd ` 200 + this, `0` to `63`, or `-1` for none."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Impact",
+   "label": "Impact",
+   "desc": "How hard a hit knocks the target, divided by the target’s mass; `0` for none. The Bible uses `30` for a missile. On a beam a negative value makes a tractor beam, pulling with a strength set by the firing ship’s acceleration; EV’s Tractor Beam uses `-1`."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Explosion",
+   "label": "ExplodType",
+   "values": [
+    [
+     "-1",
+     "no explosion"
+    ],
+    [
+     "0",
+     "small sparkly burst"
+    ],
+    [
+     "1",
+     "larger explosion"
+    ],
+    [
+     "2",
+     "huge explosion with small sparks around it"
+    ]
+   ],
+   "desc": "What appears where a shot hits. EV’s explosion sprites are [[spïn]] 400–402; the Bible doesn’t say outright which type uses which."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Proximity",
+   "label": "ProxRadius",
+   "desc": "The radius of the proximity fuse in pixels: a shot that passes this close goes off. `0` needs a direct hit. For a beam it’s the beam’s width in pixels, and it must be at least 1 or the beam can’t be seen."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Blast radius",
+   "label": "BlastRadius",
+   "desc": "The radius of the blast in pixels, which damages everything inside it; `0` for no blast. Ignored for beams."
+  },
+  {
+   "at": 28,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "MiscFlags",
+   "bits": [
+    [
+     "0x0001",
+     "Spinning graphic",
+     "The shot’s sprite turns through its frames all the time."
+    ],
+    [
+     "0x0002",
+     "Secondary weapon",
+     "Fired with the second trigger rather than the main one."
+    ],
+    [
+     "0x0004",
+     "Not listed",
+     "Not in the Bible and unused in EV’s own data."
+    ],
+    [
+     "0x0008",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0010",
+     "Looping sound",
+     "The firing sound loops while the weapon fires, rather than playing once a shot; EV uses it on its Tractor Beam."
+    ],
+    [
+     "0x0020",
+     "Decoy",
+     "Shots draw homing missiles away from ships, like EV’s Decoy Flares."
+    ],
+    [
+     "0x0040",
+     "Fire together",
+     "All launchers of this weapon on a ship fire at once."
+    ],
+    [
+     "0x0080",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0100",
+     "Spares the player",
+     "The blast doesn’t damage the player’s ship."
+    ],
+    [
+     "0x0200",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0400",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x0800",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x1000",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x2000",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x4000",
+     "Not listed",
+     "Unused."
+    ],
+    [
+     "0x8000",
+     "Not listed",
+     "Unused."
+    ]
+   ],
+   "desc": "Extra behaviour; add the bits together."
+  }
+ ],
+ "mistakes": [
+  "Not giving the weapon an [[oütf]]. When the player lands, EV removes from his ship any weapon that has no outfit; AI-only weapons still need one, with a tech level nobody reaches.",
+  "Putting a weapon ID in `AmmoType`, `Graphic` or `Sound`. All three take a number from 0 to 63, which EV adds to 128, 200 or 200. Only a fighter bay’s `AmmoType` is a ship ID.",
+  "A beam with `ProxRadius` 0. That’s its width, so the beam is invisible.",
+  "Using the two-colour beams (`-8` to `-10`) on beams narrower than 3 pixels.",
+  "Expecting `BlastRadius` to work on a beam, or giving a beam a sprite. Beams ignore both.",
+  "Forgetting that damage divides by 4 on the other layer. A weapon with only `MassDmg` barely scratches raised shields.",
+  "Using weapon 191 (or 163, as the Bible says) for a normal weapon. EV keeps its last weapon for the easter egg."
+ ],
+ "port": [
+  "Damage, inaccuracy, sound, blast radius and flags keep their offsets in Nova’s wëap. Reload and lifetime are scaled by 2/3 and speed by 3/2, except on beams.",
+  "Guidance carries over, except smart homing (`2`), which becomes Nova’s homing `1`. What jams a seeker isn’t in EV’s record, so a replaced weapon keeps the TC’s settings. Nova’s exit type (offset 88) is set from guidance: unguided shots leave from the gun points, beams from the beam points, homing weapons from the guided points and turrets (`4`, `7`, `8`) from the turret points. Everything else, turreted beams included, fires from the ship’s centre.",
+  "`AmmoType` carries over as an index, except a fighter bay’s ship (191 becomes 895) and fuel use, which is multiplied by 10 for Nova’s fuel units. Explosion `2` becomes `1002` (Nova’s type 2 with small explosions around it); the others are unchanged.",
+  "Beams get Nova’s beam fields: length = `Speed` ÷ 50, width = `ProxRadius` ÷ 2, and colour and corona from the colour number. Their speed, graphic and proximity become `0`, `-1` and `0`, and a tractor’s negative impact is multiplied by 10.",
+  "Nova reads flag `0x0020` as “passes through shields”, not as a decoy, and the porter copies it unchanged. *EV Classic for Nova* removed it from the Decoy Flares by hand, so a plug-in’s decoy ported this way will pierce shields instead.",
+  "Weapon sprites move from [[spïn]] 200–263 to 3000–3063 and are converted to Nova’s `rlëD`."
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "type": "dësc",
+ "title": "Description",
+ "about": "A block of text that EV shows for a planet, ship, outfit or mission.",
+ "summary": [
+  "A dësc is plain text ending in a zero byte, and nothing else. Some descriptions are found by a fixed ID tied to another record: a planet’s landing text, a ship’s shipyard blurb, an outfit’s description and a mission’s offer. Others are named by a [[mïsn]]’s text fields, so their IDs are up to you.",
+  "When the text belongs to a mission, EV replaces a set of tags in it with the mission’s details before showing it, such as `<DST>` for the destination."
+ ],
+ "size": null,
+ "ids": {
+  "first": 128,
+  "last": 32767,
+  "count": null,
+  "text": "Fixed ranges: 128–1627, the [[spöb]] with the same ID (the Bible writes 1628, one past EV’s 1500 stellars). 2000–2063, ship descriptions in the shipyard and when requisitioning an escort: [[shïp]] ID + 1872. 2100–2163, the pilot’s description in the hire-escort dialog: ship ID + 1972. 3000–3127, the outfitter’s text: [[oütf]] ID + 2872. 4000–4255, the mission dialog’s text: [[mïsn]] ID + 3872. EV 1.0.5’s own data also has bar texts at 10000 and up, one for each stellar with a bar, at stellar ID + 9872; the Bible doesn’t list that range. Any other ID is free for a mission’s text fields. The Bible suggests 5000 and up, and EV’s own missions use 5000–9999 (briefings in the 5000s, quick briefs 6000s, completions 7000s, cargo texts 8000s, failures 9000s). The Bible says it gives a maximum length for each range, but none are listed."
+ },
+ "linked": [
+  {
+   "type": "spöb",
+   "id": "same ID (128–1627)",
+   "what": "the text shown after landing there"
+  },
+  {
+   "type": "spöb",
+   "id": "ID − 9872 (10000 and up)",
+   "what": "the bar text of the stellar, going by EV 1.0.5’s own data; not in the Bible"
+  },
+  {
+   "type": "shïp",
+   "id": "ID − 1872 (2000–2063), or ID − 1972 (2100–2163)",
+   "what": "the ship described in the shipyard, or its pilot in the hire-escort dialog"
+  },
+  {
+   "type": "oütf",
+   "id": "ID − 2872 (3000–3127)",
+   "what": "the outfit described in the outfitter"
+  },
+  {
+   "type": "mïsn",
+   "id": "ID − 3872 (4000–4255), or named by a mission’s text fields",
+   "what": "the mission it offers or narrates"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "cstr",
+   "name": "Text",
+   "label": "Description",
+   "desc": "The text, ending in a zero byte. It uses the Mac’s own character set (Mac Roman), so curly quotes and accented letters work; EV’s own texts are almost all a single paragraph. In mission texts these tags are replaced: `<DSY>` destination system, `<DST>` destination stellar, `<RSY>` return system, `<RST>` return stellar, `<CT>` cargo type, `<CQ>` cargo quantity, `<DL>` deadline, `<PN>` player’s name, `<PSN>` player’s ship’s name, `<OSN>` the name of the ship offering the mission, and `<SN>` the special ship’s name."
+  }
+ ],
+ "mistakes": [
+  "Using `<SN>` in a mission’s offer text (4000–4255). EV picks the special ships’ names only after the player accepts, so the tag can’t be filled in yet.",
+  "Using `<OSN>` in a mission that isn’t offered from a ship. It only has a name to put there when a ship offers the mission.",
+  "Giving a briefing or completion text an ID inside one of the fixed ranges, where it clashes with a planet, ship, outfit or mission description. Keep free-standing mission texts in 5000–9999, clear of those and of the bar texts EV’s own data keeps at 10000 and up.",
+  "Counting description IDs from the wrong base: a ship’s description is 2000 + its position in the list (ship 128 is 2000), not 2000 + its ID.",
+  "Expecting a picture or movie, as Nova’s descriptions have. EV’s dësc is text only."
+ ],
+ "port": [
+  "The text is kept and Nova’s trailer is added after it: no picture (`-1`), no movie and no flags.",
+  "Ship descriptions move to where Nova looks for them: 2000–2063 become 13000–13063 and 2100–2163 become 14000–14063. Every other dësc keeps its ID, since Nova reads planets’, bars’, outfits’ and missions’ texts at the same numbers."
+ ]
+}

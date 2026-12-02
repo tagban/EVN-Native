@@ -1,0 +1,214 @@
+{
+ "topic": "graphics",
+ "title": "Pictures, sprites and sounds",
+ "about": "Which `PICT`, `spïn`, `snd ` and icon IDs EV Override reads for ships, weapons, stellars, outfits and the shipyard.",
+ "sections": [
+  {
+   "title": "Sprites",
+   "paras": [
+    "Everything that moves or turns in space is drawn from sprites. A [[spïn]] record names a sheet `PICT` and a mask `PICT` and says how the sheet is cut into frames. The game finds the `spïn` by a fixed ID for each kind of object; the pictures can have any IDs.",
+    "Weapons and stellars choose their sprites by a number from 0 to 63, and the game adds the base of the range: a [[wëap]] with Graphic `5` uses `spïn` 205, a [[spöb]] with Type `12` uses `spïn` 312. Ships use the `spïn` with their own ID.",
+    "Frames should be a multiple of 8 pixels wide and no bigger than 640 × 480. `spït` 128 holds the total number of sprites, for the loading bar."
+   ],
+   "table": {
+    "head": [
+     "spïn IDs",
+     "What",
+     "Chosen by"
+    ],
+    "rows": [
+     [
+      "128–191",
+      "ships",
+      "the [[shïp]]’s ID"
+     ],
+     [
+      "200–263",
+      "weapons’ shots",
+      "200 + [[wëap]] Graphic"
+     ],
+     [
+      "300–363",
+      "stellar objects",
+      "300 + [[spöb]] Type"
+     ],
+     [
+      "400–402",
+      "explosions",
+      "fixed"
+     ],
+     [
+      "500",
+      "cargo boxes",
+      "fixed"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Pictures",
+   "paras": [
+    "The Bible lists the outfitter’s pictures, the menus, landscapes and nebulae. It doesn’t list a ship’s target-display or shipyard pictures; EV Override’s plug-ins, and *EV Override for Nova*, which was made from its data, put them at ship ID + 2872 and + 4872.",
+    "The shipyard and outfitter menus are each one big picture (`PICT` 5100 and 6100). A plug-in can replace single lines of them: the line for ship or outfit number n (counting from 1) is `PICT` 5100 + n or 6100 + n, so ship 128 is 5101 and outfit 130 is 6103.",
+    "Because the outfitter menu’s lines take 6101 and up, outfit pictures after the hundredth moved to 6300–6327 in version 1.0.2. Plug-ins made for earlier versions numbered them differently."
+   ],
+   "table": {
+    "head": [
+     "PICT IDs",
+     "What",
+     "For item ID"
+    ],
+    "rows": [
+     [
+      "3000–3063",
+      "a ship’s picture on the target display",
+      "ship ID + 2872"
+     ],
+     [
+      "5000–5063",
+      "a ship’s large picture in the shipyard",
+      "ship ID + 4872"
+     ],
+     [
+      "5100",
+      "the whole shipyard menu",
+      "—"
+     ],
+     [
+      "5101–5164",
+      "one line of the shipyard menu",
+      "ship ID + 4973"
+     ],
+     [
+      "6000–6099",
+      "an outfit’s 100 × 100 picture in the outfitter, first 100 outfits",
+      "outfit ID + 5872 (128–227)"
+     ],
+     [
+      "6100",
+      "the whole outfitter menu",
+      "—"
+     ],
+     [
+      "6101–6228",
+      "one line of the outfitter menu",
+      "outfit ID + 5973"
+     ],
+     [
+      "6300–6327",
+      "outfit pictures, last 28 outfits",
+      "outfit ID + 6072 (228–255)"
+     ],
+     [
+      "any",
+      "a stellar’s landing picture, 333 × 271",
+      "[[spöb]] CustPicID"
+     ],
+     [
+      "9500–9511",
+      "the four nebulae’s pictures (the Bible doesn’t say which is whose)",
+      "[[nëbu]] 128–131"
+     ],
+     [
+      "any",
+      "sprite sheets and masks",
+      "[[spïn]] SpritesID and MasksID"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Sounds",
+   "paras": [
+    "A weapon’s Sound picks `snd ` 200 + Sound, so the 64 weapons’ firing sounds are 200–263; `-1` is silent. A stellar’s ambient sound is any `snd ` ID in its CustSndID, and must be 11 kHz. The Bible doesn’t list other sound IDs."
+   ],
+   "table": {
+    "head": [
+     "snd IDs",
+     "What",
+     "Chosen by"
+    ],
+    "rows": [
+     [
+      "200–263",
+      "weapon firing sounds",
+      "200 + [[wëap]] Sound"
+     ],
+     [
+      "any",
+      "a stellar’s ambient sound (11 kHz)",
+      "[[spöb]] CustSndID"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Smoke and movies",
+   "paras": [
+    "Smoke trails are colour icons: a [[wëap]]’s SmokeSet n uses `cicn` 1000 + 8n to 1007 + 8n, so set 0 is 1000–1007 and set 1 is 1008–1015. Icons cropped to what they need draw faster.",
+    "Mission movies aren’t resources: a [[dëqt]] names a QuickTime file in the plug-ins folder by its own resource name."
+   ]
+  },
+  {
+   "title": "Common mistakes",
+   "paras": [
+    "Giving a weapon’s Graphic or a stellar’s Type as the `spïn` ID (205 instead of 5).",
+    "Numbering outfit pictures 6100 and up for the 101st outfit onward, which clashes with the outfitter menu.",
+    "Replacing the whole menu picture 5100 or 6100 to add one ship or outfit, which wipes out other plug-ins’ lines; use the single-line pictures.",
+    "A mask that doesn’t line up with its sheet, or frames whose size or count in the `spïn` don’t match the sheet.",
+    "An ambient sound recorded at a rate other than 11 kHz."
+   ]
+  },
+  {
+   "title": "Ported to Nova",
+   "paras": [
+    "Nova draws sprites from `rlëD` resources. The porter turns each sprite sheet and mask a plug-in brings into an `rlëD` with the sheet’s ID, cut into frames by the `spïn`. Sheets it can’t read stay `PICT`s, which Nova doesn’t draw as sprites.",
+    "Most IDs stay the same, so ship pictures (ID + 2872 and + 4872), outfit pictures up to 6099, landscapes, sounds and smoke icons keep their numbers, which Nova reads at the same places. The menu pictures are left out, as Nova has no use for them. Nebula pictures keep their IDs, but Nova reads seven per nebula from 9500, so they may land in another nebula’s slots."
+   ],
+   "table": {
+    "head": [
+     "EV Override",
+     "Nova"
+    ],
+    "rows": [
+     [
+      "`spïn` 128–191 (ships)",
+      "the ship’s `shän`, same ID (191 becomes 895)"
+     ],
+     [
+      "`spïn` 200–263 (shots)",
+      "`spïn` 3000–3063"
+     ],
+     [
+      "`spïn` 300–363 (stellars)",
+      "`spïn` 1000–1063"
+     ],
+     [
+      "other `spïn`",
+      "same ID"
+     ],
+     [
+      "`PICT` sprite sheet and mask",
+      "`rlëD` with the sheet’s ID"
+     ],
+     [
+      "`PICT` 6300–6327 (outfit pictures)",
+      "`PICT` 6100–6127"
+     ],
+     [
+      "`PICT` 5100–5299 and 6100–6299 (menus)",
+      "left out"
+     ],
+     [
+      "`spït`",
+      "left out"
+     ],
+     [
+      "other `PICT`, `snd `, `cicn`",
+      "same ID"
+     ]
+    ]
+   }
+  }
+ ]
+}

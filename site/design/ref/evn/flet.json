@@ -1,0 +1,394 @@
+{
+ "type": "flët",
+ "title": "Fleet",
+ "about": "A flagship and its escorts, flying for one government, which the game sends into systems as a group.",
+ "summary": [
+  "A fleet is a set piece: one lead [[shïp]] and up to four kinds of escort, all flying for one [[gövt]], arriving together. The game sends fleets around the galaxy at random, into the systems Link system allows and while Appear on is true.",
+  "Fleets are also used in two other places. A [[sÿst]] can name one as its reinforcement fleet, which jumps in when the owner’s ships are losing, and a sÿst traffic slot can name a fleet with a minus sign (`-130` for fleet 130).",
+  "A fleet has no AI type field, and the Bible doesn’t say how its ships behave. The only hint is in Flags, which counts the ships whose [[shïp]] type has InherentAI 1 or 2 as the fleet’s freighters."
+ ],
+ "size": 306,
+ "ids": {
+  "first": 128,
+  "last": 383,
+  "count": 256,
+  "text": "Nova has room for 256 fleets, IDs 128 to 383; its own data uses 128, IDs 128 to 255. A [[sÿst]] traffic slot names a fleet by its ID with a minus sign; its reinforcement field uses the plain ID."
+ },
+ "linked": [
+  {
+   "type": "shïp",
+   "id": "Lead ship and Escort 1–4",
+   "what": "the ship types in the fleet"
+  },
+  {
+   "type": "STR#",
+   "id": "Quote",
+   "what": "what the fleet says on arrival"
+  },
+  {
+   "type": "sÿst",
+   "id": "its ID, negative, in a traffic slot; or plain, as Reinforcement fleet",
+   "what": "systems that call on it"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Lead ship",
+   "label": "LeadShipType",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "The [[shïp]] type of the fleet’s flagship. There is always exactly one."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Escort 1",
+   "label": "EscortType1",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A [[shïp]] type for the flagship’s escorts, with Min 1 and Max 1 saying how many. If you need fewer than four kinds, the Bible says to still put a valid ship ID in the spare slots and set their Min and Max to `0`. Nova’s own fleets sometimes use `-1` instead."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Escort 2",
+   "label": "EscortType2",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A second, third or fourth kind of escort, like Escort 1, counted by Min 2 and Max 2."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Escort 3",
+   "label": "EscortType3",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A second, third or fourth kind of escort, like Escort 1, counted by Min 3 and Max 3."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Escort 4",
+   "label": "EscortType4",
+   "refs": [
+    [
+     128,
+     895,
+     "shïp",
+     0
+    ]
+   ],
+   "desc": "A second, third or fourth kind of escort, like Escort 1, counted by Min 4 and Max 4."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Min 1",
+   "label": "Min1",
+   "desc": "The fewest Escort 1 ships the fleet brings. `0` allows none."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Min 2",
+   "label": "Min2",
+   "desc": "The fewest Escort 2 ships."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Min 3",
+   "label": "Min3",
+   "desc": "The fewest Escort 3 ships."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Min 4",
+   "label": "Min4",
+   "desc": "The fewest Escort 4 ships."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Max 1",
+   "label": "Max1",
+   "desc": "The most Escort 1 ships the fleet brings. The game picks a number from Min 1 to Max 1. Keep Max at or above Min."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Max 2",
+   "label": "Max2",
+   "desc": "The most Escort 2 ships."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Max 3",
+   "label": "Max3",
+   "desc": "The most Escort 3 ships."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Max 4",
+   "label": "Max4",
+   "desc": "The most Escort 4 ships."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     383,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none (independent)"
+    ]
+   ],
+   "desc": "The [[gövt]] the whole fleet flies for, or `-1` for none."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Link system",
+   "label": "LinkSyst",
+   "refs": [
+    [
+     128,
+     2175,
+     "sÿst",
+     0
+    ],
+    [
+     10000,
+     10255,
+     "gövt",
+     -9872
+    ],
+    [
+     15000,
+     15255,
+     "gövt",
+     -14872
+    ],
+    [
+     20000,
+     20255,
+     "gövt",
+     -19872
+    ],
+    [
+     25000,
+     25255,
+     "gövt",
+     -24872
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "any system"
+    ],
+    [
+     "128 to 2175",
+     "this [[sÿst]] only"
+    ],
+    [
+     "10000 to 10255",
+     "any system of government index (value − 10000)"
+    ],
+    [
+     "15000 to 15255",
+     "any system of an ally of government index (value − 15000)"
+    ],
+    [
+     "20000 to 20255",
+     "any system not of government index (value − 20000)"
+    ],
+    [
+     "25000 to 25255",
+     "any system of an enemy of government index (value − 25000)"
+    ]
+   ],
+   "desc": "Where the fleet can appear: anywhere, one system, or systems chosen by government. The government forms use the government’s index (ID − 128), not its ID: `10000` means government 128’s systems and `10005` government 133’s."
+  },
+  {
+   "at": 30,
+   "kind": "ncb",
+   "size": 256,
+   "name": "Appear on",
+   "label": "AppearOn",
+   "desc": "A test expression. The fleet appears only while it’s true. Leave it empty for a fleet that can always appear."
+  },
+  {
+   "at": 286,
+   "kind": "int16",
+   "name": "Quote",
+   "label": "Quote",
+   "refs": [
+    [
+     128,
+     32767,
+     "STR#",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "0",
+     "no message"
+    ]
+   ],
+   "desc": "A `STR#` to quote when the fleet arrives from hyperspace: the game shows one of its strings at random, with every `#` replaced by a random digit (so “Patrol #” can come out as “Patrol 4”). Nova’s own fleets leave it `0`, for no message."
+  },
+  {
+   "at": 288,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "bits": [
+    [
+     "0x0001",
+     "Random cargo",
+     "The fleet’s freighters (ships with InherentAI 1 or 2) carry random cargo when boarded."
+    ],
+    [
+     "0x0002",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0004",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0008",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0010",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0020",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0040",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0080",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0100",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "Not in the Bible; leave clear."
+    ]
+   ],
+   "desc": "One option."
+  },
+  {
+   "at": 290,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  0,
+  2,
+  26,
+  28
+ ],
+ "mistakes": [
+  "Writing a government’s ID in Link system. The government forms take its index: “systems of government 130” is `10002`, not `10130`.",
+  "Min greater than Max for an escort.",
+  "Leaving an unused escort slot as a ship with a Max above `0`, which adds ships you didn’t want. Set both Min and Max to `0`.",
+  "Naming a fleet in a [[sÿst]] traffic slot with a positive number. Positive numbers there are dudes; a fleet needs its minus sign.",
+  "Setting Quote to an entry number. It takes the ID of a whole `STR#`; the game picks the string."
+ ],
+ "notes": [
+  "A worked fleet: Lead ship `150`, Escort 1 `140` with Min `2` and Max `4`, Escort 2 `141` with Min `0` and Max `1`, Government `129`, Link system `15001`. One ship of type 150 arrives with two to four of type 140 and maybe one of type 141, flying for government 129, in systems belonging to government 129’s allies."
+ ]
+}

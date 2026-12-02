@@ -1,0 +1,340 @@
+{
+ "type": "gövt",
+ "title": "Government",
+ "about": "A government: the ships and stellars that act together, how they treat the player, and what crimes cost.",
+ "summary": [
+  "A government is any group of ships and stellar objects that reacts as one to what the player does. Each keeps a legal record for the player, has an ally and an enemy, and sets how much each crime costs. Ships get their government from a [[düde]], [[flët]] or [[përs]]; stellars and systems name it in [[spöb]] and [[sÿst]].",
+  "Alliances only need to be declared once: if A names B as its ally, the two are friends even though B names nobody. That lets a government have many allies. Enemies work the same way, and a xenophobic government treats everyone who isn’t its ally as an enemy. Harming a government pleases its enemies, and its allies hear about it.",
+  "The player’s legal status in a system is the record there divided by the system government’s crime tolerance (government 128’s, in independent systems), read off a scale where each step is four times the one before (see the notes)."
+ ],
+ "size": 38,
+ "ids": {
+  "first": 128,
+  "last": 255,
+  "count": 128,
+  "text": "Room for 128 governments, IDs 128 to 255. Most fields name a government by ID. Encoded fields count from 0 instead: `10000` + n (and 15000, 20000, 25000 + n) in [[mïsn]], [[përs]] and [[flët]] mean government 128 + n, and a mission’s CompGovt is the number without the 128. Government 128 also sets the legal scale in independent systems."
+ },
+ "linked": [
+  {
+   "type": "STR#",
+   "id": "6000 and 6001",
+   "what": "its abbreviation on the target display and its short name in the comm dialog: entry ID − 127 of each list"
+  },
+  {
+   "type": "STR ",
+   "id": "4000 + (ID − 128) and 4200 + (ID − 128)",
+   "what": "patches for those two names"
+  },
+  {
+   "type": "STR#",
+   "id": "ID + 6872 (7000 for 128); 6999 for independent ships",
+   "what": "ten greetings its ships give in the comm dialog, patched by `STR ` 10010 + 10 × (ID − 128) and the nine after it (10000–10009 for independent ships)"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "flags16",
+   "name": "Inherent jamming",
+   "label": "InherentJam",
+   "desc": "Jamming built into the government’s ships, coded like an [[oütf]] jammer (ModType `10`), plus one extra bit. Bits the Bible gives no meaning are marked unused.",
+   "bits": [
+    [
+     "0x0001",
+     "Weak type I",
+     "Weak type I jamming."
+    ],
+    [
+     "0x0002",
+     "Weak type II",
+     "Weak type II jamming."
+    ],
+    [
+     "0x0004",
+     "Weak type III",
+     "Weak type III jamming."
+    ],
+    [
+     "0x0008",
+     "Weak type IV",
+     "Weak type IV jamming."
+    ],
+    [
+     "0x0010",
+     "Strong type I",
+     "Strong type I jamming."
+    ],
+    [
+     "0x0020",
+     "Strong type II",
+     "Strong type II jamming."
+    ],
+    [
+     "0x0040",
+     "Strong type III",
+     "Strong type III jamming."
+    ],
+    [
+     "0x0080",
+     "Strong type IV",
+     "Strong type IV jamming."
+    ],
+    [
+     "0x0100",
+     "Half for freighters",
+     "Freighters (AI types 1 and 2) get half the jamming the government’s warships (AI type 3) have."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ]
+   ]
+  },
+  {
+   "at": 2,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "How the government’s ships behave. The Bible lists no meaning for `0x0008` and `0x0080`.",
+   "bits": [
+    [
+     "0x0001",
+     "Xenophobic",
+     "Its warships attack everyone who isn’t an ally. Good for pirates."
+    ],
+    [
+     "0x0002",
+     "Nosy",
+     "Its ships attack the player outside their own systems too, wherever the player is a criminal there. Without it, a government only cares about crimes on its own ground."
+    ],
+    [
+     "0x0004",
+     "Always hostile",
+     "Always attacks the player."
+    ],
+    [
+     "0x0008",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0010",
+     "Retreats",
+     "Its warships run when their shields fall below 25%. Without it they fight to the death."
+    ],
+    [
+     "0x0020",
+     "Not defended",
+     "When other ships decide whether to help someone under attack (the Bible names the game’s good-samaritan routine), they ignore this government’s ships."
+    ],
+    [
+     "0x0040",
+     "Never hostile",
+     "Never attacks the player, and the player’s weapons can’t hit its ships."
+    ],
+    [
+     "0x0080",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x0100",
+     "Persons don’t die",
+     "Its [[përs]] ships don’t use an escape pod, but the game treats them as if they had, so they aren’t killed off for good."
+    ],
+    [
+     "0x0200",
+     "Warships take bribes",
+     "Its warships accept bribes."
+    ],
+    [
+     "0x0400",
+     "Can’t be hailed",
+     "The player can’t hail its ships."
+    ],
+    [
+     "0x0800",
+     "Derelicts",
+     "Its ships start out disabled."
+    ],
+    [
+     "0x1000",
+     "Plunderers",
+     "Its warships board and plunder enemies that aren’t the player or on a mission before destroying them."
+    ],
+    [
+     "0x2000",
+     "Freighters take bribes",
+     "Its freighters accept bribes."
+    ],
+    [
+     "0x4000",
+     "Planets take bribes",
+     "Its stellars accept bribes."
+    ],
+    [
+     "0x8000",
+     "Greedy",
+     "Its ships ask for a bigger share of the player’s cash as a bribe, and its stellars always take bribes. Good for pirates."
+    ]
+   ]
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Ally",
+   "label": "Ally",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128–255",
+     "this [[gövt]]"
+    ]
+   ],
+   "desc": "A government that is this one’s friend. Declaring it here is enough for both."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Enemy",
+   "label": "Enemy",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "128–255",
+     "this [[gövt]]"
+    ]
+   ],
+   "desc": "A government this one fights. Hurting one side improves the player’s record with the other."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Crime tolerance",
+   "label": "CrimeTol",
+   "desc": "How much bad record the player can build up before its warships turn on them. It also sets the scale of legal status in its systems: each step of the legal scale is measured in units of this number."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Smuggling penalty",
+   "label": "SmugPenalty",
+   "desc": "Bad record for being caught carrying cargo a [[mïsn]] marks as illegal (its ScanGovt) past this government’s ships."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Disabling penalty",
+   "label": "DisabPenalty",
+   "desc": "Bad record for disabling one of its ships."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Boarding penalty",
+   "label": "BoardPenalty",
+   "desc": "Bad record for boarding and plundering one of its ships."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Killing penalty",
+   "label": "KillPenalty",
+   "desc": "Bad record for destroying one of its ships."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Shooting penalty",
+   "label": "ShootPenalty",
+   "desc": "Bad record for shooting at one of its ships. The Bible says the game ignores it."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Starting record",
+   "label": "InitialRec",
+   "desc": "The player’s record in this government’s systems at the start: `0` neutral, positive good, negative bad."
+  },
+  {
+   "at": 22,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Declaring an alliance on both sides and so spending both records’ one Ally slot on it. One side is enough, which leaves the other government’s slot free for another ally.",
+  "Using a government’s ID in an encoded field. `10000`-style codes in missions, persons and fleets count from 0: government 130 is `10002`.",
+  "Making a pirate government without flag `0x0001`, so its warships leave traders alone.",
+  "Setting flag `0x0040` on a government you want the player to be able to fight: its ships can’t be hit.",
+  "Setting a tiny crime tolerance, so a single kill makes the player a public enemy.",
+  "Forgetting the names in `STR#` 6000 and 6001 (or their patches), so the target display and comm dialog show no name for a new government."
+ ],
+ "notes": [
+  "Legal status in a system is the player’s record there divided by the government’s crime tolerance. Good: 0 clean, 4 decent, 16 good egg, 64 upstanding citizen, 256 role model, 1024 pillar of society, 4096 honoured leader. Bad: 0 clean, 1 offender, 4 criminal, 16 felon, 64 fugitive, 256 public enemy, 1024 prime evil, 4096 galactic scourge."
+ ],
+ "port": [
+  "IDs stay the same. Flags are copied; Nova reads every bit the same way, and adds bits of its own.",
+  "InherentJam `0x0100` sets Nova’s flag `0x0080` (freighters at half jamming), as the TC does. The jamming bits themselves aren’t carried over: a record that replaces the TC’s keeps the TC’s jamming, and a new one has none.",
+  "CrimeTol, the penalties and InitialRec are copied. The government’s Nova class is set to its own ID; Ally becomes Nova’s first ally and Enemy its first enemy.",
+  "Names: comm name from `STR#` 6001 or `STR ` 4200+, target display code from 6000 or 4000+. A new government with none uses its resource name for both, and for Nova’s medium name.",
+  "Nova uses scan masks to decide who finds what illegal. The TCs gave masks only to governments their own missions scan for; a government a plug-in’s missions scan for gets a free bit, the same one every time, and the TC’s record comes along when the plug-in has none of its own.",
+  "The greetings (patches 10000–11289) go into Nova’s lists 6999 and 7000 + (ID − 128)."
+ ]
+}

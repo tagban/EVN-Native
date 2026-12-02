@@ -1,0 +1,952 @@
+{
+ "type": "shän",
+ "title": "Ship graphics",
+ "about": "How a ship class looks: its sprites, the layers drawn over them, and where its shots leave from.",
+ "summary": [
+  "Each [[shïp]] class is drawn from the shän with the same ID. The base sprite holds the ship turning through a full circle, and can hold more sets for banking, folding wings, animation, or a different look while it carries none of a given ship. Over it the game can draw an alternating sprite, an engine glow while it accelerates, blinking running lights, a glow when it fires, and a shield bubble.",
+  "The second half of the record says where each kind of weapon fires from: four points each for guns, turrets, guided weapons and beams, measured on the ship pointing straight up, with corrections for sprites rendered in perspective. A [[wëap]] picks its class of exit point in its ExitType field.",
+  "Sprites are named by ID, `rlëD` (16-bit color) or `rlë8` (8-bit). Each layer’s frames are laid out the same way as the base sprite’s, one turn after another."
+ ],
+ "size": 192,
+ "ids": {
+  "first": 128,
+  "last": 895,
+  "count": 768,
+  "text": "One shän for each ship class, with the class’s ID: 128 to 895, as [[shïp]]. Nova’s own are 128–414 and 895."
+ },
+ "linked": [
+  {
+   "type": "shïp",
+   "id": "same ID",
+   "what": "the ship class it draws"
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "Base sprite",
+   "label": "BaseImageID",
+   "desc": "The ship’s main sprite: an `rlëD` or `rlë8` ID. It holds every base set, one after another, each a full turn of Frames per rotation frames. The sprite’s own ID doesn’t matter; Nova numbers its ships’ from 1000.",
+   "refs": [
+    [
+     128,
+     32767,
+     "rlëD",
+     0
+    ],
+    [
+     128,
+     32767,
+     "rlë8",
+     0
+    ]
+   ]
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Base mask",
+   "label": "BaseMaskID",
+   "desc": "The `PICT` holding the mask, for a sprite drawn as a `PICT` sheet. Ignored for `rlëD` and `rlë8`, which carry their own transparency. The Bible allows `PICT` sheets, but EVN-Native’s notes (plugin-format.md) say Nova doesn’t draw them as sprites, which is why our porter turns them into `rlëD`s: use `rlëD` or `rlë8`.",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ]
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Base set count",
+   "label": "BaseSetCount",
+   "desc": "How many sets of frames the base sprite holds; a set is one full turn. Extra sets are for banking, folding, animation or the KeyCarried picture, as Flags says. Nova’s ships have 1, 3 (banking) or 6."
+  },
+  {
+   "at": 6,
+   "kind": "int16",
+   "name": "Base frame width",
+   "label": "BaseXSize",
+   "desc": "Width of one base frame, in pixels."
+  },
+  {
+   "at": 8,
+   "kind": "int16",
+   "name": "Base frame height",
+   "label": "BaseYSize",
+   "desc": "Height of one base frame, in pixels."
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "Transparency",
+   "label": "BaseTransp",
+   "desc": "How see-through the base sprite is, from `0` (solid) to `32` (invisible). Nova’s Wraiths and Vell-os ships use `10`.",
+   "values": [
+    [
+     "0",
+     "solid"
+    ],
+    [
+     "32",
+     "fully transparent"
+    ]
+   ]
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Alternating sprite",
+   "label": "AltImageID",
+   "desc": "An extra sprite drawn on top of the base sprite, cycling through its sets at the Animation delay rate. An `rlëD` or `rlë8` ID; `-1` or `0` if the ship has none.",
+   "refs": [
+    [
+     128,
+     32767,
+     "rlëD",
+     0
+    ],
+    [
+     128,
+     32767,
+     "rlë8",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ]
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Alternating mask",
+   "label": "AltMaskID",
+   "desc": "The mask `PICT` for a `PICT` sprite sheet, as Base mask. Ignored for `rlëD` and `rlë8`.",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ]
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Alternating set count",
+   "label": "AltSetCount",
+   "desc": "How many sets the alternating sprite has. Many of Nova’s records have leftover numbers here when there’s no alternating sprite."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Alternating frame width",
+   "label": "AltXSize",
+   "desc": "Width of one frame, in pixels."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Alternating frame height",
+   "label": "AltYSize",
+   "desc": "Height of one frame, in pixels."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Engine glow sprite",
+   "label": "GlowImageID",
+   "desc": "The engine glow, drawn over the ship while it accelerates. It needs as many frames as the base sprite, banking sets included. An `rlëD` or `rlë8` ID; `-1` or `0` if the ship has none.",
+   "refs": [
+    [
+     128,
+     32767,
+     "rlëD",
+     0
+    ],
+    [
+     128,
+     32767,
+     "rlë8",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ]
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Engine glow mask",
+   "label": "GlowMaskID",
+   "desc": "The mask `PICT` for a `PICT` sprite sheet, as Base mask. Ignored for `rlëD` and `rlë8`.",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ]
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Engine glow frame width",
+   "label": "GlowXSize",
+   "desc": "Width of one frame, in pixels."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Engine glow frame height",
+   "label": "GlowYSize",
+   "desc": "Height of one frame, in pixels."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Running lights sprite",
+   "label": "LightImageID",
+   "desc": "Running lights, drawn over the ship and blinking as Blink mode says. They need as many frames as the base sprite, banking sets included. An `rlëD` or `rlë8` ID; `-1` or `0` if the ship has none.",
+   "refs": [
+    [
+     128,
+     32767,
+     "rlëD",
+     0
+    ],
+    [
+     128,
+     32767,
+     "rlë8",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ]
+  },
+  {
+   "at": 32,
+   "kind": "int16",
+   "name": "Running lights mask",
+   "label": "LightMaskID",
+   "desc": "The mask `PICT` for a `PICT` sprite sheet, as Base mask. Ignored for `rlëD` and `rlë8`.",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ]
+  },
+  {
+   "at": 34,
+   "kind": "int16",
+   "name": "Running lights frame width",
+   "label": "LightXSize",
+   "desc": "Width of one frame, in pixels."
+  },
+  {
+   "at": 36,
+   "kind": "int16",
+   "name": "Running lights frame height",
+   "label": "LightYSize",
+   "desc": "Height of one frame, in pixels."
+  },
+  {
+   "at": 38,
+   "kind": "int16",
+   "name": "Weapon glow sprite",
+   "label": "WeapImageID",
+   "desc": "A weapon glow, shown when the ship fires a [[wëap]] that has `0x0200` in its second flag word, and fading at the Weapon glow decay rate. An `rlëD` or `rlë8` ID; `-1` or `0` if the ship has none.",
+   "refs": [
+    [
+     128,
+     32767,
+     "rlëD",
+     0
+    ],
+    [
+     128,
+     32767,
+     "rlë8",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ]
+  },
+  {
+   "at": 40,
+   "kind": "int16",
+   "name": "Weapon glow mask",
+   "label": "WeapMaskID",
+   "desc": "The mask `PICT` for a `PICT` sprite sheet, as Base mask. Ignored for `rlëD` and `rlë8`.",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ]
+  },
+  {
+   "at": 42,
+   "kind": "int16",
+   "name": "Weapon glow frame width",
+   "label": "WeapXSize",
+   "desc": "Width of one frame, in pixels."
+  },
+  {
+   "at": 44,
+   "kind": "int16",
+   "name": "Weapon glow frame height",
+   "label": "WeapYSize",
+   "desc": "Height of one frame, in pixels."
+  },
+  {
+   "at": 46,
+   "kind": "flags16",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "The first four bits say what the base sprite’s extra sets are for, and only one of those can be used, with one exception: `0x0001` and `0x0002` together give a banking ship whose engine glow shows whenever it turns, whether it’s accelerating or not.",
+   "bits": [
+    [
+     "0x0001",
+     "Banking",
+     "The base sprite’s extra sets show the ship banking: the first set flies level, the second banks left, the third banks right."
+    ],
+    [
+     "0x0002",
+     "Folding",
+     "The extra sets animate moving parts, such as wings folding away. They play when the ship lands, takes off, and enters or leaves hyperspace."
+    ],
+    [
+     "0x0004",
+     "KeyCarried picture",
+     "The second set is shown while the ship carries none of its Key carried ships (see [[shïp]])."
+    ],
+    [
+     "0x0008",
+     "Animated",
+     "The extra sets play one after another, as the alternating sprite does, at the Animation delay rate."
+    ],
+    [
+     "0x0010",
+     "Still when disabled",
+     "The ship’s animations stop while it’s disabled."
+    ],
+    [
+     "0x0020",
+     "No alternating sprite when disabled",
+     "The alternating sprite is hidden while the ship is disabled."
+    ],
+    [
+     "0x0040",
+     "No running lights when disabled",
+     "The running lights are hidden while the ship is disabled."
+    ],
+    [
+     "0x0080",
+     "Unfolds to fire",
+     "The ship unfolds while it fires and folds back up when it stops. Nova’s one ship that uses it also sets `0x0002`."
+    ],
+    [
+     "0x0100",
+     "Skew correction",
+     "The game picks the frame to draw from the ship’s true heading, corrected for sprites rendered at a steep angle, using Up Y compression and Down Y compression. The Bible warns that it tends to make turning look jerky."
+    ],
+    [
+     "0x0200",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x0400",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x0800",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x1000",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x2000",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x4000",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ],
+    [
+     "0x8000",
+     "Unused",
+     "Not used: neither the Bible nor ResForge’s template gives this bit a meaning, and Nova’s own records leave it clear. Leave it clear."
+    ]
+   ]
+  },
+  {
+   "at": 48,
+   "kind": "int16",
+   "name": "Animation delay",
+   "label": "AnimDelay",
+   "desc": "The time between frames of the ship’s animations, in 30ths of a second: the alternating sprite, and the base sets with flag `0x0008`."
+  },
+  {
+   "at": 50,
+   "kind": "int16",
+   "name": "Weapon glow decay",
+   "label": "WeapDecay",
+   "desc": "How fast the weapon glow fades away. Lower is slower; the Bible suggests about `50` as a middle value."
+  },
+  {
+   "at": 52,
+   "kind": "int16",
+   "name": "Frames per rotation",
+   "label": "FramesPer",
+   "desc": "How many frames make one full turn of the ship. 36 is usual; bigger ships turn more smoothly with more, and Nova gives many of its large ships 64. It must match the frames actually in the sprites."
+  },
+  {
+   "at": 54,
+   "kind": "int16",
+   "name": "Blink mode",
+   "label": "BlinkMode",
+   "desc": "How the running lights blink. The four values after this field mean different things in each mode.",
+   "values": [
+    [
+     "0 or -1",
+     "no blinking"
+    ],
+    [
+     "1",
+     "square wave: the lights switch on and off"
+    ],
+    [
+     "2",
+     "triangle wave: the lights fade up and down"
+    ],
+    [
+     "3",
+     "random pulsing"
+    ]
+   ]
+  },
+  {
+   "at": 56,
+   "kind": "int16",
+   "name": "Blink value A",
+   "label": "BlinkValA",
+   "desc": "Mode 1: how long the light stays on, according to the Bible, or the delay between blinks, according to ResForge’s template; the two disagree. Mode 2: the lowest brightness, `1`–`32`. Mode 3: the lowest brightness, `1`–`32`. The Bible gives no unit for times. Nova’s mode-1 ships use 4, 1, 2, 20 for A to D."
+  },
+  {
+   "at": 58,
+   "kind": "int16",
+   "name": "Blink value B",
+   "label": "BlinkValB",
+   "desc": "Mode 1: the delay between blinks (Bible) or how long the light stays on (ResForge). Mode 2: how much the brightness rises each frame, × 100. Mode 3: the highest brightness, `1`–`32`."
+  },
+  {
+   "at": 60,
+   "kind": "int16",
+   "name": "Blink value C",
+   "label": "BlinkValC",
+   "desc": "Mode 1: how many blinks make a group. Mode 2: the highest brightness, `1`–`32`. Mode 3: the delay between changes of brightness."
+  },
+  {
+   "at": 62,
+   "kind": "int16",
+   "name": "Blink value D",
+   "label": "BlinkValD",
+   "desc": "Mode 1: the delay between groups. Mode 2: how much the brightness falls each frame, × 100. Mode 3: ignored."
+  },
+  {
+   "at": 64,
+   "kind": "int16",
+   "name": "Shield sprite",
+   "label": "ShieldImageID",
+   "desc": "A shield bubble drawn around the ship. Its frame count must be 1, Frames per rotation, or Base set count × Frames per rotation. None of Nova’s ships has one. An `rlëD` or `rlë8` ID; `-1` or `0` if the ship has none.",
+   "refs": [
+    [
+     128,
+     32767,
+     "rlëD",
+     0
+    ],
+    [
+     128,
+     32767,
+     "rlë8",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1 or 0",
+     "none"
+    ]
+   ]
+  },
+  {
+   "at": 66,
+   "kind": "int16",
+   "name": "Shield mask",
+   "label": "ShieldMaskID",
+   "desc": "The mask `PICT` for a `PICT` sprite sheet, as Base mask. Ignored for `rlëD` and `rlë8`.",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ]
+  },
+  {
+   "at": 68,
+   "kind": "int16",
+   "name": "Shield frame width",
+   "label": "ShieldXSize",
+   "desc": "Width of one frame, in pixels."
+  },
+  {
+   "at": 70,
+   "kind": "int16",
+   "name": "Shield frame height",
+   "label": "ShieldYSize",
+   "desc": "Height of one frame, in pixels."
+  },
+  {
+   "at": 72,
+   "kind": "int16",
+   "name": "Gun exit 1 X",
+   "label": "GunPosX1",
+   "desc": "Gun exit point 1, X. Shots leave from a point measured in pixels from the center of the ship as it points straight up (frame 0); the game turns it with the ship. Each class of exit point has four points; the Bible doesn’t say how the game chooses among them, and Nova’s ships often give mirrored pairs (`3`, `-3`, `3`, `-3`). Which class a weapon uses is its [[wëap]] ExitType: `0` gun, `1` turret, `2` guided, `3` beam, `-1` the ship’s center. The names are only labels."
+  },
+  {
+   "at": 74,
+   "kind": "int16",
+   "name": "Gun exit 2 X",
+   "label": "GunPosX2",
+   "desc": "Gun exit point 2, X, as Gun exit point 1."
+  },
+  {
+   "at": 76,
+   "kind": "int16",
+   "name": "Gun exit 3 X",
+   "label": "GunPosX3",
+   "desc": "Gun exit point 3, X, as Gun exit point 1."
+  },
+  {
+   "at": 78,
+   "kind": "int16",
+   "name": "Gun exit 4 X",
+   "label": "GunPosX4",
+   "desc": "Gun exit point 4, X, as Gun exit point 1."
+  },
+  {
+   "at": 80,
+   "kind": "int16",
+   "name": "Gun exit 1 Y",
+   "label": "GunPosY1",
+   "desc": "Gun exit point 1, Y, in pixels from the center. The Bible doesn’t give the sign; in Nova’s ships guns sit at positive Y, toward the nose."
+  },
+  {
+   "at": 82,
+   "kind": "int16",
+   "name": "Gun exit 2 Y",
+   "label": "GunPosY2",
+   "desc": "Gun exit point 2, Y, as Gun exit point 1."
+  },
+  {
+   "at": 84,
+   "kind": "int16",
+   "name": "Gun exit 3 Y",
+   "label": "GunPosY3",
+   "desc": "Gun exit point 3, Y, as Gun exit point 1."
+  },
+  {
+   "at": 86,
+   "kind": "int16",
+   "name": "Gun exit 4 Y",
+   "label": "GunPosY4",
+   "desc": "Gun exit point 4, Y, as Gun exit point 1."
+  },
+  {
+   "at": 88,
+   "kind": "int16",
+   "name": "Turret exit 1 X",
+   "label": "TurretPosX1",
+   "desc": "Turret exit point 1, X: for weapons with ExitType 1. Measured as the gun exit points."
+  },
+  {
+   "at": 90,
+   "kind": "int16",
+   "name": "Turret exit 2 X",
+   "label": "TurretPosX2",
+   "desc": "Turret exit point 2, X, as Gun exit point 1."
+  },
+  {
+   "at": 92,
+   "kind": "int16",
+   "name": "Turret exit 3 X",
+   "label": "TurretPosX3",
+   "desc": "Turret exit point 3, X, as Gun exit point 1."
+  },
+  {
+   "at": 94,
+   "kind": "int16",
+   "name": "Turret exit 4 X",
+   "label": "TurretPosX4",
+   "desc": "Turret exit point 4, X, as Gun exit point 1."
+  },
+  {
+   "at": 96,
+   "kind": "int16",
+   "name": "Turret exit 1 Y",
+   "label": "TurretPosY1",
+   "desc": "Turret exit point 1, Y, as Gun exit point 1."
+  },
+  {
+   "at": 98,
+   "kind": "int16",
+   "name": "Turret exit 2 Y",
+   "label": "TurretPosY2",
+   "desc": "Turret exit point 2, Y, as Gun exit point 1."
+  },
+  {
+   "at": 100,
+   "kind": "int16",
+   "name": "Turret exit 3 Y",
+   "label": "TurretPosY3",
+   "desc": "Turret exit point 3, Y, as Gun exit point 1."
+  },
+  {
+   "at": 102,
+   "kind": "int16",
+   "name": "Turret exit 4 Y",
+   "label": "TurretPosY4",
+   "desc": "Turret exit point 4, Y, as Gun exit point 1."
+  },
+  {
+   "at": 104,
+   "kind": "int16",
+   "name": "Guided exit 1 X",
+   "label": "GuidedPosX1",
+   "desc": "Guided exit point 1, X: for weapons with ExitType 2. Measured as the gun exit points."
+  },
+  {
+   "at": 106,
+   "kind": "int16",
+   "name": "Guided exit 2 X",
+   "label": "GuidedPosX2",
+   "desc": "Guided exit point 2, X, as Gun exit point 1."
+  },
+  {
+   "at": 108,
+   "kind": "int16",
+   "name": "Guided exit 3 X",
+   "label": "GuidedPosX3",
+   "desc": "Guided exit point 3, X, as Gun exit point 1."
+  },
+  {
+   "at": 110,
+   "kind": "int16",
+   "name": "Guided exit 4 X",
+   "label": "GuidedPosX4",
+   "desc": "Guided exit point 4, X, as Gun exit point 1."
+  },
+  {
+   "at": 112,
+   "kind": "int16",
+   "name": "Guided exit 1 Y",
+   "label": "GuidedPosY1",
+   "desc": "Guided exit point 1, Y, as Gun exit point 1."
+  },
+  {
+   "at": 114,
+   "kind": "int16",
+   "name": "Guided exit 2 Y",
+   "label": "GuidedPosY2",
+   "desc": "Guided exit point 2, Y, as Gun exit point 1."
+  },
+  {
+   "at": 116,
+   "kind": "int16",
+   "name": "Guided exit 3 Y",
+   "label": "GuidedPosY3",
+   "desc": "Guided exit point 3, Y, as Gun exit point 1."
+  },
+  {
+   "at": 118,
+   "kind": "int16",
+   "name": "Guided exit 4 Y",
+   "label": "GuidedPosY4",
+   "desc": "Guided exit point 4, Y, as Gun exit point 1."
+  },
+  {
+   "at": 120,
+   "kind": "int16",
+   "name": "Beam exit 1 X",
+   "label": "BeamPosX1",
+   "desc": "Beam exit point 1, X: for weapons with ExitType 3. Measured as the gun exit points."
+  },
+  {
+   "at": 122,
+   "kind": "int16",
+   "name": "Beam exit 2 X",
+   "label": "BeamPosX2",
+   "desc": "Beam exit point 2, X, as Gun exit point 1."
+  },
+  {
+   "at": 124,
+   "kind": "int16",
+   "name": "Beam exit 3 X",
+   "label": "BeamPosX3",
+   "desc": "Beam exit point 3, X, as Gun exit point 1."
+  },
+  {
+   "at": 126,
+   "kind": "int16",
+   "name": "Beam exit 4 X",
+   "label": "BeamPosX4",
+   "desc": "Beam exit point 4, X, as Gun exit point 1."
+  },
+  {
+   "at": 128,
+   "kind": "int16",
+   "name": "Beam exit 1 Y",
+   "label": "BeamPosY1",
+   "desc": "Beam exit point 1, Y, as Gun exit point 1."
+  },
+  {
+   "at": 130,
+   "kind": "int16",
+   "name": "Beam exit 2 Y",
+   "label": "BeamPosY2",
+   "desc": "Beam exit point 2, Y, as Gun exit point 1."
+  },
+  {
+   "at": 132,
+   "kind": "int16",
+   "name": "Beam exit 3 Y",
+   "label": "BeamPosY3",
+   "desc": "Beam exit point 3, Y, as Gun exit point 1."
+  },
+  {
+   "at": 134,
+   "kind": "int16",
+   "name": "Beam exit 4 Y",
+   "label": "BeamPosY4",
+   "desc": "Beam exit point 4, Y, as Gun exit point 1."
+  },
+  {
+   "at": 136,
+   "kind": "int16",
+   "name": "Up X compression",
+   "label": "UpCompressX",
+   "desc": "A perspective correction for sprites rendered at an angle, applied to exit points while the ship heads up the screen (0°–90° and 270°–359°). The game divides it by 100 and multiplies the turned X offset by it: under 100 pulls the exit points in, over 100 pushes them out. `0` counts as 100.",
+   "values": [
+    [
+     "0",
+     "same as 100"
+    ]
+   ]
+  },
+  {
+   "at": 138,
+   "kind": "int16",
+   "name": "Up Y compression",
+   "label": "UpCompressY",
+   "desc": "As Up X compression, for the Y offset. Flag `0x0100` also uses it to correct the frame shown."
+  },
+  {
+   "at": 140,
+   "kind": "int16",
+   "name": "Down X compression",
+   "label": "DnCompressX",
+   "desc": "As Up X compression, while the ship heads down the screen (91°–269°).",
+   "values": [
+    [
+     "0",
+     "same as 100"
+    ]
+   ]
+  },
+  {
+   "at": 142,
+   "kind": "int16",
+   "name": "Down Y compression",
+   "label": "DnCompressY",
+   "desc": "As Down X compression, for the Y offset. Flag `0x0100` also uses it."
+  },
+  {
+   "at": 144,
+   "kind": "int16",
+   "name": "Gun exit 1 Z",
+   "label": "GunPosZ1",
+   "desc": "Gun exit point 1, height: an offset for points that sit above or below the ship’s middle in a sprite drawn in perspective. It’s added after the X and Y offsets and the compression, and isn’t scaled; positive values move the point up the screen."
+  },
+  {
+   "at": 146,
+   "kind": "int16",
+   "name": "Gun exit 2 Z",
+   "label": "GunPosZ2",
+   "desc": "Gun exit point 2, height, as Gun exit point 1."
+  },
+  {
+   "at": 148,
+   "kind": "int16",
+   "name": "Gun exit 3 Z",
+   "label": "GunPosZ3",
+   "desc": "Gun exit point 3, height, as Gun exit point 1."
+  },
+  {
+   "at": 150,
+   "kind": "int16",
+   "name": "Gun exit 4 Z",
+   "label": "GunPosZ4",
+   "desc": "Gun exit point 4, height, as Gun exit point 1."
+  },
+  {
+   "at": 152,
+   "kind": "int16",
+   "name": "Turret exit 1 Z",
+   "label": "TurretPosZ1",
+   "desc": "Turret exit point 1, height, as Gun exit point 1."
+  },
+  {
+   "at": 154,
+   "kind": "int16",
+   "name": "Turret exit 2 Z",
+   "label": "TurretPosZ2",
+   "desc": "Turret exit point 2, height, as Gun exit point 1."
+  },
+  {
+   "at": 156,
+   "kind": "int16",
+   "name": "Turret exit 3 Z",
+   "label": "TurretPosZ3",
+   "desc": "Turret exit point 3, height, as Gun exit point 1."
+  },
+  {
+   "at": 158,
+   "kind": "int16",
+   "name": "Turret exit 4 Z",
+   "label": "TurretPosZ4",
+   "desc": "Turret exit point 4, height, as Gun exit point 1."
+  },
+  {
+   "at": 160,
+   "kind": "int16",
+   "name": "Guided exit 1 Z",
+   "label": "GuidedPosZ1",
+   "desc": "Guided exit point 1, height, as Gun exit point 1."
+  },
+  {
+   "at": 162,
+   "kind": "int16",
+   "name": "Guided exit 2 Z",
+   "label": "GuidedPosZ2",
+   "desc": "Guided exit point 2, height, as Gun exit point 1."
+  },
+  {
+   "at": 164,
+   "kind": "int16",
+   "name": "Guided exit 3 Z",
+   "label": "GuidedPosZ3",
+   "desc": "Guided exit point 3, height, as Gun exit point 1."
+  },
+  {
+   "at": 166,
+   "kind": "int16",
+   "name": "Guided exit 4 Z",
+   "label": "GuidedPosZ4",
+   "desc": "Guided exit point 4, height, as Gun exit point 1."
+  },
+  {
+   "at": 168,
+   "kind": "int16",
+   "name": "Beam exit 1 Z",
+   "label": "BeamPosZ1",
+   "desc": "Beam exit point 1, height, as Gun exit point 1."
+  },
+  {
+   "at": 170,
+   "kind": "int16",
+   "name": "Beam exit 2 Z",
+   "label": "BeamPosZ2",
+   "desc": "Beam exit point 2, height, as Gun exit point 1."
+  },
+  {
+   "at": 172,
+   "kind": "int16",
+   "name": "Beam exit 3 Z",
+   "label": "BeamPosZ3",
+   "desc": "Beam exit point 3, height, as Gun exit point 1."
+  },
+  {
+   "at": 174,
+   "kind": "int16",
+   "name": "Beam exit 4 Z",
+   "label": "BeamPosZ4",
+   "desc": "Beam exit point 4, height, as Gun exit point 1."
+  },
+  {
+   "at": 176,
+   "kind": "unused",
+   "name": "Unused",
+   "size": 16,
+   "desc": "Leave as zeros."
+  }
+ ],
+ "show": [
+  0,
+  4,
+  6,
+  52,
+  46
+ ],
+ "mistakes": [
+  "Engine glow or running lights with fewer frames than the base sprite. The Bible says each must have exactly as many, banking sets included, or the game fails.",
+  "Frames per rotation that doesn’t match the frames actually in the sprite. The Bible warns that things go wrong when they differ.",
+  "Setting two of the first four flags (other than banking with folding) and expecting both effects. Only one use of the extra sets works at a time.",
+  "Setting Banking without three base sets, or Folding or Animated without the extra sets to play.",
+  "Measuring exit points on a frame other than the first. They’re taken with the ship pointing straight up, frame 0, and turned from there.",
+  "Using a `PICT` sheet and mask for the sprite. EVN-Native’s notes say Nova doesn’t draw them; save the sprite as an `rlëD`."
+ ],
+ "notes": [
+  "Where a shot leaves the ship: the game takes the exit point’s X and Y as measured on frame 0, turns them to the ship’s heading, multiplies them by the compression for that heading divided by 100 (Up for headings 0°–90° and 270°–359°, Down for 91°–269°), and then adds the Z offset straight up the screen. Compression and Z only matter for sprites drawn at an angle; leave them at `0` (compression 0 counts as 100) for a ship seen from straight above.",
+  "Nova’s own ships keep their base sprites at `rlëD` 1000 and up, engine glows from 1400 and running lights from 1600; the numbers only matter to the shän that names them."
+ ]
+}

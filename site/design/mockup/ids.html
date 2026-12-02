@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Default IDs · evedit.net</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .rtab tr.rec { cursor: pointer; scroll-margin-top: 96px; }
+  .rtab tr.rec:hover td { background: #141419; }
+  .rtab tr.rec[aria-expanded="true"] td { background: color-mix(in srgb, var(--accent-dim) 30%, transparent); }
+  .rtab td.id { font-family: var(--f-mono); font-size: 12px; white-space: nowrap; }
+  .rtab td.nm { font-weight: bold; color: #fff; min-width: 130px; overflow-wrap: normal; }
+  .rtab .v a, .fields a { text-decoration: none; }
+  .rtab .v a:hover, .fields a:hover { text-decoration: underline; }
+  .rtab .v a code, .fields a code, .refby a code { background: none; padding: 0; color: var(--text-dim); }
+  .rtab .v { font-family: var(--f-mono); font-size: 12px; }
+  .rtab td.v { overflow-wrap: normal; min-width: 64px; }
+  .rtab .v a { white-space: nowrap; }
+  .rtab tr.more td { background: #0b0b0e; padding: 0; }
+  .more .box { padding: 14px 16px 18px; display: grid; gap: 14px; }
+  .more h3 { font-size: 11px; letter-spacing: .12em; color: var(--text-dim); margin: 0 0 6px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 22px; }
+  .fields div { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 10px; padding: 4px 0; border-top: 1px solid #1a1a1f; font-size: 12.5px; }
+  .fields dt { color: var(--text-dim); overflow-wrap: anywhere; }
+  .fields dd { margin: 0; font-family: var(--f-mono); font-size: 12px; overflow-wrap: anywhere; }
+  .fields dd .m { font-family: var(--f-ui); color: #cfcfd4; }
+  .fields .wide { grid-column: 1 / -1; grid-template-columns: minmax(0, 22%) minmax(0, 1fr); }
+  .sw { display: inline-block; width: 11px; height: 11px; border: 1px solid #555; vertical-align: -1px; margin-right: 5px; }
+  .refby { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; }
+  .refby a { white-space: nowrap; }
+  .free { font-family: var(--f-mono); font-size: 12px; line-height: 1.7; }
+  .tcm { font: 10px var(--f-head); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); border: 1px solid var(--grid); padding: 0 4px; margin-left: 4px; white-space: nowrap; font-weight: normal; }
+  @media (max-width: 700px) {
+    .rtab th.kc ~ th.kc, .rtab td.v ~ td.v { display: none; }
+    .fields div, .fields .wide { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); }
+    .more .box { padding: 12px 10px 14px; }
+  }
+  .empty { padding: 18px 16px; color: var(--text-dim); }
+  .show-all { display: flex; justify-content: center; padding: 10px; }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="page" data-game="evn">
+
+<header class="console"><div class="wrap">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-word">EVEDIT<small>.NET</small></span><span class="brand-sub">the home of EVN-Native</span></span></a>
+  <nav class="nav" aria-label="Site">
+    <a href="index.html">Home</a>
+    <a href="archive.html">Archive</a>
+    <a href="library-doc.html">Library</a>
+    <a href="docs.html" aria-current="page">Docs</a>
+    <a href="index.html#evedit">EV Edit</a>
+  </nav>
+  <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+  <a class="btn red get" href="index.html#download">Get the launcher</a>
+  <button class="btn menu-btn" aria-expanded="false">Menu</button>
+  <div class="menu-panel">
+    <form class="search" role="search" action="archive.html"><input name="q" placeholder="Search the archive" aria-label="Search the archive"></form>
+    <a class="btn block" href="index.html">Home</a><a class="btn block" href="archive.html">Archive</a><a class="btn block" href="library-doc.html">Library</a><a class="btn block" href="docs.html">Docs</a><a class="btn block" href="index.html#evedit">EV Edit</a><a class="btn block red" href="index.html#download">Get the launcher</a>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb" id="crumbs"><a href="index.html">evedit.net</a><span aria-hidden="true">›</span><a href="docs.html">Docs</a><span aria-hidden="true">›</span><span>Default IDs</span></nav>
+  <nav class="tabs" id="tabs" aria-label="Base game"></nav>
+
+  <section class="ref-head frame" id="head"><div class="in"><p class="dim">Loading the default IDs…</p></div></section>
+
+  <button class="btn block contents-btn" id="contents-btn" aria-expanded="false" style="margin-top:14px">Types</button>
+
+  <div class="ref-grid" style="margin-top:22px">
+    <nav class="toc frame thin" id="toc" aria-label="Types"><div class="in"><ul class="list" id="types"></ul></div></nav>
+    <section class="frame" id="main"><div class="in">
+      <div class="plate"><span class="led"></span><h2 id="tname">Records</h2><a class="btn" id="tdoc" href="docs.html" hidden>Field reference</a></div>
+      <div class="ref-find"><input class="field" id="find" type="search" placeholder="Find by ID, name, value or what it names" aria-label="Find by ID, name, value or what it names"><span class="n" id="count"></span></div>
+      <div id="table"></div>
+    </div></section>
+    <aside class="side" id="side"></aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div><h3>Default IDs</h3><p>Read from each base game’s own data when the site is built. Descriptions’ text and the game’s pictures aren’t reproduced here; their IDs, names and sizes are.</p></div>
+    <div><h3>Default IDs</h3><a href="ids.html?game=evn">EV Nova (CE)</a><a href="ids.html?game=evo">EV Override for Nova</a><a href="ids.html?game=ev">EV Classic for Nova</a></div>
+    <div><h3>Docs</h3><a href="docs.html?game=evn">EV Nova</a><a href="docs.html?game=evo">EV Override</a><a href="docs.html?game=ev">Escape Velocity</a></div>
+    <div><h3>Project</h3><a href="index.html">Home</a><a href="https://github.com/tagban/EVN-Native">GitHub</a><a href="#" data-hail>Hail Cap’n Hector</a></div>
+  </div>
+</footer>
+</div>
+<script src="site.js"></script>
+<script src="archive.js"></script>
+<script src="ref.js"></script>
+<script>
+// Every resource in a base game, by type and ID (ref.js, extract_ref.py). The three base games are all
+// Nova data, so every record is read with Nova's layouts (types-evn.json).
+// ids.html?game=evn|evo|ev&type=ship&id=128; type=bits lists the control bits.
+const params = new URLSearchParams(location.search);
+const G = refGame(params.get('game'));
+document.querySelector('.page').dataset.game = G;
+let NOVA = null, IDS = null, OTHER = null, BITS = null, CUR = null, ROWS = [], LIMIT = 400;
+const NAME = {};
+function nameOf(t, id) {
+  if (!NAME[t]) NAME[t] = new Map((IDS.names[t] || []).map(([i, n]) => [i, n]));
+  return NAME[t].get(id);
+}
+const novaType = t => NOVA.types.find(x => x.type === t);
+// A record's field values by offset, for refs that depend on another field
+const atOf = (fields, r) => off => { const i = fields.findIndex(f => f.at === off); return i < 0 ? undefined : r.v[i]; };
+const DATA_TYPES = () => NOVA.types.map(t => t.type).filter(t => IDS.names[t]);
+
+function link(t, id, withName = true) {
+  const n = nameOf(t, id);
+  const known = n !== undefined;
+  return `<a href="${idsURL(G, t, id)}" data-go="${esc(t)}|${id}"${known ? '' : ' class="dim" title="Not in this game’s data"'}><code>${esc(t)}</code> ${id}${withName && n ? ' · ' + esc(n) : ''}</a>`;
+}
+
+// One field's value, short (for the table) or in full (for a record's details)
+function valueHTML(f, v, full, at) {
+  if (v === null || v === undefined) return '';
+  if (f.kind === 'text') return v ? esc(v) : '<span class="dim">empty</span>';
+  if (f.kind === 'ncb') return v ? `<code>${esc(v)}</code>` : '<span class="dim">none</span>';
+  if (f.kind === 'color') return `<span class="sw" style="background:${esc(v)}"></span>${esc(v)}`;
+  if (f.kind === 'bits64') return /^0+$/.test(v) ? '0' : `0x${esc(v)}`;
+  if (Array.isArray(v)) return esc(v.join(', '));
+  if (/^flags|^hex/.test(f.kind)) {
+    const n = f.kind.endsWith('8') ? 2 : f.kind.endsWith('16') ? 4 : 8;
+    if (!v) return '0';
+    const on = (f.bits || []).filter(([m]) => (v & parseInt(m, 16)) === parseInt(m, 16) && parseInt(m, 16));
+    return hex(v, n) + (full && on.length ? `<div class="m">${on.map(b => esc(b[1])).join('; ')}</div>` : '');
+  }
+  const r = refOf(f, v, at), m0 = meaning(f, v);
+  // in the table, only the start of what a value means
+  const m = full || !m0 ? m0 : (m0.split(/(?<=[.:;])\s/)[0].replace(/[.:;]$/, '').slice(0, 48) + (m0.length > 48 ? '…' : ''));
+  if (r && nameOf(r[0], r[1]) !== undefined) return link(r[0], r[1], true);
+  if (m) return `${v} <span class="m">${rich(m, 'evn')}</span>`;
+  if (r) return `${v} <span class="m">(<code>${esc(r[0])}</code> ${r[1]}, not in this game)</span>`;
+  return String(v);
+}
+
+function tabs() {
+  const here = CUR ? `&type=${encodeURIComponent(typeFile(CUR))}` : '';
+  document.getElementById('tabs').innerHTML = Object.keys(BASE_GAMES).map(g =>
+    `<a href="ids.html?game=${g}${here}" data-game="${g}"${g === G ? ' aria-current="page"' : ''}>${BASE_GAMES[g]}</a>`).join('');
+}
+function toc() {
+  const li = (t, label, n) => `<li><a href="ids.html?game=${G}&type=${encodeURIComponent(typeFile(t))}" data-type="${esc(t)}"${t === CUR ? ' aria-current="true"' : ''}><span class="t">${label}</span><span class="n">${n}</span></a></li>`;
+  const data = DATA_TYPES(), other = Object.keys(OTHER ? OTHER.types : {}).filter(t => !data.includes(t));
+  document.getElementById('types').innerHTML = '<li class="grp">Data</li>'
+    + data.map(t => li(t, `<code>${esc(t)}</code> ${esc(novaType(t).title)}`, IDS.names[t].length)).join('')
+    + (other.length ? '<li class="grp">Other resources</li>' + other.map(t => li(t, `<code>${esc(t)}</code>`, (IDS.names[t] || []).length)).join('') : '')
+    + (BITS ? `<li class="grp">Expressions</li>${li('bits', 'Control bits', Object.keys(BITS.bits).length)}` : '');
+}
+
+function head() {
+  const total = Object.values(IDS.names).reduce((a, l) => a + l.length, 0);
+  document.getElementById('head').innerHTML = `<div class="in"><span class="kicker">Docs · default IDs</span>
+    <h1>${esc(BASE_GAMES[G])}</h1>
+    <p class="sub">Every resource in ${G === 'evn' ? 'EV Nova’s own data (Community Edition)' : `Ambrosia’s own release of ${REF_GAMES[G]} for Mac OS X, which runs on Nova’s engine`}, by type and ID: names, key fields, and links to the records each one names and is named by. ${G === 'evn' ? '' : `Records that differ in ${esc(TC_GAMES[G])}, andrews05’s conversion that the launcher plays, are marked. `}Use it to see what a plug-in would replace, or to find free IDs for new things.</p>
+    <div class="chips"><span class="chip game">${esc(REF_GAMES[G])}</span><span class="chip">${total.toLocaleString()} resources</span><span class="chip">${DATA_TYPES().length} data types</span></div>
+    ${checkedHTML()}</div>`;
+}
+
+function sideFor(t) {
+  const nt = novaType(t);
+  let h = '';
+  if (nt) {
+    const ids = nt.ids || {}, u = IDS.names[t].map(r => r[0]);
+    const free = ids.first != null && ids.last != null ? freeRuns(u, ids.first, ids.last) : [];
+    h += `<section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2><code style="text-transform:none">${esc(t)}</code> ${esc(nt.title)}</h2></div>
+      <div class="pad"><p>${rich(nt.about, 'evn')}</p>
+      ${ids.first != null && ids.last != null ? `<p>The game reads IDs ${ids.first}–${ids.last}. ${esc(BASE_SHORT[G])} uses ${u.length.toLocaleString()} of them.</p>` : ''}
+      <a class="btn block" href="${docsURL('evn', t)}">Nova’s field reference</a>
+      ${G !== 'evn' && t !== 'shän' ? `<a class="btn block" href="${docsURL(G, t)}">${esc(REF_GAMES[G])}’s original</a>` : ''}</div></div></section>`;
+    if (ids.first != null && ids.last != null) h += `<section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2>Free IDs</h2></div>
+      <div class="pad">${free.length ? `<p class="free">${free.map(runText).join(', ')}</p><p class="dim">IDs ${ids.first}–${ids.last} that ${esc(BASE_SHORT[G])} doesn’t use. Another plug-in may.</p>` : '<p>None: every ID the game reads is taken.</p>'}</div></div></section>`;
+    const df = IDS.diff && IDS.diff[t];
+    if (TC_GAMES[G] && IDS.diff) h += `<section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2>${esc(TC_GAMES[G])}</h2></div>
+      <div class="pad">${df ? `<p>andrews05’s conversion, which the launcher plays, ${[df.changed.length && `changes ${plural(df.changed.length, 'record')}`, df.only_base.length && `leaves out ${runs(df.only_base).map(runText).join(', ')}`, df.only_tc.length && `adds ${df.only_tc.map(i => `${i}${df.tc_names && df.tc_names[i] ? ' (' + esc(df.tc_names[i]) + ')' : ''}`).join(', ')}`].filter(Boolean).join('; ')}.</p><p class="dim">Records marked ≠ TC differ there; open one to see how.</p>` : '<p>The same in the conversion the launcher plays.</p>'}</div></div></section>`;
+    if (nt.linked && nt.linked.length) h += `<section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2>Linked by number</h2></div>
+      <div class="pad">${nt.linked.map(l => `<p><code>${esc(l.type)}</code> ${rich(l.id, 'evn')}: ${rich(l.what, 'evn')}</p>`).join('')}</div></div></section>`;
+  } else if (t === 'bits') {
+    const used = Object.keys(BITS.bits).map(Number).sort((a, b) => a - b), free = freeRuns(used, 0, 9999);
+    h += `<section class="frame"><div class="in"><div class="plate"><span class="led"></span><h2>Unused bits</h2></div>
+      <div class="pad"><p>Bits 0–9999 that no expression in ${esc(BASE_SHORT[G])} mentions: a plug-in can use these without clashing with the game.</p><p class="free">${free.slice(0, 40).map(runText).join(', ')}${free.length > 40 ? ', …' : ''}</p>
+      <a class="btn block" href="docs.html?game=evn&topic=ncb">How expressions work</a></div></div></section>`;
+  }
+  document.getElementById('side').innerHTML = h;
+}
+
+// The table for a data type: ID, name, its key fields
+function dataRows(t, recs) {
+  const nt = novaType(t), fields = nt.fields;
+  const cols = (nt.show || []).map(at => fields.findIndex(f => f.at === at)).filter(i => i >= 0).slice(0, 5);
+  // the find box matches names, values, and the names of the records a record names (a system's government)
+  const named = r => fields.map((f, i) => { const x = refOf(f, r.v[i], atOf(fields, r)); return x ? nameOf(x[0], x[1]) || '' : ''; }).join(' ');
+  ROWS = recs.map(r => ({ r, key: String(r.id), hay: (r.id + ' ' + r.name + ' ' + r.v.filter(x => x !== null).join(' ') + ' ' + named(r)).toLowerCase() }));
+  const headRow = `<tr><th class="num">ID</th><th>Name</th>${cols.map(i => `<th class="kc">${esc(fields[i].name)}</th>`).join('')}${t === 'dësc' ? '<th class="num">Text</th>' : ''}</tr>`;
+  const row = ({ r }) => `<tr class="rec" id="r${r.id}" data-id="${r.id}" aria-expanded="false"><td class="id">${r.id}</td><td class="nm">${esc(r.name) || '<span class="dim">unnamed</span>'}${tcMark(r)}</td>${cols.map(i => `<td class="v">${valueHTML(fields[i], r.v[i], false, atOf(fields, r))}</td>`).join('')}${t === 'dësc' ? `<td class="num">${(r.len || 0).toLocaleString()} chars</td>` : ''}</tr>`;
+  return { headRow, row, span: 2 + cols.length + (t === 'dësc' ? 1 : 0) };
+}
+// The build reads every record again with EV Edit's command line and compares the numbers
+function checkedHTML() {
+  const m = /listed (\d+) resources and read (\d+) records: ([\d,]+) numbers agree, ([\d,]+) differ/.exec(IDS.checked || '');
+  if (!m) return '';
+  const n = x => Number(x.replace(/,/g, '')).toLocaleString();
+  return `<p class="dim" style="font-size:12.5px;margin:12px 0 0">Checked with EV Edit’s command line, which lists ${n(m[1])} resources here and reads ${n(m[2])} records: ${n(m[3])} numbers agree with these tables. ${m[4] === '0' ? 'None differ.' : `The ${n(m[4])} that differ are planets’ defence counts, which EV Edit splits into bit fields and the Bibles read as one decimal code.`}</p>`;
+}
+// Where andrews05's conversion differs: r.tc is 0 when it lacks the record, else [[field, its value]]
+function tcMark(r) {
+  if (!TC_GAMES[G] || r.tc === undefined) return '';
+  return r.tc === 0 ? ` <span class="tcm" title="Not in ${esc(TC_GAMES[G])}">not in TC</span>` : ` <span class="tcm" title="Differs in ${esc(TC_GAMES[G])}">≠ TC</span>`;
+}
+function tcHTML(t, r) {
+  if (!TC_GAMES[G] || r.tc === undefined) return '';
+  if (r.tc === 0) return `<div><h3>In ${esc(TC_GAMES[G])}</h3><p class="dim" style="margin:0">Not there: the conversion the launcher plays leaves it out${t === 'shïp' && r.id === 191 ? ' (it moves this ship to 895)' : t === 'përs' && r.id === 638 ? ' (it moves this person to 1150)' : ''}.</p></div>`;
+  const nt = novaType(t), tv = r.v.slice();
+  for (const [i, v] of r.tc) if (i >= 0) tv[i] = v;
+  const at = atOf(nt.fields, { v: tv }), here = atOf(nt.fields, r);
+  return `<div><h3>In ${esc(TC_GAMES[G])}, the conversion the launcher plays</h3><dl class="fields">${r.tc.map(([i, v]) => {
+    if (i === -1) return `<div><dt>Name</dt><dd>${esc(v)}</dd></div>`;
+    if (i === -2) return `<div><dt>Text</dt><dd><span class="m">${v.toLocaleString()} characters, different</span></dd></div>`;
+    const f = nt.fields[i];
+    return `<div><dt>${esc(f.name)}</dt><dd>${valueHTML(f, v, true, at)} <span class="m">(Ambrosia’s: ${valueHTML(f, r.v[i], false, here)})</span></dd></div>`;
+  }).join('')}</dl></div>`;
+}
+function detailHTML(t, r) {
+  const nt = novaType(t);
+  let h = '';
+  if (nt) {
+    const fs = nt.fields.map((f, i) => [f, r.v[i]]).filter(([f, v]) => f.kind !== 'unused' && f.kind !== 'bytes' && v !== null && v !== undefined && f.kind !== 'cstr');
+    const wide = f => f.kind === 'ncb' || (f.kind === 'text' && f.size > 64) || /^flags/.test(f.kind);
+    h += `<div><h3>Fields</h3><dl class="fields">${fs.map(([f, v]) => `<div${wide(f) ? ' class="wide"' : ''}><dt><a href="${docsURL('evn', t, 'f' + String(f.at).replace('text+', 't'))}" title="What this field does" style="color:inherit">${esc(f.name)}</a></dt><dd>${valueHTML(f, v, true, atOf(nt.fields, r))}</dd></div>`).join('')}
+      ${t === 'dësc' ? `<div class="wide"><dt>Text</dt><dd><span class="m">${(r.len || 0).toLocaleString()} characters: the game’s own writing, not reproduced here.</span></dd></div>` : ''}</dl></div>`;
+    h += tcHTML(t, r);
+    if (r.links && r.links.length) h += `<div><h3>Linked by number</h3><div class="refby">${r.links.map(([lt, lid, k]) => `<span>${link(lt, lid)} <span class="dim">${esc((nt.linked[k] || {}).what || '')}</span></span>`).join('')}</div></div>`;
+  }
+  const by = r.by || [];
+  if (by.length) {
+    h += `<div><h3>Named by ${plural(by.length, 'record')}</h3><div class="refby">${by.slice(0, 300).map(([st, sid, fi]) => {
+      const sn = novaType(st), what = !sn ? '' : fi >= 0 ? (sn.fields[fi] || {}).name : `by number: ${((sn.linked || [])[-1 - fi] || {}).id || ''}`;
+      return `<span>${link(st, sid)} <span class="dim">${esc(what || '')}</span></span>`;
+    }).join('')}${by.length > 300 ? `<span class="dim">and ${by.length - 300} more</span>` : ''}</div></div>`;
+  } else h += `<div class="dim">Nothing in ${esc(BASE_SHORT[G])} names it by a field.</div>`;
+  return `<tr class="more" data-for="${r.id}"><td colspan="99"><div class="box">${h}</div></td></tr>`;
+}
+
+function otherRows(t) {
+  const rows = (OTHER.types[t] || []).map(([id, name, size, info, by]) => ({ id, name, v: [], size, info, by }));
+  ROWS = rows.map(r => ({ r, key: String(r.id), hay: (r.id + ' ' + r.name + ' ' + r.info).toLowerCase() }));
+  return {
+    headRow: '<tr><th class="num">ID</th><th>Name</th><th class="num">Bytes</th><th>What it is</th><th class="num">Named by</th></tr>',
+    row: ({ r }) => `<tr class="rec" id="r${r.id}" data-id="${r.id}" aria-expanded="false"><td class="id">${r.id}</td><td class="nm">${esc(r.name) || '<span class="dim">unnamed</span>'}</td><td class="num">${r.size.toLocaleString()}</td><td>${esc(r.info)}</td><td class="num">${r.by ? r.by.length : ''}</td></tr>`,
+  };
+}
+function bitRows() {
+  const nm = (st, sid, fi) => { const sn = novaType(st); return `${link(st, sid)} <span class="dim">${esc(sn && sn.fields[fi] ? sn.fields[fi].name : '')}</span>`; };
+  ROWS = Object.entries(BITS.bits).map(([b, [test, set]]) => ({ r: { id: +b, test, set }, key: b, hay: 'b' + b + ' ' + b }));
+  return {
+    headRow: '<tr><th class="num">Bit</th><th>Tested by</th><th>Set or cleared by</th></tr>',
+    row: ({ r }) => `<tr id="r${r.id}"><td class="id">b${r.id}</td><td><div class="refby">${r.test.map(x => `<span>${nm(...x)}</span>`).join('') || '<span class="dim">nothing</span>'}</div></td><td><div class="refby">${r.set.map(x => `<span>${nm(...x)}</span>`).join('') || '<span class="dim">nothing</span>'}</div></td></tr>`,
+  };
+}
+
+let VIEW = null;
+function draw() {
+  const q = document.getElementById('find').value.trim().toLowerCase();
+  const hit = !q ? ROWS : ROWS.filter(x => x.key === q.replace(/^b/, '') || x.hay.includes(q));
+  const shown = hit.slice(0, LIMIT);
+  document.getElementById('count').textContent = q ? `${hit.length.toLocaleString()} of ${ROWS.length.toLocaleString()}` : `${ROWS.length.toLocaleString()}`;
+  document.getElementById('table').innerHTML = hit.length
+    ? `<div class="rtab-wrap" style="border:0;margin:0"><table class="rtab"><thead>${VIEW.headRow}</thead><tbody>${shown.map(VIEW.row).join('')}</tbody></table></div>
+       ${hit.length > shown.length ? `<div class="show-all"><button class="btn" id="all">Show all ${hit.length.toLocaleString()}</button></div>` : ''}`
+    : '<p class="empty">Nothing matches.</p>';
+  const all = document.getElementById('all');
+  if (all) all.addEventListener('click', () => { LIMIT = Infinity; draw(); });
+}
+function openRec(id, scroll) {
+  const tr = document.getElementById('r' + id);
+  if (!tr || !tr.classList.contains('rec')) return;
+  const next = tr.nextElementSibling;
+  if (next && next.classList.contains('more')) { next.remove(); tr.setAttribute('aria-expanded', 'false'); return; }
+  const item = ROWS.find(x => x.r.id === id);
+  tr.insertAdjacentHTML('afterend', detailHTML(CUR, item.r)); tr.setAttribute('aria-expanded', 'true');
+  if (scroll) tr.scrollIntoView({ block: 'start' });
+}
+
+async function show(t, id) {
+  CUR = t; LIMIT = 400;
+  document.getElementById('find').value = '';
+  const nt = novaType(t);
+  document.title = `${t === 'bits' ? 'Control bits' : t} · ${BASE_GAMES[G]} · Default IDs · evedit.net`;
+  document.getElementById('tname').innerHTML = t === 'bits' ? 'Control bits' : `<code style="text-transform:none">${esc(t)}</code> ${nt ? esc(nt.title) : ''}`;
+  const doc = document.getElementById('tdoc');
+  doc.href = t === 'bits' ? 'docs.html?game=evn&topic=ncb' : nt ? docsURL('evn', t) : 'docs.html?game=evn&topic=resources';
+  doc.textContent = nt ? 'Field reference' : 'How it works';
+  document.getElementById('crumbs').innerHTML = `<a href="index.html">evedit.net</a><span aria-hidden="true">›</span><a href="docs.html">Docs</a><span aria-hidden="true">›</span><a href="ids.html?game=${G}">Default IDs</a><span aria-hidden="true">›</span><span>${esc(BASE_SHORT[G])}</span>`;
+  tabs(); toc(); sideFor(t);
+  document.getElementById('table').innerHTML = '<p class="empty">Loading…</p>';
+  if (nt) {
+    const d = await loadRecords(G, t);
+    if (CUR !== t) return;
+    VIEW = dataRows(t, d ? d.records : []);
+  } else if (t === 'bits') VIEW = bitRows();
+  else VIEW = otherRows(t);
+  if (id != null) { const at = ROWS.findIndex(x => x.r.id === id); if (at >= LIMIT) LIMIT = Infinity; }
+  draw();
+  if (id != null) openRec(id, true);
+}
+
+// Moving around without reloading; the address follows, so a record can be shared
+document.addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const go = e.target.closest('a[data-go], a[data-type]');
+  if (go) {
+    const [t, id] = go.dataset.go ? go.dataset.go.split('|') : [go.dataset.type];
+    if (!IDS.names[t] && t !== 'bits') return;
+    e.preventDefault();
+    history.pushState(null, '', go.getAttribute('href'));
+    show(t, id != null ? +id : null);
+    const toc = document.getElementById('toc');
+    if (toc.classList.contains('open')) { toc.classList.remove('open'); document.getElementById('contents-btn').setAttribute('aria-expanded', false); }
+    if (id == null) document.getElementById('main').scrollIntoView({ block: 'start' });
+    return;
+  }
+  const tr = e.target.closest('tr.rec');
+  if (tr && !e.target.closest('a')) {
+    const id = +tr.dataset.id; openRec(id, false);
+    history.replaceState(null, '', idsURL(G, CUR, tr.getAttribute('aria-expanded') === 'true' ? id : null));
+  }
+});
+addEventListener('popstate', () => { const p = new URLSearchParams(location.search); pick(p.get('type'), p.get('id')); });
+document.getElementById('find').addEventListener('input', () => { LIMIT = 400; draw(); });
+contentsButton();
+
+function pick(want, id) {
+  const all = [...DATA_TYPES(), ...Object.keys(OTHER ? OTHER.types : {}), BITS ? 'bits' : null].filter(Boolean);
+  const t = (want && all.find(x => typeFile(x) === typeFile(want))) || 'shïp';
+  show(all.includes(t) ? t : all[0], id != null && id !== '' ? +id : null);
+}
+Promise.all([loadTypes('evn'), loadIds(G), loadOther(G), loadBits(G)]).then(([types, ids, other, bits]) => {
+  if (!types || !ids) { document.querySelector('#head .in').innerHTML = '<p class="dim">The default IDs didn’t load. Try again in a while.</p>'; return; }
+  NOVA = types; IDS = ids; OTHER = other; BITS = bits;
+  head();
+  pick(params.get('type'), params.get('id'));
+});
+</script>
+</body>
+</html>

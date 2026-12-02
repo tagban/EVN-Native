@@ -1,0 +1,453 @@
+{
+ "type": "spöb",
+ "title": "Stellar object",
+ "about": "A planet or space station: where it sits, what it sells, who owns it and what defends it.",
+ "summary": [
+  "A `spöb` (space object) is anything the player can land on or fly past: a planet, a moon, a station. Its resource name is the stellar’s name in the game. The record gives its place in its system, its picture, which services it has, the price level of each commodity, its tech level, its government and its defense fleet.",
+  "A stellar belongs to a [[sÿst]] in two ways. Its System field names the system, and the system lists it in one of its four navigation defaults. The game’s AI, radar and targeting only know about stellars in those navigation slots, so a stellar left out of them is invisible in practice.",
+  "Its landing text is the [[dësc]] with the same ID. Missions, persons, disasters and special commodities ([[mïsn]], [[öops]], [[jünk]]) name stellars by ID."
+ ],
+ "size": 48,
+ "ids": {
+  "first": 128,
+  "last": 1627,
+  "count": 1500,
+  "text": "Room for 1500 stellar objects, IDs 128 to 1627. Other records name a stellar by its ID. (The Bible’s [[dësc]] and [[öops]] sections say 128–1628, one more than 1500 allows.)"
+ },
+ "linked": [
+  {
+   "type": "dësc",
+   "id": "same ID",
+   "what": "the text shown after landing"
+  },
+  {
+   "type": "spïn",
+   "id": "300 + Type (300–363)",
+   "what": "its sprites"
+  },
+  {
+   "type": "PICT",
+   "id": "CustPicID",
+   "what": "a custom landscape (333 × 271 pixels)"
+  },
+  {
+   "type": "snd ",
+   "id": "CustSndID",
+   "what": "an ambient sound (11 kHz)"
+  },
+  {
+   "type": "STR#",
+   "id": "1100",
+   "what": "64 stellar type names, patched one at a time by `STR ` 7000–7063. The Bible doesn’t say which field picks the entry."
+  }
+ ],
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "X position",
+   "label": "xPos",
+   "desc": "Where the stellar sits across its system. `0, 0` is the system’s centre."
+  },
+  {
+   "at": 2,
+   "kind": "int16",
+   "name": "Y position",
+   "label": "yPos",
+   "desc": "Where it sits up and down, on the same scale."
+  },
+  {
+   "at": 4,
+   "kind": "int16",
+   "name": "Graphic",
+   "label": "Type",
+   "refs": [
+    [
+     0,
+     63,
+     "spïn",
+     300
+    ]
+   ],
+   "values": [
+    [
+     "0–63",
+     "the sprites of [[spïn]] 300 + this"
+    ]
+   ],
+   "desc": "Which of the 64 stellar graphics to draw."
+  },
+  {
+   "at": 6,
+   "kind": "flags32",
+   "name": "Flags",
+   "label": "Flags",
+   "desc": "Services, and the price level of each of the six commodities. Each commodity has a low, a medium and a high bit; with none of them set, the stellar doesn’t trade in it. Bits the Bible gives no meaning are marked unused.",
+   "bits": [
+    [
+     "0x00000001",
+     "Can land",
+     "The player can land or dock."
+    ],
+    [
+     "0x00000002",
+     "Commodity exchange",
+     "Has a commodity exchange."
+    ],
+    [
+     "0x00000004",
+     "Outfitter",
+     "The player can outfit their ship here."
+    ],
+    [
+     "0x00000008",
+     "Shipyard",
+     "The player can buy ships here."
+    ],
+    [
+     "0x00000010",
+     "Station",
+     "A station rather than a planet."
+    ],
+    [
+     "0x00000020",
+     "Uninhabited",
+     "Nobody lives here, so there’s no traffic control."
+    ],
+    [
+     "0x00000040",
+     "Bar",
+     "Has a bar, where bar missions are offered."
+    ],
+    [
+     "0x00000080",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x00000100",
+     "Equipment low",
+     "Sells equipment cheaply."
+    ],
+    [
+     "0x00000200",
+     "Equipment medium",
+     "Equipment at medium prices."
+    ],
+    [
+     "0x00000400",
+     "Equipment high",
+     "Equipment at high prices."
+    ],
+    [
+     "0x00000800",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x00001000",
+     "Metal low",
+     "Metal at low prices."
+    ],
+    [
+     "0x00002000",
+     "Metal medium",
+     "Metal at medium prices."
+    ],
+    [
+     "0x00004000",
+     "Metal high",
+     "Metal at high prices."
+    ],
+    [
+     "0x00008000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x00010000",
+     "Luxury goods low",
+     "Luxury goods at low prices."
+    ],
+    [
+     "0x00020000",
+     "Luxury goods medium",
+     "Luxury goods at medium prices."
+    ],
+    [
+     "0x00040000",
+     "Luxury goods high",
+     "Luxury goods at high prices."
+    ],
+    [
+     "0x00080000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x00100000",
+     "Medical supplies low",
+     "Medical supplies at low prices."
+    ],
+    [
+     "0x00200000",
+     "Medical supplies medium",
+     "Medical supplies at medium prices."
+    ],
+    [
+     "0x00400000",
+     "Medical supplies high",
+     "Medical supplies at high prices."
+    ],
+    [
+     "0x00800000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x01000000",
+     "Industrial goods low",
+     "Industrial goods at low prices."
+    ],
+    [
+     "0x02000000",
+     "Industrial goods medium",
+     "Industrial goods at medium prices."
+    ],
+    [
+     "0x04000000",
+     "Industrial goods high",
+     "Industrial goods at high prices."
+    ],
+    [
+     "0x08000000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ],
+    [
+     "0x10000000",
+     "Food low",
+     "Food at low prices."
+    ],
+    [
+     "0x20000000",
+     "Food medium",
+     "Food at medium prices."
+    ],
+    [
+     "0x40000000",
+     "Food high",
+     "Food at high prices."
+    ],
+    [
+     "0x80000000",
+     "Unused",
+     "No meaning given. Leave clear."
+    ]
+   ]
+  },
+  {
+   "at": 10,
+   "kind": "int16",
+   "name": "System",
+   "label": "System",
+   "refs": [
+    [
+     128,
+     1127,
+     "sÿst",
+     0
+    ]
+   ],
+   "desc": "The ID of the [[sÿst]] the stellar is in. The system must also list the stellar in one of its navigation defaults for the AI, radar and targeting to see it."
+  },
+  {
+   "at": 12,
+   "kind": "int16",
+   "name": "Tech level",
+   "label": "TechLevel",
+   "desc": "The stellar’s tech level. Its shipyard and outfitter sell ships and outfits whose tech level is this or lower."
+  },
+  {
+   "at": 14,
+   "kind": "int16",
+   "name": "Special tech 1",
+   "label": "SpecialTech1",
+   "desc": "A second tech level, matched exactly: ships and outfits with precisely this tech level are sold here too. Use it to give a low-tech world a few advanced items, or give an item a huge tech level (say `15000`) and list that number at the one stellar that should sell it. The Bible gives no “none” value. `0` adds nothing, since anything of tech level 0 is sold wherever the base tech level allows it anyway."
+  },
+  {
+   "at": 16,
+   "kind": "int16",
+   "name": "Special tech 2",
+   "label": "SpecialTech2",
+   "desc": "Another exact tech level, as Special tech 1."
+  },
+  {
+   "at": 18,
+   "kind": "int16",
+   "name": "Special tech 3",
+   "label": "SpecialTech3",
+   "desc": "A third exact tech level."
+  },
+  {
+   "at": 20,
+   "kind": "int16",
+   "name": "Government",
+   "label": "Govt",
+   "refs": [
+    [
+     128,
+     255,
+     "gövt",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "independent"
+    ],
+    [
+     "128–255",
+     "this [[gövt]]"
+    ]
+   ],
+   "desc": "Who controls the stellar."
+  },
+  {
+   "at": 22,
+   "kind": "int16",
+   "name": "Landing record",
+   "label": "MinCoolness",
+   "values": [
+    [
+     "-1 and below",
+     "the player can be this bad and still land"
+    ],
+    [
+     "0 and up",
+     "the player’s record must be at least this good"
+    ]
+   ],
+   "desc": "The legal record in the current system below which the stellar refuses the player permission to land."
+  },
+  {
+   "at": 24,
+   "kind": "int16",
+   "name": "Custom landscape",
+   "label": "CustPicID",
+   "refs": [
+    [
+     128,
+     32767,
+     "PICT",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "the standard landscape"
+    ],
+    [
+     "any other",
+     "this `PICT`"
+    ]
+   ],
+   "desc": "A `PICT` of 333 × 271 pixels shown on landing instead of the standard picture."
+  },
+  {
+   "at": 26,
+   "kind": "int16",
+   "name": "Ambient sound",
+   "label": "CustSndID",
+   "refs": [
+    [
+     128,
+     32767,
+     "snd ",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "none"
+    ],
+    [
+     "any other",
+     "this `snd `"
+    ]
+   ],
+   "desc": "A sound played after landing. It must be an 11 kHz sound."
+  },
+  {
+   "at": 28,
+   "kind": "int16",
+   "name": "Defense dude",
+   "label": "DefDude",
+   "refs": [
+    [
+     128,
+     255,
+     "düde",
+     0
+    ]
+   ],
+   "values": [
+    [
+     "-1",
+     "no defense fleet"
+    ],
+    [
+     "128–255",
+     "this [[düde]]"
+    ]
+   ],
+   "desc": "The [[düde]] whose ships defend the stellar."
+  },
+  {
+   "at": 30,
+   "kind": "int16",
+   "name": "Defense count",
+   "label": "DefCount",
+   "values": [
+    [
+     "0–1000",
+     "this many defenders"
+    ],
+    [
+     "above 1000",
+     "waves: the last digit is the ships per wave; the digits before it, with 1 taken off the first, are the total"
+    ]
+   ],
+   "desc": "How many defense ships the stellar has. `1082` means waves of 2 ships, 8 in all (108 → 008). `2005` means waves of 5, 100 in all (200 → 100)."
+  },
+  {
+   "at": 32,
+   "kind": "unused",
+   "size": 16,
+   "name": "Unused",
+   "label": "Unused",
+   "desc": "Leave as zeros."
+  }
+ ],
+ "mistakes": [
+  "Not listing the stellar in its system’s navigation defaults. The AI ignores it, it doesn’t appear on the radar and the player can’t select it.",
+  "Setting System to one system and listing the stellar in another system’s navigation defaults. The Bible doesn’t say which one wins; keep them the same.",
+  "Forgetting flag `0x00000001`, so nobody can land, or setting a shipyard or outfitter on a stellar that has no landing.",
+  "Using a landscape picture that isn’t 333 × 271, or an ambient sound that isn’t 11 kHz.",
+  "Reading DefCount above 1000 as a plain number: `1082` is 8 ships in waves of 2, not 1082 ships.",
+  "Using a Graphic value as a [[spïn]] ID. Type counts from 0; the game adds 300."
+ ],
+ "notes": [
+  "SpecialTech makes unique items: give an outfit a tech level of `15000` and list `15000` in one stellar’s SpecialTech field, and only that stellar sells it."
+ ],
+ "port": [
+  "IDs stay the same; the sprites, `spïn` 300–363, become Nova’s `spïn` 1000–1063, which Nova’s Graphic field counts from, so Type keeps its value.",
+  "Copied as they are: position, Type, both halves of Flags (Nova keeps services and prices in the same bits), TechLevel, Govt, MinCoolness, CustPicID, CustSndID, DefDude and DefCount.",
+  "System is left out: Nova has no such field and finds a stellar’s system from the systems’ lists. Nova’s daily tribute is set to 1000 × TechLevel (at least 1000, at most 32767).",
+  "A SpecialTech of `0` becomes `-1`, Nova’s “none”.",
+  "A record that replaces one of the TC’s starts from the TC’s, so it keeps Nova’s extra fields (domination, weapons, more special techs)."
+ ]
+}

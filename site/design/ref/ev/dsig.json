@@ -1,0 +1,32 @@
+{
+ "type": "dsïg",
+ "title": "ID code",
+ "about": "A single number, labelled “ID Code”, kept in EV’s data and graphics files.",
+ "summary": [
+  "EV’s editing templates describe dsïg as one 16-bit field called “ID Code”, and EV 1.0.5 ships one record, ID 128, in both EV Data and EV Graphics. Neither the Bible nor any other source we have says what the game does with it. The type’s name hints at a signature, but that is a guess.",
+  "Nothing in a plug-in needs one. Leave dsïg alone unless you are rebuilding EV’s own files."
+ ],
+ "size": 2,
+ "ids": {
+  "first": 128,
+  "last": 128,
+  "count": 1,
+  "text": "EV 1.0.5 has only dsïg 128, once in EV Data and once in EV Graphics, both holding `0`. Whether the game reads any other ID isn’t documented."
+ },
+ "fields": [
+  {
+   "at": 0,
+   "kind": "int16",
+   "name": "ID code",
+   "label": "ID Code",
+   "desc": "A number the templates call an ID code. Both of EV 1.0.5’s records hold `0`. The Bible doesn’t describe this type at all, so its meaning and its valid values are unknown."
+  }
+ ],
+ "mistakes": [
+  "Copying EV’s dsïg into a plug-in. It isn’t one of the types the Bible describes for scenario makers, and a plug-in’s copy would replace the game’s own.",
+  "Reading meaning into the value. All we know is that EV’s own records hold `0`."
+ ],
+ "port": [
+  "Left out. Nova has no dsïg of its own, so the porter drops the record and lists it in the plug-in’s notes."
+ ]
+}
