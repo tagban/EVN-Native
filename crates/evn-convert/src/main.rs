@@ -1198,7 +1198,23 @@ fn convert(d: &Download, ctx: &mut Ctx) -> (Item, Vec<(String, Shape)>) {
                 } else {
                     format!("{}{ext}", leaf.path)
                 };
-                media.push((part, path, leaf.file.data));
+                let mut data = leaf.file.data;
+                if ext == ".mov"
+                    && let Some(flat) = evfiles::movie::flatten(&data, &leaf.file.rsrc)
+                {
+                    item.notes.push(format!(
+                        "{path}: its movie was in the Mac resource fork; written into the file, \
+                         as QuickTime flattens a movie{}",
+                        if flat.repointed {
+                            " (it pointed at another file on its maker's disk for its media, now \
+                             at itself)"
+                        } else {
+                            ""
+                        }
+                    ));
+                    data = flat.data;
+                }
+                media.push((part, path, data));
             }
             What::Document => {
                 if let Some(s) = stand {
