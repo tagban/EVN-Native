@@ -148,7 +148,10 @@ name while it runs:
     import libraries for synchronization, mfplat, mfreadwrite and ole32, so the host loads
     WaitOnAddress and Media Foundation when first used and imports only kernel32, SDL3 and the C
     runtime (rechecked under Wine: music and the race movie).
-  - Still to do: a test on real Windows (the owner has a machine for it) and on a Linux desktop.
+  - **Works on real Windows** (2026-12-02): the owner installed v0.1.2 on their Windows PC, and Make
+    the game (zig downloaded by the launcher) and play worked ("Working on Windows well for the
+    0.1.2"). 0.1.1 had stopped at Make the game's Mac wording.
+  - Still to do: a test on a real Linux desktop.
 
 ### 4. Linux
 
