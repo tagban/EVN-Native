@@ -118,7 +118,10 @@ name while it runs:
     for its data, `USERPROFILE` for `EV Nova`, no console windows for the compiler and the game,
     and the computer's memory from PowerShell for how many files compile at once.
   - The launcher's Windows `.exe` cross-builds and links here too (`cargo zigbuild --target
-    x86_64-pc-windows-gnu`). `tauri.windows.conf.json` makes an NSIS installer (per user, no
+    x86_64-pc-windows-gnu`). Its window needs WebView2, which Wine hasn't, but its terminal mode
+    runs under Wine: `--identify` knows CE r4 by its SHA-256, `--invoke archive` reads the live
+    archive, and `--invoke archive_install {"id":"1170"}` put the plug-in in
+    `EV Nova\Plugins` and turned it on; the Windows game then started with it (1 of 1 plug-ins). `tauri.windows.conf.json` makes an NSIS installer (per user, no
     administrator) with `ev-host.exe` and `SDL3.dll` beside the launcher; `tauri.linux.conf.json`
     an AppImage and a `.deb`, with `ev-host` and `libSDL3.so.0` in its resources, where the
     launcher now also looks for the host.
