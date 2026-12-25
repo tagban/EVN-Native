@@ -303,26 +303,45 @@ def host(args):
 def module(args):
     """The game module for this machine (build/ev_game.dylib), as the launcher makes it on a
     player's machine but from build/gen's objects (the boot test's), plus runtime/xi_module.c.
-    --target: for another system, with zig cc (build/<target>/ev_game.dll or .so)."""
+    --arch: arm64, x86_64, or both (comma-separated: a Universal dylib, lipo'd). --target: for
+    another system, with zig cc (build/<target>/ev_game.dll or .so)."""
     system = system_of(args.target)
     cc = zig(args.target) if args.target else ['clang']
-    gen_dir = 'build/gen-' + args.target if args.target else 'build/gen'
-    flags_changed(gen_dir, GEN_FLAGS)
-    objs = compile_stale(generated(), gen_dir, GEN_FLAGS, GEN_JOBS, (), cc)
+    if args.target and args.arch:
+        raise SystemExit('module: --target already sets the architecture; do not combine with --arch')
+    archs = args.arch.split(',') if args.arch else [None]
+    for a in archs:
+        if a not in (None, 'arm64', 'x86_64'):
+            raise SystemExit('module --arch: arm64 or x86_64, comma-separated for a Universal dylib')
     build_name = 'ce-r4'
-    mod_flags = GEN_FLAGS + ['-fvisibility=hidden', '-DXI_GAME_BUILD="%s"' % build_name]
-    mod_dir = 'build/obj/module-' + args.target if args.target else 'build/obj/module'
-    flags_changed(mod_dir, mod_flags)
-    objs += compile_stale(['runtime/xi_module.c'], mod_dir, mod_flags, 1, ('runtime',), cc)
     ext = {'mac': 'dylib', 'windows': 'dll', 'linux': 'so'}[system]
     out_dir = os.path.join('build', args.target) if args.target else 'build'
     os.makedirs(os.path.join(ROOT, out_dir), exist_ok=True)
     out = os.path.join(out_dir, 'ev_game.' + ext)
-    link = cc + ['-o', out] + objs + (['-lm'] if system != 'windows' else [])
-    link[len(cc):len(cc)] = ['-dynamiclib', '-Wl,-install_name,@rpath/ev_game.dylib'] if system == 'mac' else ['-shared']
-    if run(link):
-        raise SystemExit('link failed')
-    print('built ' + out)
+    outs = []
+    for arch in archs:
+        # the host architecture needs no -arch flag: it reuses build/gen's objects as they are
+        native = not args.target and (arch is None or arch == os.uname().machine)
+        base = 'build/gen' if not args.target else 'build/gen-' + args.target
+        modbase = 'build/obj/module' if not args.target else 'build/obj/module-' + args.target
+        gen_dir, mod_dir = (base, modbase) if native else (base + '-' + arch, modbase + '-' + arch)
+        af = [] if native else ['-arch', arch]
+        gen_flags = GEN_FLAGS + af
+        flags_changed(gen_dir, gen_flags)
+        objs = compile_stale(generated(), gen_dir, gen_flags, GEN_JOBS, (), cc)
+        mod_flags = gen_flags + ['-fvisibility=hidden', '-DXI_GAME_BUILD="%s"' % build_name]
+        flags_changed(mod_dir, mod_flags)
+        objs += compile_stale(['runtime/xi_module.c'], mod_dir, mod_flags, 1, ('runtime',), cc)
+        piece = out if len(archs) == 1 else out + '.' + arch
+        link = cc + af + ['-o', piece] + objs + (['-lm'] if system != 'windows' else [])
+        link[len(cc):len(cc)] = ['-dynamiclib', '-Wl,-install_name,@rpath/ev_game.dylib'] if system == 'mac' else ['-shared']
+        if run(link):
+            raise SystemExit('link failed')
+        outs.append(piece)
+    if len(outs) > 1:
+        if run(['lipo', '-create', '-output', out] + outs):
+            raise SystemExit('lipo failed')
+    print('built ' + out + (' (%s)' % args.arch if args.arch else ''))
 
 
 def main():
@@ -330,7 +349,7 @@ def main():
     ap.add_argument('what', metavar='target', choices=['boot', 'fonts-test', 'vfs-test', 'host', 'module'])
     ap.add_argument('--game')
     ap.add_argument('--run', action='store_true')
-    ap.add_argument('--arch', help='host: arm64, x86_64, or both (comma-separated: Universal)')
+    ap.add_argument('--arch', help='host, module: arm64, x86_64, or both (comma-separated: Universal)')
     ap.add_argument('--sdl-framework', help='host: the folder holding SDL3.framework (the app bundles it)')
     ap.add_argument('--target', help='host, module: build for another system with zig cc '
                                      '(x86_64-windows-gnu, x86_64-linux-gnu, aarch64-linux-gnu)')

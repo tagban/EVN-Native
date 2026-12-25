@@ -421,6 +421,20 @@ static unsigned queued(uint32_t tid)
 
 /* --- SDL events -> Win32 messages ------------------------------------------------------------------- */
 static uint8_t g_keys[256]; /* VK -> 0x80 pressed */
+/* The host's steering (shell.c): VK_LEFT / VK_RIGHT held while the cursor rests in the canvas'
+ * edge bands during flight, overlaid over g_keys when the game polls key state (user32_steer) */
+static int g_steer_l, g_steer_r;
+
+void user32_steer(int left, int right)
+{
+    g_steer_l = left, g_steer_r = right;
+}
+
+/* a VK code held, by a real key or by the host's steering */
+static int vk_down(int vk)
+{
+    return g_keys[vk] || (vk == 0x25 && g_steer_l) || (vk == 0x27 && g_steer_r);
+}
 
 static uint32_t vk_of(SDL_Scancode sc)
 {
@@ -800,7 +814,9 @@ static int on_window_thread(void)
     return w && w->tid == gt_self()->tid;
 }
 
-void user32_present(const uint32_t* px, int w, int h)
+/* Takes the frame: the pixel buffer (the "shot" action writes from it) and the frame clock
+ * (first_ns, which scripted input times its actions from). */
+static void frame_note(const uint32_t* px, int w, int h)
 {
     if (w <= 0 || h <= 0)
         return;
@@ -814,12 +830,24 @@ void user32_present(const uint32_t* px, int w, int h)
     }
     memcpy(g_pres.px, px, n * 4);
     g_pres.w = w, g_pres.h = h, g_pres.dirty = 1;
-    uint64_t now = rt_monotonic_ns();
     if (!g_pres.first_ns)
-        g_pres.first_ns = now;
+        g_pres.first_ns = rt_monotonic_ns();
+}
+
+void user32_present(const uint32_t* px, int w, int h)
+{
+    frame_note(px, w, h);
     /* at most one draw in 8 ms: the game's screen can change several times a frame */
+    uint64_t now = rt_monotonic_ns();
     if (on_window_thread() && now - g_pres.last_ns >= 8000000u)
         pres_draw();
+}
+
+/* present.c's headless path: the frame clock and the "shot" pixel buffer, without drawing to
+ * the window. Scripted input (EVN_INPUT) times itself from first_ns, so headless runs need it. */
+void user32_frame_headless(const uint32_t* px, int w, int h)
+{
+    frame_note(px, w, h);
 }
 
 /* --- scripted input (EVN_INPUT=<file>) --------------------------------------------------------------
@@ -1274,6 +1302,7 @@ static void pump(void)
             else
             {
                 memset(g_keys, 0, sizeof g_keys);
+                g_steer_l = g_steer_r = 0; /* the shell re-applies its steering on the next move */
                 input_release_all();
             }
             break;
@@ -1788,12 +1817,17 @@ static void sh_CallNextHookEx(Guest* g) { RET(0, 4); }
 
 static void sh_GetKeyboardState(Guest* g)
 {
-    memcpy(ARGP(0), g_keys, 256);
+    uint8_t* s = ARGP(0);
+    memcpy(s, g_keys, 256);
+    if (g_steer_l)
+        s[0x25] |= 0x80;
+    if (g_steer_r)
+        s[0x27] |= 0x80;
     RET(1, 1);
 }
 
-static void sh_GetKeyState(Guest* g) { RET(g_keys[ARG(0) & 0xFF] ? 0xFFFF8000u : 0, 1); }
-static void sh_GetAsyncKeyState(Guest* g) { RET(g_keys[ARG(0) & 0xFF] ? 0x8000u : 0, 1); }
+static void sh_GetKeyState(Guest* g) { RET(vk_down(ARG(0) & 0xFF) ? 0xFFFF8000u : 0, 1); }
+static void sh_GetAsyncKeyState(Guest* g) { RET(vk_down(ARG(0) & 0xFF) ? 0x8000u : 0, 1); }
 static void sh_GetKeyboardLayout(Guest* g) { RET(0x04090409u, 1); } /* US English */
 
 static void sh_GetForegroundWindow(Guest* g) { RET(g_focus, 0); }

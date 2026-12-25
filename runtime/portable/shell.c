@@ -1861,6 +1861,46 @@ static void activate(int id)
 /* --- input: the canvas's mouse, and keys, before the game ------------------------------------------ */
 static int in_side_panel(int x) { return sh.screen == SCR_PLAY && sh.side && x < panel_w(); }
 
+/* --- mouse steering (host-side; stock Nova flies on the keyboard alone) --------------------------------
+ * The manual's flight controls are all keys, and the decompiled code reads no mouse for turning. The
+ * host adds it: during flight, the cursor's place over the game canvas holds the turn keys - the
+ * outer bands of the canvas are the left and right turn keys (DIK 0xCB, 0xCD, as the Controls screen
+ * binds them), the middle is neither. It is an overlay over the key state (input_steer,
+ * user32_steer), so a physical arrow key still works, the cursor stays visible for clicking targets,
+ * and letting go of a band lets go of the key. A screen change lets go of whatever it held.
+ * EVN_MOUSE_STEER=0: off. */
+#define STEER_BAND 12 /* per cent of the game's width, at each edge */
+
+static void steer_apply(int l, int r)
+{
+    input_steer(l, r); /* both report only on a change */
+    user32_steer(l, r);
+}
+
+/* x: a place over the canvas in canvas pixels, or -1 for none */
+static void steer_eval(int x)
+{
+    int l = 0, r = 0;
+    static int env = -1;
+    if (env < 0)
+    {
+        const char* e = getenv("EVN_MOUSE_STEER");
+        env = !(e && *e && e[0] == '0');
+    }
+    if (env && sh.on && sh.screen == SCR_PLAY && !sh.modal && !in_side_panel(x) && sh.lw > 0 && x >= 0)
+    {
+        int fx = frame_x(), gx = x - fx;
+        if (gx >= 0 && gx < sh.lw)
+        {
+            if (gx * 100 < sh.lw * STEER_BAND)
+                l = 1;
+            else if (gx * 100 >= sh.lw * (100 - STEER_BAND))
+                r = 1;
+        }
+    }
+    steer_apply(l, r);
+}
+
 static int shell_mouse(int what, int x, int y, int button_no)
 {
     if (!sh.on)
@@ -1869,6 +1909,7 @@ static int shell_mouse(int what, int x, int y, int button_no)
     int id = wid_at(x, y);
     if (what == 0)
     {
+        steer_eval(x);
         if (sh.game_down && !sh.modal) /* the game's drag */
             return 0;
         if (id != sh.hover)
@@ -1965,8 +2006,21 @@ void shell_flip(Guest* g)
     {
         rt_log("[shell] screen: %s\n", screen == SCR_MENU ? "main menu" : screen == SCR_PLAY ? "the game" : "other");
         sh.hover = sh.press = W_NONE;
+        steer_apply(0, 0); /* the new screen's mouse is the game's: no turning from a band */
     }
     sh.screen = screen;
+}
+
+/* present.c's headless path (2026-12-24): the shell is not drawn, but it must still know the
+ * frame's size - the steering bands and the mouse mapping are computed from sh.lw/sh.lh/sh.cw.
+ * The geometry compose() would set, without the pixels: enough for scripted mouse steering. */
+void shell_headless(const uint32_t* px, int w, int h)
+{
+    (void)px;
+    if (!sh.on)
+        return;
+    sh.lw = w, sh.lh = h;
+    sh.cw = w + user32_canvas_extra(), sh.ch = h;
 }
 
 void shell_present(const uint32_t* px, int w, int h)
@@ -2059,14 +2113,14 @@ void shell_init(const char* game_guest, int argc, char** argv)
     free(set);
     sh.side_at_start = sh.set_side;
     /* The zoom: the screen's pixels to one of the game's. Auto (0, the default) is the screen's own
-     * density, so the game is the size everything else on the screen is: on a 4K screen that looks
-     * like 1920 x 1080 it's given 1920 x 1080, every pixel of it drawn as 2 x 2 of the screen's,
-     * sharp. 1 gives it every pixel (3840 x 2160), so it shows more of space, everything at half the
-     * size; 2 or 3 enlarge it on a screen that has no density of its own. The game is kept at least
-     * 1024 x 768, its menus' size. CE's ui_scale (ddraw.ini) can't stand in for a zoom: it enlarges
-     * the dialogs, the status bar and every font, but not the main menu's art, which its text then
-     * overlaps. EVN_ZOOM sets the zoom (a test run's); EVN_SCREEN gives the game that size, at the
-     * screen's own density. EVN_UI_SCALE sets ui_scale. */
+     * density — unless the display is taller than the game's menus, in which case a recommended zoom
+     * is computed below so the game stays near its 1024 x 768 design size instead of shrinking to
+     * fit the whole panel. 1 gives it every pixel (3840 x 2160), so it shows more of space,
+     * everything at half the size; 2 or 3 enlarge it on a screen that has no density of its own.
+     * The game is kept at least 1024 x 768, its menus' size. CE's ui_scale (ddraw.ini) can't stand
+     * in for a zoom: it enlarges the dialogs, the status bar and every font, but not the main menu's
+     * art, which its text then overlaps. EVN_ZOOM sets the zoom (a test run's); EVN_SCREEN gives the
+     * game that size, at the screen's own density. EVN_UI_SCALE sets ui_scale. */
     const char* ze = getenv("EVN_ZOOM");
     if (ze && *ze)
         z = (float)atof(ze);
@@ -2075,10 +2129,37 @@ void shell_init(const char* game_guest, int argc, char** argv)
     user32_set_zoom(z);
     uint32_t gw, gh, ghz;
     user32_desktop_mode(&gw, &gh, &ghz);
-    sh.zoom = user32_zoom();
-    if (sh.zoom > 1.0f && gw && gh && (gw < 1024 || gh < 768))
+    /* Auto-recommended size (2026-12-24): when nothing sets a zoom — no settings.json zoom, no
+     * EVN_ZOOM, no EVN_SCREEN — recommend one that keeps the game near its 1024 x 768 menu size
+     * instead of handing it the whole panel. EV Nova's art is 2001-era: on a 2026 display, giving
+     * it every pixel shrinks ships, planets and text. The recommendation scales the game so its
+     * logical height is about 768, the size its menus are designed for; on displays already that
+     * short it is a no-op. An explicit zoom (settings.json or EVN_ZOOM) always wins. */
+    if (z == 0.0f && gw > 0 && gh > 0 && !getenv("EVN_SCREEN"))
     {
-        float k = fmaxf(1024.0f / (float)gw, 768.0f / (float)gh);
+        float rec = user32_display_density() * fmaxf(1.0f, (float)gh / 768.0f);
+        if (rec > 8.0f)
+            rec = 8.0f;
+        if (rec > 1.0f)
+        {
+            user32_set_zoom(rec);
+            user32_desktop_mode(&gw, &gh, &ghz);
+        }
+    }
+    sh.zoom = user32_zoom();
+    /* The floor: the game is kept at least this large - its menus are designed at 1024 x 768, and
+     * below that they clip - so a zoom that would take it under is pulled back. EVN_MIN_W and
+     * EVN_MIN_H lower it: on a short, wide screen (5120 x 1440) the 768 floor caps the zoom near
+     * 1.87; a lower floor lets the zoom stand, at the price of the menus clipping. */
+    int min_w = 1024, min_h = 768;
+    const char* mw = getenv("EVN_MIN_W"), *mh = getenv("EVN_MIN_H");
+    if (mw && atoi(mw) > 0)
+        min_w = atoi(mw);
+    if (mh && atoi(mh) > 0)
+        min_h = atoi(mh);
+    if (sh.zoom > 1.0f && gw && gh && (gw < (uint32_t)min_w || gh < (uint32_t)min_h))
+    {
+        float k = fmaxf((float)min_w / (float)gw, (float)min_h / (float)gh);
         sh.zoom = fmaxf(1.0f, sh.zoom / k);
         user32_set_zoom(sh.zoom);
     }

@@ -22,3 +22,5 @@ void shell_flip(Guest* g);
 int shell_paced(void);
 /* A finished frame of the game's (0x00RRGGBB, w x h): the canvas around it, to the window. */
 void shell_present(const uint32_t* px, int w, int h);
+/* present.c's headless path: the frame's size for the shell's mouse geometry, nothing drawn */
+void shell_headless(const uint32_t* px, int w, int h);

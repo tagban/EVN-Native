@@ -129,6 +129,11 @@ void present_frame(const uint32_t* px, int w, int h)
     }
     if (!headless)
         shell_present(px, w, h);
+    else
+    {
+        user32_frame_headless(px, w, h); /* scripted input and "shot" still need the frame clock */
+        shell_headless(px, w, h); /* the shell still needs the frame's size: steering bands, buttons */
+    }
     if (dir && n % every == 0)
     {
         char path[1024];

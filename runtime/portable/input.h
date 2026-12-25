@@ -26,6 +26,12 @@ int input_scancode_of_dik(int dik);
 
 /* Keyboard: 256 bytes indexed by DIK code (set-1 scan code, 0x80 for the E0 keys), 0x80 = down. */
 void input_keyboard(uint8_t state[256]);
+/* The host's steering (shell.c's mouse steering): hold or let go of the two turn keys - left and
+ * right (DIK 0xCB, 0xCD, as the Controls screen binds them) - while the cursor rests in the canvas'
+ * edge bands during flight. An overlay over the real key state: a physically held key stays held,
+ * and letting go of a band lets go of the key. Reported like any press - input_keyboard and the
+ * event ring - so the game sees it whether it polls the state or reads the buffer. */
+void input_steer(int left, int right);
 /* Mouse: motion since the last call with reset set, and button states (0x80 = down). */
 void input_mouse(int32_t* dx, int32_t* dy, int32_t* dz, uint8_t buttons[8], int reset);
 

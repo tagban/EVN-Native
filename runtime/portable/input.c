@@ -16,6 +16,9 @@ static SDL_Mutex* g_lock;
 static uint8_t g_keys[256];
 static int32_t g_dx, g_dy, g_dz;
 static uint8_t g_buttons[8];
+/* The host's steering overlay (input_steer), OR'd over g_keys when the state is reported: the two
+ * turn keys the cursor's place in the canvas' edge bands holds during flight */
+static uint8_t g_steer[256];
 
 static struct
 {
@@ -222,6 +225,12 @@ void input_release_all(void)
             g_keys[k] = 0;
             push(INPUT_KEYBOARD, (uint32_t)k, 0);
         }
+    for (int k = 0; k < 256; ++k)
+        if (g_steer[k])
+        {
+            g_steer[k] = 0;
+            push(INPUT_KEYBOARD, (uint32_t)k, 0);
+        }
     for (int b = 0; b < 8; ++b)
         if (g_buttons[b])
         {
@@ -234,7 +243,25 @@ void input_release_all(void)
 void input_keyboard(uint8_t state[256])
 {
     lock();
-    memcpy(state, g_keys, 256);
+    for (int k = 0; k < 256; ++k)
+        state[k] = g_keys[k] | g_steer[k];
+    unlock();
+}
+
+void input_steer(int left, int right)
+{
+    static const uint8_t dik[2] = { 0xCB, 0xCD }; /* left, right turn: the arrow keys */
+    const uint8_t want[2] = { left ? 0x80 : 0, right ? 0x80 : 0 };
+    lock();
+    for (int i = 0; i < 2; ++i)
+    {
+        if (g_steer[dik[i]] != want[i])
+        {
+            g_steer[dik[i]] = want[i];
+            push(INPUT_KEYBOARD, dik[i], want[i]);
+            rt_log("[input] steer %s %s\n", i ? "right" : "left", want[i] ? "down" : "up");
+        }
+    }
     unlock();
 }
 

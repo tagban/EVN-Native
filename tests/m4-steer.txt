@@ -1,0 +1,40 @@
+# M4 check: mouse steering (chunk 13, item 3) and the conversation log (item 4). Stock Nova flies
+# on the keyboard alone; the host holds the game's turn keys while the cursor rests in the canvas'
+# edge bands during flight. The pilot flow is m2's; then, in space, the cursor goes to each band and
+# back, with NO key events at all until the landing - the ship turns on the cursor's place alone.
+# Run it from generated/run, with a fresh home (the pilot flow makes "Test Pilot"):
+#
+#   rm -rf ../home-m4
+#   EVN_HOME=../home-m4 EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/m4-steer.txt ../../build/boot "EV Nova"
+#
+# Steering is checked in the run's log ("[input] steer left down", "[input] steer right down",
+# "[input] steer left up" ...) and in the shots: between m4-5-steer-left and m4-6-steer-right the
+# ship's attitude changes with no key event between them. The conversation log is
+# ../home-m4/conversations.log - the intro's pages and the HUD text land there, timestamped.
+# The shots land in generated/run. Loading takes about 15 s on an M-series Mac.
+
+19000 shot m4-1-menu.png
++200 click 392 438            # New Pilot
++2500 type Test Pilot          # the full name, selected: typing replaces it
++400 key Tab
++300 type Tester               # the nickname
++300 click 622 469            # OK
++3000 shot m4-2-ship.png
++200 click 622 429            # the ship's name: OK
++3000 shot m4-3-menu-pilot.png
++200 click 622 438            # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++6000 shot m4-4-space.png
+# --- mouse steering: from here on, no key events until the landing ---
++800 move 60 384              # the canvas' left band: left turn held
++2500 shot m4-5-steer-left.png
++800 move 964 384             # the right band: right turn held
++2500 shot m4-6-steer-right.png
++800 move 512 384             # the middle: let go
++1500 shot m4-7-steer-off.png
++200 key L                    # the nearest planet: "too far away to dock"
++1500 shot m4-8-land.png
++200 quit

@@ -27,6 +27,8 @@ void user32_request_display(int mode);
 /* A finished frame (0x00RRGGBB, w x h) for the main window: drawn into it, letterboxed, the mouse
  * mapped back to the frame's pixels. */
 void user32_present(const uint32_t* px, int w, int h);
+/* present.c's headless path: takes the frame (clock + pixel buffer) without drawing to the window */
+void user32_frame_headless(const uint32_t* px, int w, int h);
 /* how scripted input's "shot" (EVN_INPUT) writes a PNG */
 extern int (*user32_save_png)(const char* path, const uint32_t* px, int w, int h);
 /* The shell (shell.c): what user32_present gets is a canvas, the game's picture at
@@ -41,6 +43,10 @@ void user32_screen_size(uint32_t* w, uint32_t* h);
 int user32_canvas_extra(void);
 void user32_set_frame_rect(int x, int y, int w, int h);
 extern int (*user32_canvas_mouse)(int what, int x, int y, int button);
+/* The host's steering (shell.c's mouse steering): hold or let go of VK_LEFT / VK_RIGHT while the
+ * cursor rests in the canvas' edge bands during flight. Overlaid over the key state the game polls
+ * (GetKeyState, GetAsyncKeyState, GetKeyboardState), like input_steer's DIK overlay. */
+void user32_steer(int left, int right);
 /* 1 while the shell holds the input (a panel of its up): typing and the wheel are not the game's */
 extern int (*user32_input_held)(void);
 /* at each pump of the game's messages, on its thread (ddraw: a frame held back, shown) */

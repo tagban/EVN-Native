@@ -10,12 +10,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "fonts.h"
 #include "gdi.h"
 #include "gthread.h"
 #include "gwin.h"
 #include "k32.h"
+#include "plat.h"
 #include "thunk.h"
 
 typedef struct GGlyph
@@ -396,6 +398,101 @@ static void trace_a(const char* call, Guest* g, const char* str, int n)
         rt_log("[text] %s from %08x%s: %.*s\n", call, from, i < n ? " (not ASCII)" : "", n > 160 ? 160 : n, str);
 }
 
+/* --- the conversation log (tier 1) ---------------------------------------------------------------------
+ * Every string the game draws goes through this file. Each one - consecutively distinct, so the
+ * per-frame HUD does not flood the log - is appended, with its time, to the player's folder:
+ * $EVN_HOME/conversations.log, or ~/EV Nova/conversations.log when EVN_HOME names none (EVN_HOME=0:
+ * none, as it names none for the player's folder). EVN_CONVLOG=0: off. What the game considers a
+ * conversation - the speaker, the mission - is the game's state, not the text's; tier 1 records the
+ * text and the time, and a reader matches them up. Strings of one character, or of none but space,
+ * are the HUD's, not the game's, and are not logged. */
+static void conv_note(const char* s, int n)
+{
+    static int state = -1; /* 0: off; 1: on; 2: no folder to write to */
+    static char path[1200];
+    static char last[1024];
+    static int have_last;
+    if (state < 0)
+    {
+        const char* off = getenv("EVN_CONVLOG");
+        state = off && *off && off[0] == '0' ? 2 : 1;
+        if (state == 1)
+        {
+            const char* home = getenv("EVN_HOME");
+            if (home && !strcmp(home, "0"))
+                state = 2;
+            else if (home && *home)
+                snprintf(path, sizeof path, "%s%cconversations.log", home, plat_path_sep);
+            else
+            {
+                const char* user = getenv("HOME") && *getenv("HOME") ? getenv("HOME") : getenv("USERPROFILE");
+                if (user)
+                    snprintf(path, sizeof path, "%s%cEV Nova%cconversations.log", user, plat_path_sep,
+                        plat_path_sep);
+                else
+                    state = 2;
+            }
+        }
+    }
+    if (state != 1 || n < 2 || n > (int)sizeof last - 1)
+        return;
+    char buf[1024];
+    memcpy(buf, s, (size_t)n);
+    buf[n] = 0;
+    int printable = 0;
+    for (char* p = buf; *p; ++p)
+        printable += (unsigned char)*p > 32;
+    if (printable < 2)
+        return;
+    if (have_last && !strcmp(last, buf))
+        return;
+    snprintf(last, sizeof last, "%s", buf);
+    have_last = 1;
+    FILE* f = fopen(path, "a");
+    if (!f)
+        return;
+    time_t t = time(NULL);
+    struct tm lt;
+    localtime_r(&t, &lt);
+    fprintf(f, "[%04d-%02d-%02d %02d:%02d:%02d] %s\n", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday,
+        lt.tm_hour, lt.tm_min, lt.tm_sec, buf);
+    fclose(f);
+}
+
+/* a string's characters as UTF-8, for the log: Mac Roman when the game's own text comes that way
+ * (its two DrawTextA calls), cp1252's ASCII part otherwise - the two agree below 0x80, and the rest
+ * of a Mac Roman string is rare enough that a reader can live with it */
+static void conv_utf8(const uint16_t* s, int n, char* out, int max)
+{
+    int o = 0;
+    for (int i = 0; i < n && o < max - 4; ++i)
+    {
+        uint32_t c = s[i];
+        if (c < 0x80)
+            out[o++] = (char)c;
+        else if (c < 0x800)
+            out[o++] = (char)(0xC0 | (c >> 6)), out[o++] = (char)(0x80 | (c & 0x3F));
+        else
+            out[o++] = (char)(0xE0 | (c >> 12)), out[o++] = (char)(0x80 | ((c >> 6) & 0x3F)),
+                out[o++] = (char)(0x80 | (c & 0x3F));
+    }
+    out[o] = 0;
+}
+
+static void conv_note_a(const char* s, int n, int mac)
+{
+    if (!mac)
+    {
+        conv_note(s, n);
+        return;
+    }
+    uint16_t* w = widen_mac(s, n);
+    char buf[1024];
+    conv_utf8(w, n, buf, (int)sizeof buf);
+    free(w);
+    conv_note(buf, (int)strlen(buf));
+}
+
 /* TextOutA(hdc, x, y, s, n): placed by the DC's text alignment, the background filled when OPAQUE */
 static void sh_TextOutA(Guest* g)
 {
@@ -407,6 +504,7 @@ static void sh_TextOutA(Guest* g)
     const char* str = ARGS(3);
     int n = (int)ARG(4);
     trace_a("TextOutA", g, str, n);
+    conv_note(str, n);
     int32_t x = (int32_t)ARG(1), y = (int32_t)ARG(2);
     int align = s->text_align;
     if (align & 1) /* TA_UPDATECP */
@@ -586,7 +684,9 @@ static void sh_DrawTextA(Guest* g)
         RET(0, 5);
     int32_t n = text_len(ARG(1), (int32_t)ARG(2), 0);
     trace_a("DrawTextA", g, ARGS(1), n);
-    uint16_t* w = mac_text(rd32(g->esp)) ? widen_mac(ARGS(1), n) : widen(ARGS(1), n);
+    int mac = mac_text(rd32(g->esp));
+    conv_note_a(ARGS(1), n, mac);
+    uint16_t* w = mac ? widen_mac(ARGS(1), n) : widen(ARGS(1), n);
     uint32_t r = draw_text(d, w, n, ARG(3), ARG(4));
     free(w);
     RET(r, 5);
@@ -604,6 +704,11 @@ static void sh_DrawTextW(Guest* g)
     for (int32_t i = 0; i < n; ++i)
         w[i] = rd16(ARG(1) + 2 * (uint32_t)i), narrow[i] = w[i] < 0x80 ? (char)w[i] : '#';
     trace_a("DrawTextW", g, narrow, n);
+    {
+        char buf[1024];
+        conv_utf8(w, n, buf, (int)sizeof buf);
+        conv_note(buf, (int)strlen(buf));
+    }
     free(narrow);
     uint32_t r = draw_text(d, w, n, ARG(3), ARG(4));
     free(w);

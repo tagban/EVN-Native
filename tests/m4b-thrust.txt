@@ -1,0 +1,40 @@
+# M4b check: mouse steering under thrust. The idle ship renders black-on-black in the space view, so
+# turning alone leaves no visible trace in a shot; thrusting makes the engines glow and the
+# starfield stream, and turning while thrusting spirals it. Run this fixture twice - once with the
+# host's steering on (default) and once with EVN_MOUSE_STEER=0 - from generated/run, with a fresh
+# home each time. The only difference between the two runs is the steering: the same thrust, the
+# same cursor path through the bands. The steer-on run's starfield must differ from the steer-off
+# run's by far more than either differs from its own baseline.
+#
+#   rm -rf ../home-m4b1 && EVN_HOME=../home-m4b1 EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=../../tests/m4b-thrust.txt ../../build/boot "EV Nova"
+#   rm -rf ../home-m4b2 && EVN_HOME=../home-m4b2 EVN_MOUSE_STEER=0 EVN_SCREEN=1024x768 \
+#     EVN_WINDOWED=1 EVN_NOAUDIO=1 EVN_INPUT=../../tests/m4b-thrust.txt ../../build/boot "EV Nova"
+#
+# The pilot flow is m2's; then, in space: thrust held while the cursor goes left band, right band,
+# middle. The shots land in generated/run (m4b1-* for the first run, m4b2-* for the second - rename
+# between runs, or run them from separate directories). Loading takes about 15 s.
+
+19000 shot m4b-1-menu.png
++200 click 392 438            # New Pilot
++2500 type Test Pilot          # the full name, selected: typing replaces it
++400 key Tab
++300 type Tester               # the nickname
++300 click 622 469            # OK
++3000 shot m4b-2-ship.png
++200 click 622 429            # the ship's name: OK
++3000 shot m4b-3-menu-pilot.png
++200 click 622 438            # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++6000 shot m4b-4-space.png
+# --- thrust, held, while the cursor works the bands ---
++200 key Up 6000              # thrust: the engines glow, the starfield streams
++800 move 60 384              # the canvas' left band: left turn held
++2000 shot m4b-5-thrust-left.png
++800 move 964 384             # the right band: right turn held
++2000 shot m4b-6-thrust-right.png
++800 move 512 384             # the middle: let go
++1200 shot m4b-7-thrust-off.png
++200 quit
